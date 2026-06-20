@@ -1,0 +1,227 @@
+import { useEffect, useMemo } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm, useWatch } from 'react-hook-form';
+import { z } from 'zod';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  ADMIN_ASSIGNABLE_ROLE_NAMES,
+  COACH_ROLE,
+} from '@/lib/auth/permissions';
+import type { Role } from '@/lib/api/roles';
+import type { Sport } from '@/lib/api/sports';
+import type { AdminUserRecord } from '@/lib/api/users';
+
+const userFormSchema = z.object({
+  aadharNo: z
+    .string()
+    .trim()
+    .regex(/^\d{12}$/, 'Aadhar number must be 12 digits'),
+  mobileNo: z
+    .string()
+    .trim()
+    .regex(/^\d{10}$/, 'Mobile number must be 10 digits'),
+  name: z.string().trim().min(2, 'Name must be at least 2 characters'),
+  roleId: z.string().min(1, 'Please select a role'),
+  sportsId: z.string().optional(),
+});
+
+export type UserFormValues = z.infer<typeof userFormSchema>;
+
+type UserFormDialogProps = {
+  mode: 'create' | 'edit';
+  user: AdminUserRecord | null;
+  roles: Role[];
+  sports: Sport[];
+  open: boolean;
+  isSubmitting: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSubmit: (values: UserFormValues) => void;
+};
+
+export function UserFormDialog({
+  mode,
+  user,
+  roles,
+  sports,
+  open,
+  isSubmitting,
+  onOpenChange,
+  onSubmit,
+}: UserFormDialogProps) {
+  const assignableRoles = useMemo(
+    () =>
+      roles.filter((role) =>
+        ADMIN_ASSIGNABLE_ROLE_NAMES.includes(
+          role.roleName as (typeof ADMIN_ASSIGNABLE_ROLE_NAMES)[number],
+        ),
+      ),
+    [roles],
+  );
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    control,
+    formState: { errors },
+  } = useForm<UserFormValues>({
+    resolver: zodResolver(userFormSchema),
+    defaultValues: {
+      aadharNo: '',
+      mobileNo: '',
+      name: '',
+      roleId: '',
+      sportsId: '',
+    },
+  });
+
+  const selectedRoleId = useWatch({ control, name: 'roleId' });
+  const selectedSportsId = useWatch({ control, name: 'sportsId' });
+  const selectedRole = assignableRoles.find(
+    (role) => String(role.roleId) === selectedRoleId,
+  );
+  const isCoachRoleSelected = selectedRole?.roleName === COACH_ROLE;
+  const coachSportMissing = isCoachRoleSelected && !selectedSportsId;
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    reset({
+      aadharNo: user?.aadharNo ?? '',
+      mobileNo: user?.mobileNo ?? '',
+      name: user?.name ?? '',
+      roleId: user?.roleId ? String(user.roleId) : '',
+      sportsId: user?.sportsId ? String(user.sportsId) : '',
+    });
+  }, [mode, open, reset, user]);
+
+  const handleFormSubmit = handleSubmit((values) => {
+    if (isCoachRoleSelected && !values.sportsId?.trim()) {
+      return;
+    }
+
+    onSubmit(values);
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{mode === 'create' ? 'Add User' : 'Edit User'}</DialogTitle>
+          <DialogDescription>
+            {mode === 'create'
+              ? 'Assign Coach, Super Admin, or Member. Coaches must be linked to one sport.'
+              : `Update details for ${user?.name ?? 'the selected user'}.`}
+          </DialogDescription>
+        </DialogHeader>
+
+        <form className="space-y-4" onSubmit={handleFormSubmit}>
+          <Field label="Aadhar Number" error={errors.aadharNo?.message}>
+            <Input
+              inputMode="numeric"
+              maxLength={12}
+              placeholder="897610770215"
+              {...register('aadharNo')}
+            />
+          </Field>
+
+          <Field label="Mobile Number" error={errors.mobileNo?.message}>
+            <Input
+              inputMode="numeric"
+              maxLength={10}
+              placeholder="8302207268"
+              {...register('mobileNo')}
+            />
+          </Field>
+
+          <Field label="Name" error={errors.name?.message}>
+            <Input placeholder="Rahul Sharma" {...register('name')} />
+          </Field>
+
+          <Field label="Role" error={errors.roleId?.message}>
+            <select
+              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+              {...register('roleId')}
+            >
+              <option value="">Select role</option>
+              {assignableRoles.map((role) => (
+                <option key={role.roleId} value={role.roleId}>
+                  {role.roleName}
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          {isCoachRoleSelected ? (
+            <Field
+              label="Assigned Sport"
+              error={
+                errors.sportsId?.message ??
+                (coachSportMissing ? 'Sport is required for Coach' : undefined)
+              }
+            >
+              <select
+                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+                {...register('sportsId')}
+              >
+                <option value="">Select sport</option>
+                {sports.map((sport) => (
+                  <option key={sport.sportsId} value={sport.sportsId}>
+                    {sport.sportsName}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting
+                ? 'Saving...'
+                : mode === 'create'
+                  ? 'Add User'
+                  : 'Update'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label>{label}</Label>
+      {children}
+      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+    </div>
+  );
+}

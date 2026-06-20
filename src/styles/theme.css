@@ -1,0 +1,203 @@
+/**
+ * ═══════════════════════════════════════════════════════════════════
+ *  KHELGAON THEME — Single source of truth for ALL application colors
+ *
+ *  Colors: edit this file to retheme the entire site (admin + public).
+ *  Layout/spacing: edit `src/styles/ui-config.ts` for margins, padding, widths.
+ *  TypeScript reference: `src/styles/theme.ts`
+ * ═══════════════════════════════════════════════════════════════════
+ */
+
+:root {
+  /* ─── 1. BRAND CORE ───────────────────────────────────────────── */
+  --theme-primary: #1d4ed8;
+  --theme-primary-hover: #1e40af;
+  --theme-primary-foreground: #ffffff;
+
+  --theme-secondary: #0f766e;
+  --theme-secondary-hover: #0d9488;
+  --theme-secondary-foreground: #ffffff;
+  --theme-secondary-muted: #e0f2f1;
+  --theme-secondary-muted-foreground: #0f766e;
+
+  --theme-accent: #f5c518;
+  --theme-accent-hover: #eab308;
+  --theme-accent-foreground: #1e293b;
+  --theme-accent-muted: #fef9c3;
+
+  /* ─── 2. BUTTONS ──────────────────────────────────────────────── */
+  --theme-button-bg: var(--theme-primary);
+  --theme-button-bg-hover: var(--theme-primary-hover);
+  --theme-button-fg: var(--theme-primary-foreground);
+
+  --theme-button-secondary-bg: var(--theme-secondary-muted);
+  --theme-button-secondary-fg: var(--theme-secondary-muted-foreground);
+
+  /* ─── 3. STATUS — success / warning / danger / info ───────────── */
+  --theme-status-success: #16a34a;
+  --theme-status-success-bg: #f0fdf4;
+  --theme-status-success-border: #bbf7d0;
+  --theme-status-success-text: #166534;
+  --theme-status-success-muted-bg: #dcfce7;
+  --theme-status-success-muted-text: #15803d;
+
+  --theme-status-warning: #d97706;
+  --theme-status-warning-bg: #fffbeb;
+  --theme-status-warning-border: #fde68a;
+  --theme-status-warning-text: #92400e;
+  --theme-status-warning-muted-bg: #fef3c7;
+  --theme-status-warning-muted-text: #b45309;
+
+  --theme-status-danger: #dc2626;
+  --theme-status-danger-bg: #fef2f2;
+  --theme-status-danger-border: #fecaca;
+  --theme-status-danger-text: #b91c1c;
+  --theme-status-danger-muted-bg: #fee2e2;
+  --theme-status-danger-muted-text: #dc2626;
+
+  --theme-status-info: #0284c7;
+  --theme-status-info-bg: #eff6ff;
+  --theme-status-info-border: #bfdbfe;
+  --theme-status-info-text: #1e40af;
+  --theme-status-info-muted-bg: #dbeafe;
+  --theme-status-info-muted-text: #1d4ed8;
+
+  /* ─── 4. SURFACES & TEXT ──────────────────────────────────────── */
+  --theme-background: #e8edf5;
+  --theme-background-end: #dce4f0;
+  --theme-card: #ffffff;
+  --theme-foreground: #0f172a;
+  --theme-muted: #f1f5f9;
+  --theme-muted-foreground: #64748b;
+  --theme-border: #cbd5e1;
+  --theme-input: #cbd5e1;
+  --theme-ring: var(--theme-primary);
+
+  /* ─── 5. SIDEBAR (admin portal) ───────────────────────────────── */
+  --theme-sidebar-bg: #0a0f1a;
+  --theme-sidebar-fg: #e2e8f0;
+  --theme-sidebar-muted: #94a3b8;
+  --theme-sidebar-accent: #151d2e;
+  --theme-sidebar-active: #1d4ed8;
+  --theme-sidebar-border: #1a2332;
+  --theme-sidebar-active-shadow: rgb(30 58 138 / 0.3);
+
+  /* ─── 6. KPI / DASHBOARD CARD GRADIENTS ──────────────────────── */
+  --theme-kpi-blue-from: #1d4ed8;
+  --theme-kpi-blue-to: #3b82f6;
+  --theme-kpi-teal-from: #0f766e;
+  --theme-kpi-teal-to: #14b8a6;
+  --theme-kpi-amber-from: #d97706;
+  --theme-kpi-amber-to: #f59e0b;
+  --theme-kpi-violet-from: #6d28d9;
+  --theme-kpi-violet-to: #8b5cf6;
+  --theme-kpi-rose-from: #be123c;
+  --theme-kpi-rose-to: #f43f5e;
+  --theme-kpi-slate-from: #334155;
+  --theme-kpi-slate-to: #475569;
+  --theme-kpi-indigo-from: #4338ca;
+  --theme-kpi-indigo-to: #6366f1;
+
+  /* ─── 7. TOAST ────────────────────────────────────────────────── */
+  --theme-toast-success-bg: var(--theme-status-success-bg);
+  --theme-toast-success-border: var(--theme-status-success-border);
+  --theme-toast-success-text: var(--theme-status-success-text);
+  --theme-toast-error-bg: var(--theme-status-danger-bg);
+  --theme-toast-error-border: var(--theme-status-danger-border);
+  --theme-toast-error-text: var(--theme-status-danger-text);
+  --theme-toast-info-bg: var(--theme-status-info-bg);
+  --theme-toast-info-border: var(--theme-status-info-border);
+  --theme-toast-info-text: var(--theme-status-info-text);
+
+  /* ─── 8. LAYOUT & SPACING (edit for site-wide rhythm) ─────────── */
+  --theme-container-wide: 80rem;
+  --theme-container-prose: 56rem;
+  --theme-container-narrow: 48rem;
+  --theme-section-padding-y: 3rem;
+  --theme-section-padding-y-lg: 4rem;
+  --theme-page-padding-x: 1rem;
+
+  /* ─── 9. SHADCN / TAILWIND ALIASES (derived — avoid editing) ─── */
+  --radius: 0.75rem;
+  --background: var(--theme-background);
+  --foreground: var(--theme-foreground);
+  --card: var(--theme-card);
+  --card-foreground: var(--theme-foreground);
+  --popover: var(--theme-card);
+  --popover-foreground: var(--theme-foreground);
+  --primary: var(--theme-primary);
+  --primary-foreground: var(--theme-primary-foreground);
+  --secondary: var(--theme-secondary-muted);
+  --secondary-foreground: var(--theme-secondary-muted-foreground);
+  --muted: var(--theme-muted);
+  --muted-foreground: var(--theme-muted-foreground);
+  --accent: var(--theme-accent-muted);
+  --accent-foreground: var(--theme-accent-foreground);
+  --destructive: var(--theme-status-danger);
+  --border: var(--theme-border);
+  --input: var(--theme-input);
+  --ring: var(--theme-ring);
+  --sidebar: var(--theme-sidebar-bg);
+  --sidebar-foreground: var(--theme-sidebar-fg);
+  --sidebar-primary: var(--theme-accent);
+  --sidebar-primary-foreground: var(--theme-accent-foreground);
+  --sidebar-accent: var(--theme-sidebar-accent);
+  --sidebar-accent-foreground: var(--theme-sidebar-fg);
+  --sidebar-border: var(--theme-sidebar-border);
+  --sidebar-ring: var(--theme-primary);
+  --sidebar-active: var(--theme-sidebar-active);
+
+  /* Legacy aliases used in a few components */
+  --brand-accent: var(--theme-accent);
+  --brand-success: var(--theme-status-success);
+  --brand-warning: var(--theme-status-warning);
+  --brand-danger: var(--theme-status-danger);
+  --brand-info: var(--theme-status-info);
+  --brand-background: var(--theme-background);
+  --brand-background-end: var(--theme-background-end);
+  --brand-secondary: var(--theme-secondary);
+  --brand-sidebar: var(--theme-sidebar-bg);
+  --brand-sidebar-border: var(--theme-sidebar-border);
+}
+
+.dark {
+  --theme-background: #0b1220;
+  --theme-background-end: #111827;
+  --theme-card: #1e293b;
+  --theme-foreground: #f1f5f9;
+  --theme-muted: #1e293b;
+  --theme-muted-foreground: #94a3b8;
+  --theme-border: #334155;
+  --theme-input: #334155;
+
+  --theme-primary: #3b82f6;
+  --theme-primary-hover: #2563eb;
+  --theme-secondary-muted: #134e4a;
+  --theme-secondary-muted-foreground: #ccfbf1;
+  --theme-accent-muted: #422006;
+  --theme-accent-foreground: #fef08a;
+
+  --theme-status-success-bg: #052e16;
+  --theme-status-success-border: #166534;
+  --theme-status-success-text: #86efac;
+  --theme-status-success-muted-bg: #14532d;
+  --theme-status-success-muted-text: #bbf7d0;
+
+  --theme-status-warning-bg: #451a03;
+  --theme-status-warning-border: #92400e;
+  --theme-status-warning-text: #fcd34d;
+
+  --theme-status-danger-bg: #450a0a;
+  --theme-status-danger-border: #991b1b;
+  --theme-status-danger-text: #fca5a5;
+
+  --theme-status-info-bg: #172554;
+  --theme-status-info-border: #1e40af;
+  --theme-status-info-text: #93c5fd;
+
+  --theme-sidebar-bg: #020617;
+  --theme-sidebar-accent: #1e293b;
+  --theme-sidebar-border: #1e293b;
+
+  --destructive: #ef4444;
+}

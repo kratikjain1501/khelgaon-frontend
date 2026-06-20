@@ -1,0 +1,1113 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useNavigate, useSearch, Link } from '@tanstack/react-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { z } from 'zod';
+import { PageContainer } from '@/components/layout/page-container';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { PageBanner } from '@/features/public/components/page-banner';
+import { usePublicSports } from '@/features/public/hooks/use-public-data';
+import { ApiError } from '@/lib/api/client';
+import { getFeePeriods } from '@/lib/api/fee-periods';
+import {
+  calculateEnrollmentFees,
+  checkEnrollmentEligibility,
+  initiateEnrollmentVerification,
+  submitPublicEnrollment,
+} from '@/lib/api/enrollment';
+import { getPublicSlots } from '@/lib/api/slots';
+import { getSportsSubCategories } from '@/lib/api/sports-sub-categories';
+import { OtpVerification } from '@/features/auth/components/otp-verification';
+import { canEditEnrollmentMobile, isSuperAdmin } from '@/lib/auth/permissions';
+import { useAadharUserLookup } from '@/lib/hooks/use-aadhar-user-lookup';
+import { applyEnrollmentUserLookup } from '@/lib/user/apply-user-lookup';
+import { useAuthStore } from '@/stores/auth.store';
+
+const enrollmentSchema = z.object({
+  aadharNo: z
+    .string()
+    .trim()
+    .regex(/^\d{12}$/, 'Aadhar number must be 12 digits'),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Student name must be at least 2 characters')
+    .max(80, 'Student name must be at most 80 characters'),
+  mobileNo: z
+    .string()
+    .trim()
+    .regex(/^\d{10}$/, 'Phone number must be 10 digits'),
+  fatherName: z
+    .string()
+    .trim()
+    .min(2, 'Father name must be at least 2 characters')
+    .max(80, 'Father name must be at most 80 characters'),
+  correspondenceAddress: z
+    .string()
+    .trim()
+    .min(5, 'Correspondence address must be at least 5 characters')
+    .max(250, 'Correspondence address must be at most 250 characters'),
+  permanentAddress: z
+    .string()
+    .trim()
+    .min(5, 'Permanent address must be at least 5 characters')
+    .max(250, 'Permanent address must be at most 250 characters'),
+  bloodGroup: z
+    .string()
+    .trim()
+    .min(1, 'Blood group is required')
+    .max(10, 'Blood group must be at most 10 characters'),
+  pincode: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Pincode must be 6 digits'),
+  dateOfBirth: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date of birth must be in YYYY-MM-DD format'),
+  emergencyNumber: z
+    .string()
+    .trim()
+    .regex(/^\d{10}$/, 'Emergency number must be 10 digits'),
+  occupation: z
+    .string()
+    .trim()
+    .min(2, 'Occupation must be at least 2 characters')
+    .max(80, 'Occupation must be at most 80 characters'),
+  sportsId: z.string().min(1, 'Please select a sport'),
+  categoryId: z.string(),
+  slotId: z.string(),
+  periodId: z.string().min(1, 'Please select a payment period'),
+});
+
+type EnrollmentFormValues = z.infer<typeof enrollmentSchema>;
+
+type EnrollmentStep = 'mobile' | 'otp' | 'details';
+
+function formatAmount(amount: string) {
+  const numericAmount = Number(amount);
+  return Number.isNaN(numericAmount)
+    ? amount
+    : numericAmount.toLocaleString('en-IN', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      });
+}
+
+export function EnrollmentPage() {
+  const navigate = useNavigate();
+  const search = useSearch({ from: '/public/enroll' });
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const authUser = useAuthStore((state) => state.user);
+  const { data: sports = [], isLoading: sportsLoading } = usePublicSports();
+  const { data: subCategories = [] } = useQuery({
+    queryKey: ['public-sub-categories'],
+    queryFn: getSportsSubCategories,
+  });
+  const { data: feePeriods = [] } = useQuery({
+    queryKey: ['public-fee-periods'],
+    queryFn: getFeePeriods,
+  });
+
+  const [step, setStep] = useState<EnrollmentStep>('mobile');
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
+  const [mobileStepError, setMobileStepError] = useState<string | null>(null);
+  const [mobileStepInfo, setMobileStepInfo] = useState<string | null>(null);
+  const [verificationToken, setVerificationToken] = useState<string | null>(
+    null,
+  );
+  const [verifiedMobile, setVerifiedMobile] = useState<string | null>(null);
+  const [adminDiscountAmount, setAdminDiscountAmount] = useState('');
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    reset,
+    setValue,
+    trigger,
+    formState: { errors },
+  } = useForm<EnrollmentFormValues>({
+    resolver: zodResolver(enrollmentSchema),
+    defaultValues: {
+      aadharNo: '',
+      name: '',
+      mobileNo: '',
+      fatherName: '',
+      correspondenceAddress: '',
+      permanentAddress: '',
+      bloodGroup: '',
+      pincode: '',
+      dateOfBirth: '',
+      emergencyNumber: '',
+      occupation: '',
+      sportsId: '',
+      categoryId: '',
+      slotId: '',
+      periodId: '',
+    },
+  });
+
+  const selectedSportsId = watch('sportsId');
+  const selectedCategoryId = watch('categoryId');
+  const selectedSlotId = watch('slotId');
+  const selectedPeriodId = watch('periodId');
+  const aadharNo = watch('aadharNo');
+  const mobileNo = watch('mobileNo');
+
+  const isValidAadhar = /^\d{12}$/.test(aadharNo.trim());
+  const hasAppliedAadharLookup = useRef(false);
+  const aadharLookupQuery = useAadharUserLookup(aadharNo, false, {
+    manual: true,
+  });
+
+  const isExistingUser = Boolean(aadharLookupQuery.data?.found);
+
+  const triggerAadharLookup = () => {
+    if (!isValidAadhar || step !== 'details') {
+      return;
+    }
+
+    void aadharLookupQuery.refetch();
+  };
+
+  const isLoggedInEnrollment = isAuthenticated && Boolean(authUser?.mobileNo);
+  const canEditMobile = canEditEnrollmentMobile(authUser);
+  const isSuperAdminEnrollment = isSuperAdmin(authUser);
+  const isMobileFieldDisabled =
+    step === 'otp' || (isLoggedInEnrollment && !canEditMobile);
+  const hasPrefilledLoginMobile = useRef(false);
+
+  useEffect(() => {
+    if (hasPrefilledLoginMobile.current) {
+      return;
+    }
+
+    if (!isAuthenticated || !authUser?.mobileNo) {
+      return;
+    }
+
+    setValue('mobileNo', authUser.mobileNo);
+    hasPrefilledLoginMobile.current = true;
+  }, [isAuthenticated, authUser?.mobileNo, setValue]);
+
+  useEffect(() => {
+    if (!isLoggedInEnrollment || canEditMobile || !authUser?.mobileNo) {
+      return;
+    }
+
+    if (mobileNo !== authUser.mobileNo) {
+      setValue('mobileNo', authUser.mobileNo);
+    }
+  }, [
+    isLoggedInEnrollment,
+    canEditMobile,
+    authUser?.mobileNo,
+    mobileNo,
+    setValue,
+  ]);
+
+  useEffect(() => {
+    hasAppliedAadharLookup.current = false;
+  }, [aadharNo]);
+
+  useEffect(() => {
+    if (
+      step !== 'details' ||
+      !aadharLookupQuery.data?.found ||
+      !aadharLookupQuery.data.user ||
+      hasAppliedAadharLookup.current
+    ) {
+      return;
+    }
+
+    const profile = applyEnrollmentUserLookup(aadharLookupQuery.data.user);
+
+    setValue('name', profile.name);
+    setValue('fatherName', profile.fatherName);
+    setValue('correspondenceAddress', profile.correspondenceAddress);
+    setValue('permanentAddress', profile.permanentAddress);
+    setValue('bloodGroup', profile.bloodGroup);
+    setValue('pincode', profile.pincode);
+    setValue('dateOfBirth', profile.dateOfBirth);
+    setValue('emergencyNumber', profile.emergencyNumber);
+    setValue('occupation', profile.occupation);
+
+    hasAppliedAadharLookup.current = true;
+  }, [aadharLookupQuery.data, setValue, step]);
+
+  const eligibilityQuery = useQuery({
+    queryKey: ['enrollment-eligibility', aadharNo.trim(), selectedSportsId],
+    queryFn: () =>
+      checkEnrollmentEligibility({
+        aadharNo: aadharNo.trim(),
+        sportsId: Number(selectedSportsId),
+      }),
+    enabled: step === 'details' && isValidAadhar && Boolean(selectedSportsId),
+  });
+
+  const alreadyEnrolled = eligibilityQuery.data?.alreadyEnrolled ?? false;
+
+  const filteredCategories = useMemo(
+    () =>
+      subCategories.filter(
+        (category) => String(category.sportsId) === selectedSportsId,
+      ),
+    [subCategories, selectedSportsId],
+  );
+
+  const requiresSubCategory = filteredCategories.length > 0;
+
+  const { data: availableSlots = [] } = useQuery({
+    queryKey: [
+      'public-slots',
+      selectedSportsId,
+      requiresSubCategory ? selectedCategoryId : 'none',
+    ],
+    queryFn: () =>
+      getPublicSlots(
+        Number(selectedSportsId),
+        requiresSubCategory && selectedCategoryId
+          ? Number(selectedCategoryId)
+          : null,
+      ),
+    enabled: step === 'details' && Boolean(selectedSportsId),
+  });
+
+  const requiresSlot = availableSlots.length > 0;
+
+  useEffect(() => {
+    if (sports.length === 0 || step !== 'details') {
+      return;
+    }
+
+    const defaultSportId =
+      search.sportId &&
+      sports.some((sport) => sport.sportsId === search.sportId)
+        ? String(search.sportId)
+        : String(sports[0].sportsId);
+
+    reset((current) => ({
+      ...current,
+      sportsId: defaultSportId,
+      categoryId: '',
+      slotId: '',
+      periodId: feePeriods[0] ? String(feePeriods[0].periodId) : '',
+    }));
+  }, [sports, feePeriods, search.sportId, reset, step]);
+
+  useEffect(() => {
+    if (step !== 'details') {
+      return;
+    }
+
+    if (
+      selectedCategoryId &&
+      !filteredCategories.some(
+        (category) => String(category.categoryId) === selectedCategoryId,
+      )
+    ) {
+      setValue('categoryId', '');
+    }
+  }, [filteredCategories, selectedCategoryId, setValue, step]);
+
+  useEffect(() => {
+    if (step !== 'details') {
+      return;
+    }
+
+    if (availableSlots.length === 1) {
+      setValue('slotId', String(availableSlots[0].slotId));
+      return;
+    }
+
+    if (
+      selectedSlotId &&
+      !availableSlots.some((slot) => String(slot.slotId) === selectedSlotId)
+    ) {
+      setValue('slotId', '');
+    }
+  }, [availableSlots, selectedSlotId, setValue, step]);
+
+  const canCalculateFees =
+    step === 'details' &&
+    Boolean(verificationToken) &&
+    Boolean(selectedSportsId) &&
+    Boolean(selectedPeriodId) &&
+    (!requiresSubCategory || Boolean(selectedCategoryId)) &&
+    (!requiresSlot || Boolean(selectedSlotId));
+
+  const feeQuoteQuery = useQuery({
+    queryKey: [
+      'enrollment-fee-quote',
+      verificationToken,
+      selectedSportsId,
+      selectedPeriodId,
+      requiresSubCategory ? selectedCategoryId : 'none',
+    ],
+    queryFn: () =>
+      calculateEnrollmentFees({
+        sportsId: Number(selectedSportsId),
+        periodId: Number(selectedPeriodId),
+        categoryId: requiresSubCategory ? Number(selectedCategoryId) : null,
+        verificationToken: verificationToken!,
+      }),
+    enabled: canCalculateFees,
+  });
+
+  const initiateVerificationMutation = useMutation({
+    mutationFn: initiateEnrollmentVerification,
+  });
+
+  const submitMutation = useMutation({
+    mutationFn: submitPublicEnrollment,
+  });
+
+  const resetVerification = () => {
+    setVerificationToken(null);
+    setVerifiedMobile(null);
+    setAdminDiscountAmount('');
+    setStep('mobile');
+    setMobileStepError(null);
+    setMobileStepInfo(null);
+  };
+
+  const handleChangeMobile = () => {
+    resetVerification();
+  };
+
+  const handleMobileContinue = async () => {
+    setMobileStepError(null);
+    setMobileStepInfo(null);
+    setSubmitError(null);
+
+    const isValid = await trigger('mobileNo');
+    if (!isValid) {
+      return;
+    }
+
+    if (
+      isLoggedInEnrollment &&
+      !canEditMobile &&
+      authUser?.mobileNo &&
+      mobileNo.trim() !== authUser.mobileNo
+    ) {
+      setMobileStepError(
+        'You can only enroll using your logged-in mobile number.',
+      );
+      return;
+    }
+
+    try {
+      const response = await initiateVerificationMutation.mutateAsync({
+        mobileNo: mobileNo.trim(),
+      });
+      setMobileStepInfo(response.infoMessage);
+      setStep('otp');
+    } catch (error) {
+      setMobileStepError(
+        error instanceof ApiError
+          ? error.message
+          : 'Unable to start verification. Please try again.',
+      );
+    }
+  };
+
+  const handleOtpVerified = (token: string) => {
+    setVerificationToken(token);
+    setVerifiedMobile(mobileNo.trim());
+    setStep('details');
+    setMobileStepError(null);
+    setSubmitError(null);
+  };
+
+  const onSubmit = handleSubmit(async (values) => {
+    setSubmitError(null);
+    setSubmitSuccess(null);
+
+    if (step !== 'details' || !verificationToken || !verifiedMobile) {
+      setSubmitError(
+        'Please complete mobile verification before submitting enrollment.',
+      );
+      return;
+    }
+
+    if (values.mobileNo.trim() !== verifiedMobile) {
+      setSubmitError(
+        'Mobile number changed. Please verify your mobile number again.',
+      );
+      resetVerification();
+      return;
+    }
+
+    if (
+      isLoggedInEnrollment &&
+      !canEditMobile &&
+      authUser?.mobileNo &&
+      values.mobileNo.trim() !== authUser.mobileNo
+    ) {
+      setSubmitError('You can only enroll using your logged-in mobile number.');
+      return;
+    }
+
+    if (isSuperAdminEnrollment && adminDiscountValue > actualTotalFee) {
+      setSubmitError('Discount amount cannot be greater than the total fee.');
+      return;
+    }
+
+    if (requiresSubCategory && !values.categoryId) {
+      setSubmitError('Please select a sub-category for the chosen sport.');
+      return;
+    }
+
+    if (!values.slotId) {
+      setSubmitError(
+        requiresSlot
+          ? 'Please select a slot for the chosen sport.'
+          : 'No time slot is available for the chosen sport. Please contact the administrator.',
+      );
+      return;
+    }
+
+    try {
+      const response = await submitMutation.mutateAsync({
+        verificationToken,
+        aadharNo: values.aadharNo.trim(),
+        name: values.name.trim(),
+        mobileNo: values.mobileNo.trim(),
+        fatherName: values.fatherName.trim(),
+        correspondenceAddress: values.correspondenceAddress.trim(),
+        permanentAddress: values.permanentAddress.trim(),
+        bloodGroup: values.bloodGroup.trim(),
+        pincode: values.pincode.trim(),
+        dateOfBirth: values.dateOfBirth.trim(),
+        emergencyNumber: values.emergencyNumber.trim(),
+        occupation: values.occupation.trim(),
+        sportsId: Number(values.sportsId),
+        periodId: Number(values.periodId),
+        categoryId: requiresSubCategory ? Number(values.categoryId) : null,
+        slotId: Number(values.slotId),
+        ...(isSuperAdminEnrollment
+          ? { adminDiscountAmount: adminDiscountValue }
+          : {}),
+      });
+
+      setSubmitSuccess(
+        `Enrollment submitted successfully. Enrollment ID: ${response.enrollment.enrollmentId}`,
+      );
+    } catch (error) {
+      setSubmitError(
+        error instanceof ApiError
+          ? error.message
+          : 'Unable to submit enrollment. Please try again.',
+      );
+    }
+  });
+
+  const feeQuote = feeQuoteQuery.data;
+  const actualTotalFee = feeQuote ? Number(feeQuote.originalTotalFee) : 0;
+  const parsedAdminDiscount = Number(adminDiscountAmount);
+  const adminDiscountValue =
+    isSuperAdminEnrollment && !Number.isNaN(parsedAdminDiscount)
+      ? Math.max(0, parsedAdminDiscount)
+      : 0;
+  const finalPayableAmount = Math.max(0, actualTotalFee - adminDiscountValue);
+  const adminDiscountExceedsTotal =
+    isSuperAdminEnrollment && adminDiscountValue > actualTotalFee;
+
+  return (
+    <>
+      <PageBanner
+        title="Student Enrollment"
+        subtitle="Verify your mobile number first, then enter student Aadhar and enrollment details."
+      />
+
+      <PageContainer width="prose">
+        <form
+          onSubmit={onSubmit}
+          className="space-y-8 rounded-xl border border-border bg-card p-8 shadow-sm"
+        >
+          {step === 'mobile' || step === 'otp' ? (
+            <>
+              <div>
+                <h2 className="text-xl font-bold text-foreground">
+                  Mobile Verification
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {isLoggedInEnrollment && !canEditMobile
+                    ? 'Enrollment will use your logged-in mobile number. You cannot enroll using a different mobile number.'
+                    : isLoggedInEnrollment && canEditMobile
+                      ? 'Your logged-in mobile is pre-filled, but you can change it to enroll someone on another number. OTP will be sent to the number you enter.'
+                      : 'Enter the mobile number for OTP verification. The same mobile can be used for multiple family members — each student needs a unique Aadhar after verification.'}
+                </p>
+              </div>
+
+              <Field label="Phone Number" error={errors.mobileNo?.message}>
+                <Input
+                  id="mobileNo"
+                  inputMode="numeric"
+                  placeholder="8302207268"
+                  maxLength={10}
+                  disabled={isMobileFieldDisabled}
+                  readOnly={isLoggedInEnrollment && !canEditMobile}
+                  {...register('mobileNo')}
+                />
+              </Field>
+
+              {step === 'mobile' ? (
+                <div className="space-y-4">
+                  {mobileStepError ? (
+                    <p className="alert-error">{mobileStepError}</p>
+                  ) : null}
+
+                  <Button
+                    type="button"
+                    disabled={initiateVerificationMutation.isPending}
+                    onClick={handleMobileContinue}
+                  >
+                    {initiateVerificationMutation.isPending
+                      ? 'Sending OTP...'
+                      : 'Send OTP'}
+                  </Button>
+                </div>
+              ) : null}
+
+              {step === 'otp' ? (
+                <div className="space-y-4">
+                  {mobileStepInfo ? (
+                    <p className="alert-info">{mobileStepInfo}</p>
+                  ) : null}
+
+                  <OtpVerification
+                    mobileNo={mobileNo}
+                    purpose="enrollment"
+                    otpAlreadySent
+                    sentMessage="OTP sent to your mobile number"
+                    onVerified={handleOtpVerified}
+                  />
+                  {canEditMobile ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setStep('mobile')}
+                    >
+                      Back to edit mobile number
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+            </>
+          ) : null}
+
+          {step === 'details' ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3 alert-success flex flex-wrap items-center justify-between gap-3">
+                <span>
+                  Mobile <span className="font-semibold">{verifiedMobile}</span>{' '}
+                  verified.
+                </span>
+                {canEditMobile ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleChangeMobile}
+                  >
+                    Change mobile number
+                  </Button>
+                ) : null}
+              </div>
+
+              <div>
+                <h2 className="text-xl font-bold text-foreground">
+                  Student Details
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Enter the student&apos;s Aadhar and other details. Use a
+                  different Aadhar for each family member on this mobile.
+                </p>
+              </div>
+
+              <Field label="Aadhar Number" error={errors.aadharNo?.message}>
+                <Input
+                  id="aadharNo"
+                  inputMode="numeric"
+                  placeholder="897610770215"
+                  maxLength={12}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Tab') {
+                      triggerAadharLookup();
+                    }
+                  }}
+                  {...register('aadharNo', { onBlur: triggerAadharLookup })}
+                />
+                {aadharLookupQuery.isFetching ? (
+                  <p className="text-sm text-muted-foreground">
+                    Looking up user details...
+                  </p>
+                ) : null}
+                {isExistingUser ? (
+                  <p className="text-sm text-green-700">
+                    Existing user found. Details below are read only.
+                  </p>
+                ) : null}
+              </Field>
+
+              <input type="hidden" {...register('mobileNo')} />
+
+              <Field label="Student Name" error={errors.name?.message}>
+                <Input
+                  id="name"
+                  placeholder="Rahul Sharma"
+                  readOnly={isExistingUser}
+                  disabled={isExistingUser}
+                  {...register('name')}
+                />
+              </Field>
+
+              <Field label="Father's Name" error={errors.fatherName?.message}>
+                <Input
+                  id="fatherName"
+                  placeholder="Om Prakash Ranka"
+                  readOnly={isExistingUser}
+                  disabled={isExistingUser}
+                  {...register('fatherName')}
+                />
+              </Field>
+
+              <Field
+                label="Correspondence Address"
+                error={errors.correspondenceAddress?.message}
+              >
+                <Textarea
+                  id="correspondenceAddress"
+                  placeholder="12 MG Road, Jaipur, Rajasthan"
+                  rows={3}
+                  readOnly={isExistingUser}
+                  disabled={isExistingUser}
+                  {...register('correspondenceAddress')}
+                />
+              </Field>
+
+              <Field
+                label="Permanent Address"
+                error={errors.permanentAddress?.message}
+              >
+                <Textarea
+                  id="permanentAddress"
+                  placeholder="45 Station Road, Jaipur, Rajasthan"
+                  rows={3}
+                  readOnly={isExistingUser}
+                  disabled={isExistingUser}
+                  {...register('permanentAddress')}
+                />
+              </Field>
+
+              <div className="grid gap-6 sm:grid-cols-2">
+                <Field label="Blood Group" error={errors.bloodGroup?.message}>
+                  <Input
+                    id="bloodGroup"
+                    placeholder="O+"
+                    maxLength={10}
+                    readOnly={isExistingUser}
+                    disabled={isExistingUser}
+                    {...register('bloodGroup')}
+                  />
+                </Field>
+
+                <Field label="Pincode" error={errors.pincode?.message}>
+                  <Input
+                    id="pincode"
+                    inputMode="numeric"
+                    placeholder="302001"
+                    maxLength={6}
+                    readOnly={isExistingUser}
+                    disabled={isExistingUser}
+                    {...register('pincode')}
+                  />
+                </Field>
+              </div>
+
+              <div className="grid gap-6 sm:grid-cols-2">
+                <Field
+                  label="Date of Birth"
+                  error={errors.dateOfBirth?.message}
+                >
+                  <Input
+                    id="dateOfBirth"
+                    type="date"
+                    readOnly={isExistingUser}
+                    disabled={isExistingUser}
+                    {...register('dateOfBirth')}
+                  />
+                </Field>
+
+                <Field
+                  label="Emergency Number"
+                  error={errors.emergencyNumber?.message}
+                >
+                  <Input
+                    id="emergencyNumber"
+                    inputMode="numeric"
+                    placeholder="9876543210"
+                    maxLength={10}
+                    readOnly={isExistingUser}
+                    disabled={isExistingUser}
+                    {...register('emergencyNumber')}
+                  />
+                </Field>
+              </div>
+
+              <Field label="Occupation" error={errors.occupation?.message}>
+                <Input
+                  id="occupation"
+                  placeholder="Student"
+                  readOnly={isExistingUser}
+                  disabled={isExistingUser}
+                  {...register('occupation')}
+                />
+              </Field>
+
+              <div className="border-t border-border pt-8">
+                <h2 className="text-xl font-bold text-foreground">
+                  Sport Selection
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Choose your sport, sub-category if applicable, and payment
+                  period.
+                </p>
+              </div>
+
+              <div className="grid gap-6 sm:grid-cols-2">
+                <Field label="Sport" error={errors.sportsId?.message}>
+                  <select
+                    id="sportsId"
+                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+                    disabled={sportsLoading || sports.length === 0}
+                    {...register('sportsId')}
+                  >
+                    {sports.length === 0 ? (
+                      <option value="">No sports available</option>
+                    ) : (
+                      sports.map((sport) => (
+                        <option key={sport.sportsId} value={sport.sportsId}>
+                          {sport.sportsName}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </Field>
+
+                <Field label="Payment Period" error={errors.periodId?.message}>
+                  <select
+                    id="periodId"
+                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+                    {...register('periodId')}
+                  >
+                    {feePeriods.length === 0 ? (
+                      <option value="">No fee periods available</option>
+                    ) : (
+                      feePeriods.map((period) => (
+                        <option key={period.periodId} value={period.periodId}>
+                          {period.periodName} ({period.months} month
+                          {period.months === 1 ? '' : 's'})
+                        </option>
+                      ))
+                    )}
+                  </select>
+                </Field>
+              </div>
+
+              {requiresSubCategory ? (
+                <Field label="Sub-Category" error={errors.categoryId?.message}>
+                  <select
+                    id="categoryId"
+                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+                    {...register('categoryId', {
+                      required: 'Please select a sub-category',
+                    })}
+                  >
+                    <option value="">Select sub-category</option>
+                    {filteredCategories.map((category) => (
+                      <option
+                        key={category.categoryId}
+                        value={category.categoryId}
+                      >
+                        {category.categoryName}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
+
+              {requiresSlot ? (
+                <Field label="Available Slots" error={errors.slotId?.message}>
+                  <select
+                    id="slotId"
+                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+                    {...register('slotId', {
+                      required: 'Please select a slot',
+                    })}
+                  >
+                    <option value="">Select slot</option>
+                    {availableSlots.map((slotOption) => (
+                      <option key={slotOption.slotId} value={slotOption.slotId}>
+                        {slotOption.description}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
+
+              <div className="rounded-xl surface-highlight border p-6">
+                <h3 className="text-lg font-bold text-foreground">
+                  Fee Summary
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Amounts are calculated on the server based on your selections.
+                </p>
+
+                {feeQuoteQuery.isLoading && canCalculateFees ? (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    Calculating fees...
+                  </p>
+                ) : null}
+
+                {feeQuoteQuery.isError ? (
+                  <p className="mt-4 text-sm text-destructive">
+                    {feeQuoteQuery.error instanceof ApiError
+                      ? feeQuoteQuery.error.message
+                      : 'Unable to calculate fees for the selected options.'}
+                  </p>
+                ) : null}
+
+                {!canCalculateFees ? (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    Select sport, payment period
+                    {requiresSubCategory ? ', and sub-category' : ''}
+                    {requiresSlot ? ', and slot' : ''} to view fees.
+                  </p>
+                ) : null}
+
+                {feeQuote ? (
+                  <div className="mt-4 space-y-3 text-sm">
+                    {isSuperAdminEnrollment ? (
+                      <>
+                        <div className="alert-warning-sm">
+                          Super Admin enrollment — enter a manual discount
+                          amount below.
+                        </div>
+
+                        <div className="flex items-center justify-between border-b border-blue-100 pb-2">
+                          <span className="text-foreground">
+                            Registration Fee (actual)
+                          </span>
+                          <span className="font-semibold text-foreground">
+                            Rs {formatAmount(feeQuote.originalRegistrationFee)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between border-b border-blue-100 pb-2">
+                          <span className="text-foreground">
+                            Enrollment Fee ({feeQuote.periodName}) (actual)
+                          </span>
+                          <span className="font-semibold text-foreground">
+                            Rs {formatAmount(feeQuote.originalEnrollmentFee)}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between border-b border-blue-100 pb-2 text-base">
+                          <span className="font-bold text-foreground">
+                            Actual Total
+                          </span>
+                          <span className="font-bold text-foreground">
+                            Rs {formatAmount(feeQuote.originalTotalFee)}
+                          </span>
+                        </div>
+
+                        <div className="space-y-2 pt-1">
+                          <Label htmlFor="adminDiscountAmount">
+                            Super Admin Discount (Rs)
+                          </Label>
+                          <Input
+                            id="adminDiscountAmount"
+                            inputMode="decimal"
+                            placeholder="0"
+                            value={adminDiscountAmount}
+                            onChange={(event) =>
+                              setAdminDiscountAmount(
+                                event.target.value.replace(/[^\d.]/g, ''),
+                              )
+                            }
+                          />
+                          {adminDiscountExceedsTotal ? (
+                            <p className="text-destructive text-sm">
+                              Discount cannot exceed actual total fee.
+                            </p>
+                          ) : null}
+                        </div>
+
+                        <div className="flex items-center justify-between border-b border-blue-100 pb-2 text-green-800">
+                          <span>Discount amount</span>
+                          <span className="font-semibold">
+                            Rs {formatAmount(String(adminDiscountValue))}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between pt-1 text-base">
+                          <span className="font-bold text-foreground">
+                            Final Payable
+                          </span>
+                          <span className="font-bold text-primary">
+                            Rs {formatAmount(String(finalPayableAmount))}
+                          </span>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        {feeQuote.memberDiscountApplied ? (
+                          <div className="alert-success-sm">
+                            Member Discount {feeQuote.memberDiscountPercent}%
+                            applied
+                          </div>
+                        ) : null}
+
+                        <div className="flex items-center justify-between border-b border-blue-100 pb-2">
+                          <span className="text-foreground">
+                            Registration Fee
+                          </span>
+                          <span className="font-semibold text-foreground">
+                            {feeQuote.memberDiscountApplied ? (
+                              <>
+                                <span className="text-muted-foreground line-through">
+                                  Rs{' '}
+                                  {formatAmount(
+                                    feeQuote.originalRegistrationFee,
+                                  )}
+                                </span>{' '}
+                                Rs {formatAmount(feeQuote.registrationFee)}
+                              </>
+                            ) : (
+                              <>Rs {formatAmount(feeQuote.registrationFee)}</>
+                            )}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between border-b border-blue-100 pb-2">
+                          <span className="text-foreground">
+                            Enrollment Fee ({feeQuote.periodName})
+                          </span>
+                          <span className="font-semibold text-foreground">
+                            {feeQuote.memberDiscountApplied ? (
+                              <>
+                                <span className="text-muted-foreground line-through">
+                                  Rs{' '}
+                                  {formatAmount(feeQuote.originalEnrollmentFee)}
+                                </span>{' '}
+                                Rs {formatAmount(feeQuote.enrollmentFee)}
+                              </>
+                            ) : (
+                              <>Rs {formatAmount(feeQuote.enrollmentFee)}</>
+                            )}
+                          </span>
+                        </div>
+                        {feeQuote.memberDiscountApplied ? (
+                          <div className="flex items-center justify-between border-b border-blue-100 pb-2 text-green-800">
+                            <span>You save</span>
+                            <span className="font-semibold">
+                              Rs {formatAmount(feeQuote.memberDiscountAmount)}
+                            </span>
+                          </div>
+                        ) : null}
+                        <div className="flex items-center justify-between pt-1 text-base">
+                          <span className="font-bold text-foreground">
+                            Total Payable
+                          </span>
+                          <span className="font-bold text-primary">
+                            {feeQuote.memberDiscountApplied ? (
+                              <>
+                                <span className="text-sm font-medium text-muted-foreground line-through">
+                                  Rs {formatAmount(feeQuote.originalTotalFee)}
+                                </span>{' '}
+                                Rs {formatAmount(feeQuote.totalFee)}
+                              </>
+                            ) : (
+                              <>Rs {formatAmount(feeQuote.totalFee)}</>
+                            )}
+                          </span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+
+              {alreadyEnrolled ? (
+                <div className="alert-warning">
+                  You are already enrolled in this sport.{' '}
+                  <Link to="/login" className="text-link">
+                    Login with your account
+                  </Link>
+                </div>
+              ) : null}
+
+              {submitError ? (
+                <p className="alert-error">{submitError}</p>
+              ) : null}
+
+              {submitSuccess ? (
+                <p className="alert-success">{submitSuccess}</p>
+              ) : null}
+
+              <div className="flex flex-wrap gap-3">
+                <Button
+                  type="submit"
+                  disabled={
+                    submitMutation.isPending ||
+                    alreadyEnrolled ||
+                    eligibilityQuery.isFetching ||
+                    !verificationToken ||
+                    !canCalculateFees ||
+                    !feeQuote ||
+                    adminDiscountExceedsTotal ||
+                    sports.length === 0
+                  }
+                >
+                  {submitMutation.isPending
+                    ? 'Submitting...'
+                    : 'Submit Enrollment'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => navigate({ to: '/sports' })}
+                >
+                  Back to Sports
+                </Button>
+              </div>
+            </>
+          ) : null}
+        </form>
+      </PageContainer>
+    </>
+  );
+}
+
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label>{label}</Label>
+      {children}
+      {error ? <p className="text-destructive text-sm">{error}</p> : null}
+    </div>
+  );
+}

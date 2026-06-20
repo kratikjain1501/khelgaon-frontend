@@ -1,0 +1,66 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+import { RouterProvider } from '@tanstack/react-router';
+import { TanStackRouterDevtools } from '@tanstack/router-devtools';
+import { ThemeProvider } from 'next-themes';
+import { useEffect } from 'react';
+import { router } from '@/app/router';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Toaster } from '@/components/ui/toaster';
+import { getCurrentUser } from '@/lib/api/auth';
+import { queryClient } from '@/lib/query-client';
+import { useAuthStore } from '@/stores/auth.store';
+
+function AuthSessionBootstrap() {
+  useEffect(() => {
+    const token = localStorage.getItem('khelgaon_token');
+    const { isAuthenticated, setUser } = useAuthStore.getState();
+
+    if (!token || !isAuthenticated) {
+      return;
+    }
+
+    void getCurrentUser()
+      .then((user) => {
+        setUser(user);
+      })
+      .catch(() => {
+        // Stale token; UnauthorizedListener handles 401 from other calls.
+      });
+  }, []);
+
+  return null;
+}
+
+function UnauthorizedListener() {
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      useAuthStore.getState().logout();
+      void router.navigate({ to: '/login' });
+    };
+
+    window.addEventListener('khelgaon:unauthorized', handleUnauthorized);
+
+    return () => {
+      window.removeEventListener('khelgaon:unauthorized', handleUnauthorized);
+    };
+  }, []);
+
+  return null;
+}
+
+export function AppProviders() {
+  return (
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
+      <QueryClientProvider client={queryClient}>
+        <AuthSessionBootstrap />
+        <UnauthorizedListener />
+        <RouterProvider router={router} />
+        <Toaster />
+        <ConfirmDialog />
+        <ReactQueryDevtools initialIsOpen={false} />
+        <TanStackRouterDevtools router={router} position="bottom-right" />
+      </QueryClientProvider>
+    </ThemeProvider>
+  );
+}

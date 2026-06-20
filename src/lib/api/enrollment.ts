@@ -1,0 +1,301 @@
+import { apiFetch } from '@/lib/api/client';
+
+export interface EnrollmentFeeQuote {
+  sportsId: number;
+  sportsName: string;
+  categoryId: number | null;
+  categoryName: string | null;
+  periodId: number;
+  periodName: string;
+  months: number;
+  registrationFee: string;
+  enrollmentFee: string;
+  totalFee: string;
+  originalRegistrationFee: string;
+  originalEnrollmentFee: string;
+  originalTotalFee: string;
+  memberDiscountApplied: boolean;
+  memberDiscountPercent: number;
+  memberDiscountAmount: string;
+  adminDiscountAllowed: boolean;
+  adminDiscountApplied: boolean;
+  adminDiscountAmount: string;
+  requiresSubCategory: boolean;
+}
+
+export interface CalculateEnrollmentFeesRequest {
+  sportsId: number;
+  periodId: number;
+  categoryId?: number | null;
+  verificationToken?: string;
+}
+
+export interface PublicCreateEnrollmentRequest {
+  verificationToken: string;
+  aadharNo: string;
+  name: string;
+  mobileNo: string;
+  fatherName: string;
+  correspondenceAddress: string;
+  permanentAddress: string;
+  bloodGroup: string;
+  pincode: string;
+  dateOfBirth: string;
+  emergencyNumber: string;
+  occupation: string;
+  sportsId: number;
+  periodId: number;
+  categoryId?: number | null;
+  slotId: number;
+  adminDiscountAmount?: number;
+}
+
+export interface StudentEnrollmentRecord {
+  enrollmentId: number;
+  userId: number;
+  studentName: string;
+  aadharNo: string;
+  fatherName: string;
+  mobileNo: string;
+  slotId: number | null;
+  sportsId: number | null;
+  sportsName: string | null;
+  categoryId: number | null;
+  categoryName: string | null;
+  periodId: number | null;
+  periodName: string | null;
+  transactionId: number | null;
+  transactionStatus: string | null;
+  remarks: string | null;
+  registrationFee: string | null;
+  enrollmentFee: string | null;
+  totalFee: string | null;
+  registrationDate: string;
+  startDate: string;
+  endDate: string;
+  isActive: number;
+}
+
+export interface PublicEnrollmentResponse {
+  enrollment: {
+    enrollmentId: number;
+  };
+  feeQuote: EnrollmentFeeQuote;
+  userId: number;
+}
+
+export interface CheckEnrollmentEligibilityRequest {
+  aadharNo: string;
+  sportsId: number;
+}
+
+export interface CheckEnrollmentEligibilityResponse {
+  alreadyEnrolled: boolean;
+  message: string | null;
+}
+
+export interface InitiateEnrollmentVerificationRequest {
+  mobileNo: string;
+}
+
+export interface InitiateEnrollmentVerificationResponse {
+  message: string;
+  mobileNo: string;
+  mobileRegistered: boolean;
+  linkedAccountCount: number;
+  infoMessage: string;
+}
+
+export function initiateEnrollmentVerification(
+  payload: InitiateEnrollmentVerificationRequest,
+) {
+  return apiFetch<InitiateEnrollmentVerificationResponse>(
+    '/enrollments/initiate-verification',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function calculateEnrollmentFees(payload: CalculateEnrollmentFeesRequest) {
+  return apiFetch<EnrollmentFeeQuote>('/enrollments/calculate-fees', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function checkEnrollmentEligibility(
+  payload: CheckEnrollmentEligibilityRequest,
+) {
+  return apiFetch<CheckEnrollmentEligibilityResponse>(
+    '/enrollments/check-eligibility',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function submitPublicEnrollment(payload: PublicCreateEnrollmentRequest) {
+  return apiFetch<PublicEnrollmentResponse>('/enrollments/public', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getMyEnrollments() {
+  return apiFetch<StudentEnrollmentRecord[]>('/enrollments/my');
+}
+
+export interface PaginatedMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PaginatedResponse<T> {
+  data: T[];
+  meta: PaginatedMeta;
+}
+
+export type EnrollmentStatusFilter = 'active' | 'inactive' | 'all';
+
+export interface AdminEnrollmentsQuery {
+  name?: string;
+  aadharNo?: string;
+  sportsId?: number;
+  startDateFrom?: string;
+  startDateTo?: string;
+  endDateFrom?: string;
+  endDateTo?: string;
+  status?: EnrollmentStatusFilter;
+  page?: number;
+  limit?: number;
+}
+
+export interface ExtendEnrollmentEndDateRequest {
+  endDate: string;
+  reason: string;
+}
+
+export interface UpdateEnrollmentStatusRequest {
+  reason: string;
+}
+
+type RawAdminEnrollmentRecord = StudentEnrollmentRecord;
+
+function normalizeAdminEnrollmentRecord(
+  record: RawAdminEnrollmentRecord,
+): StudentEnrollmentRecord {
+  return record;
+}
+
+function normalizeAdminEnrollmentsResponse(
+  response: unknown,
+  query: AdminEnrollmentsQuery,
+): PaginatedResponse<StudentEnrollmentRecord> {
+  const page = query.page ?? 1;
+  const limit = query.limit ?? 20;
+
+  if (Array.isArray(response)) {
+    const data = response.map((record) =>
+      normalizeAdminEnrollmentRecord(record as RawAdminEnrollmentRecord),
+    );
+
+    return {
+      data,
+      meta: {
+        page: 1,
+        limit: data.length || limit,
+        total: data.length,
+        totalPages: data.length === 0 ? 0 : 1,
+      },
+    };
+  }
+
+  if (
+    response &&
+    typeof response === 'object' &&
+    'data' in response &&
+    Array.isArray((response as PaginatedResponse<RawAdminEnrollmentRecord>).data)
+  ) {
+    const paginated = response as PaginatedResponse<RawAdminEnrollmentRecord>;
+
+    return {
+      data: paginated.data.map(normalizeAdminEnrollmentRecord),
+      meta: paginated.meta ?? {
+        page,
+        limit,
+        total: paginated.data.length,
+        totalPages: paginated.data.length === 0 ? 0 : 1,
+      },
+    };
+  }
+
+  return {
+    data: [],
+    meta: { page, limit, total: 0, totalPages: 0 },
+  };
+}
+
+export async function getAdminEnrollments(query: AdminEnrollmentsQuery = {}) {
+  const params = new URLSearchParams();
+
+  if (query.name?.trim()) params.set('name', query.name.trim());
+  if (query.aadharNo?.trim()) params.set('aadharNo', query.aadharNo.trim());
+  if (query.sportsId) params.set('sportsId', String(query.sportsId));
+  if (query.startDateFrom) params.set('startDateFrom', query.startDateFrom);
+  if (query.startDateTo) params.set('startDateTo', query.startDateTo);
+  if (query.endDateFrom) params.set('endDateFrom', query.endDateFrom);
+  if (query.endDateTo) params.set('endDateTo', query.endDateTo);
+  if (query.status) params.set('status', query.status);
+  if (query.page) params.set('page', String(query.page));
+  if (query.limit) params.set('limit', String(query.limit));
+
+  const queryString = params.toString();
+  const path = queryString ? `/enrollments?${queryString}` : '/enrollments';
+
+  const response = await apiFetch<unknown>(path);
+  return normalizeAdminEnrollmentsResponse(response, query);
+}
+
+export function extendEnrollmentEndDate(
+  enrollmentId: number,
+  payload: ExtendEnrollmentEndDateRequest,
+) {
+  return apiFetch<StudentEnrollmentRecord>(
+    `/enrollments/${enrollmentId}/extend-end-date`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function deactivateEnrollment(
+  enrollmentId: number,
+  payload: UpdateEnrollmentStatusRequest,
+) {
+  return apiFetch<StudentEnrollmentRecord>(
+    `/enrollments/${enrollmentId}/deactivate`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function activateEnrollment(
+  enrollmentId: number,
+  payload: UpdateEnrollmentStatusRequest,
+) {
+  return apiFetch<StudentEnrollmentRecord>(
+    `/enrollments/${enrollmentId}/activate`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    },
+  );
+}
