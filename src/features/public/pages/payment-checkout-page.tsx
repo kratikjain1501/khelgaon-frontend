@@ -74,10 +74,14 @@ export function PaymentCheckoutPage() {
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Button asChild>
-                <Link to="/enroll">Go to enrollment</Link>
+                <Link to="/enroll" search={{ sportId: undefined }}>
+                  Go to enrollment
+                </Link>
               </Button>
               <Button asChild variant="outline">
-                <Link to="/bookings">Go to booking</Link>
+                <Link to="/bookings" search={{ sportId: undefined }}>
+                  Go to booking
+                </Link>
               </Button>
             </div>
           </div>
