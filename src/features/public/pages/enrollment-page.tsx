@@ -17,6 +17,7 @@ import {
   calculateEnrollmentFees,
   checkEnrollmentEligibility,
   initiateEnrollmentVerification,
+  initiateEnrollmentCheckout,
   submitPublicEnrollment,
 } from '@/lib/api/enrollment';
 import { getPublicSlots } from '@/lib/api/slots';
@@ -25,6 +26,9 @@ import { OtpVerification } from '@/features/auth/components/otp-verification';
 import { canEditEnrollmentMobile, isSuperAdmin } from '@/lib/auth/permissions';
 import { useAadharUserLookup } from '@/lib/hooks/use-aadhar-user-lookup';
 import { applyEnrollmentUserLookup } from '@/lib/user/apply-user-lookup';
+import { getHdfcPaymentStatus } from '@/lib/api/payments';
+import { PAYMENT_SESSION } from '@/lib/payment/session-keys';
+import { savePaymentReturnSnapshot } from '@/lib/payment/return-context';
 import { useAuthStore } from '@/stores/auth.store';
 
 const enrollmentSchema = z.object({
@@ -364,8 +368,16 @@ export function EnrollmentPage() {
     mutationFn: initiateEnrollmentVerification,
   });
 
+  const paymentGatewayQuery = useQuery({
+    queryKey: ['hdfc-payment-status'],
+    queryFn: getHdfcPaymentStatus,
+    staleTime: 60_000,
+  });
+
+  const hdfcPaymentsEnabled = paymentGatewayQuery.data?.enabled ?? false;
+
   const submitMutation = useMutation({
-    mutationFn: submitPublicEnrollment,
+    mutationFn: initiateEnrollmentCheckout,
   });
 
   const resetVerification = () => {
@@ -474,32 +486,85 @@ export function EnrollmentPage() {
       return;
     }
 
-    try {
-      const response = await submitMutation.mutateAsync({
-        verificationToken,
-        aadharNo: values.aadharNo.trim(),
-        name: values.name.trim(),
-        mobileNo: values.mobileNo.trim(),
-        fatherName: values.fatherName.trim(),
-        correspondenceAddress: values.correspondenceAddress.trim(),
-        permanentAddress: values.permanentAddress.trim(),
-        bloodGroup: values.bloodGroup.trim(),
-        pincode: values.pincode.trim(),
-        dateOfBirth: values.dateOfBirth.trim(),
-        emergencyNumber: values.emergencyNumber.trim(),
-        occupation: values.occupation.trim(),
-        sportsId: Number(values.sportsId),
-        periodId: Number(values.periodId),
-        categoryId: requiresSubCategory ? Number(values.categoryId) : null,
-        slotId: Number(values.slotId),
-        ...(isSuperAdminEnrollment
-          ? { adminDiscountAmount: adminDiscountValue }
-          : {}),
-      });
+    const enrollmentPayload = {
+      verificationToken,
+      aadharNo: values.aadharNo.trim(),
+      name: values.name.trim(),
+      mobileNo: values.mobileNo.trim(),
+      fatherName: values.fatherName.trim(),
+      correspondenceAddress: values.correspondenceAddress.trim(),
+      permanentAddress: values.permanentAddress.trim(),
+      bloodGroup: values.bloodGroup.trim(),
+      pincode: values.pincode.trim(),
+      dateOfBirth: values.dateOfBirth.trim(),
+      emergencyNumber: values.emergencyNumber.trim(),
+      occupation: values.occupation.trim(),
+      sportsId: Number(values.sportsId),
+      periodId: Number(values.periodId),
+      categoryId: requiresSubCategory ? Number(values.categoryId) : null,
+      slotId: Number(values.slotId),
+      ...(isSuperAdminEnrollment
+        ? { adminDiscountAmount: adminDiscountValue }
+        : {}),
+    };
 
-      setSubmitSuccess(
-        `Enrollment submitted successfully. Enrollment ID: ${response.enrollment.enrollmentId}`,
-      );
+    const quoteForPay = feeQuoteQuery.data;
+    const discountForPay =
+      isSuperAdminEnrollment && !Number.isNaN(Number(adminDiscountAmount))
+        ? Math.max(0, Number(adminDiscountAmount))
+        : 0;
+    const payableForCheckout = quoteForPay
+      ? isSuperAdminEnrollment
+        ? Math.max(0, Number(quoteForPay.originalTotalFee) - discountForPay)
+        : Number(quoteForPay.totalFee)
+      : 0;
+
+    try {
+      if (!hdfcPaymentsEnabled || payableForCheckout <= 0) {
+        const saved = await submitPublicEnrollment(enrollmentPayload);
+        setSubmitSuccess(
+          `Enrollment completed successfully. Enrollment ID: ${saved.enrollment.enrollmentId}`,
+        );
+        return;
+      }
+
+      const response = await submitMutation.mutateAsync(enrollmentPayload);
+
+      if (
+        response.paymentRequired &&
+        response.paymentUrl &&
+        response.checkoutToken &&
+        response.orderId
+      ) {
+        sessionStorage.setItem(
+          PAYMENT_SESSION.mobile,
+          values.mobileNo.trim(),
+        );
+        sessionStorage.setItem(
+          PAYMENT_SESSION.enrollmentCheckoutToken,
+          response.checkoutToken,
+        );
+        sessionStorage.setItem(PAYMENT_SESSION.orderId, response.orderId);
+        sessionStorage.setItem(PAYMENT_SESSION.paymentUrl, response.paymentUrl);
+        sessionStorage.setItem(PAYMENT_SESSION.amount, response.amount);
+        sessionStorage.setItem(PAYMENT_SESSION.context, 'enrollment');
+        savePaymentReturnSnapshot({
+          orderId: response.orderId,
+          mobileNo: values.mobileNo.trim(),
+          context: 'enrollment',
+        });
+        setSubmitSuccess(
+          `Opening secure payment for Rs ${formatAmount(response.amount)}…`,
+        );
+        window.location.assign('/payment/checkout');
+        return;
+      }
+
+      if (response.enrollment) {
+        setSubmitSuccess(
+          `Enrollment completed successfully. Enrollment ID: ${response.enrollment.enrollmentId}`,
+        );
+      }
     } catch (error) {
       setSubmitError(
         error instanceof ApiError
@@ -519,6 +584,13 @@ export function EnrollmentPage() {
   const finalPayableAmount = Math.max(0, actualTotalFee - adminDiscountValue);
   const adminDiscountExceedsTotal =
     isSuperAdminEnrollment && adminDiscountValue > actualTotalFee;
+  const displayPayableAmount = isSuperAdminEnrollment
+    ? finalPayableAmount
+    : feeQuote
+      ? Number(feeQuote.totalFee)
+      : 0;
+  const paymentRequired =
+    hdfcPaymentsEnabled && displayPayableAmount > 0 && Boolean(feeQuote);
 
   return (
     <>
@@ -1060,6 +1132,39 @@ export function EnrollmentPage() {
                 <p className="alert-success">{submitSuccess}</p>
               ) : null}
 
+              {paymentRequired ? (
+                <div className="space-y-4 rounded-lg border border-primary/40 bg-primary/5 p-5">
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">
+                      Payment required
+                    </h3>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      The amount below is calculated from your selected sport,
+                      period, and discounts. Nothing is saved until payment
+                      succeeds. You will be redirected to HDFC SmartGateway to
+                      pay, then enrollment is created automatically.
+                    </p>
+                  </div>
+                  <Field label="Amount to pay (INR)">
+                    <Input
+                      id="enrollmentPayAmount"
+                      readOnly
+                      value={
+                        feeQuote
+                          ? `Rs ${formatAmount(String(displayPayableAmount))}`
+                          : ''
+                      }
+                      className="bg-background font-semibold text-primary"
+                    />
+                  </Field>
+                </div>
+              ) : feeQuote && displayPayableAmount <= 0 ? (
+                <p className="alert-info text-sm">
+                  No payment is due for this enrollment. Click below to complete
+                  enrollment.
+                </p>
+              ) : null}
+
               <div className="flex flex-wrap gap-3">
                 <Button
                   type="submit"
@@ -1075,8 +1180,12 @@ export function EnrollmentPage() {
                   }
                 >
                   {submitMutation.isPending
-                    ? 'Submitting...'
-                    : 'Submit Enrollment'}
+                    ? paymentRequired
+                      ? 'Preparing payment...'
+                      : 'Completing enrollment...'
+                    : paymentRequired
+                      ? `Pay Rs ${formatAmount(String(displayPayableAmount))} & Enroll`
+                      : 'Complete Enrollment'}
                 </Button>
                 <Button
                   type="button"

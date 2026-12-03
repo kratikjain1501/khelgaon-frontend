@@ -79,6 +79,7 @@ export interface PublicBookingResponse {
   };
   feeQuote: BookingFeeQuote;
   userId: number;
+  transactionId: number;
 }
 
 export interface InitiateBookingVerificationRequest {
@@ -193,6 +194,37 @@ export function checkSlotAvailability(payload: CheckSlotAvailabilityRequest) {
 
 export function submitPublicBooking(payload: PublicCreateBookingRequest) {
   return apiFetch<PublicBookingResponse>('/bookings/public', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export interface InitiateBookingCheckoutResponse {
+  paymentRequired: boolean;
+  amount: string;
+  orderId?: string;
+  paymentUrl?: string;
+  checkoutToken?: string;
+  feeQuote?: BookingFeeQuote;
+  booking?: { bookingId: number };
+  transactionId?: number;
+}
+
+export function initiateBookingCheckout(payload: PublicCreateBookingRequest) {
+  return apiFetch<InitiateBookingCheckoutResponse>(
+    '/bookings/public/checkout',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function completeBookingAfterPayment(payload: {
+  orderId: string;
+  checkoutToken?: string;
+}) {
+  return apiFetch<PublicBookingResponse>('/bookings/public/complete', {
     method: 'POST',
     body: JSON.stringify(payload),
   });

@@ -121,8 +121,8 @@ export function OtpVerification({
   };
 
   const handleVerifyOtp = () => {
-    if (!isValidMobile || disabled || isVerified || !/^\d{6}$/.test(otp.trim())) {
-      setErrorMessage('Enter the 6-digit OTP to continue.');
+    if (!isValidMobile || disabled || isVerified || !/^\d{4,8}$/.test(otp.trim())) {
+      setErrorMessage('Enter the OTP from your SMS to continue.');
       return;
     }
 
@@ -153,7 +153,7 @@ export function OtpVerification({
           <Input
             id={`${purpose}-otp`}
             inputMode="numeric"
-            maxLength={6}
+            maxLength={8}
             placeholder="123456"
             value={otp}
             disabled={disabled || !isValidMobile || isVerified || !hasSentOtp}

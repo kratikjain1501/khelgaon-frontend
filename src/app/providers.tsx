@@ -35,7 +35,17 @@ function AuthSessionBootstrap() {
 function UnauthorizedListener() {
   useEffect(() => {
     const handleUnauthorized = () => {
+      const path = window.location.pathname;
+      const onPaymentFlow =
+        path.startsWith('/payment/return') ||
+        path.startsWith('/payment/checkout');
+
       useAuthStore.getState().logout();
+
+      if (onPaymentFlow) {
+        return;
+      }
+
       void router.navigate({ to: '/login' });
     };
 

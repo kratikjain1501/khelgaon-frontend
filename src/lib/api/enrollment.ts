@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api/client';
+import type { AuthUser } from '@/lib/auth/permissions';
 
 export interface EnrollmentFeeQuote {
   sportsId: number;
@@ -76,12 +77,36 @@ export interface StudentEnrollmentRecord {
   isActive: number;
 }
 
+export interface EnrollmentPaymentInfo {
+  required: boolean;
+  amount: string;
+  paymentUrl?: string;
+  orderId?: string;
+}
+
 export interface PublicEnrollmentResponse {
   enrollment: {
     enrollmentId: number;
   };
-  feeQuote: EnrollmentFeeQuote;
+  feeQuote: EnrollmentFeeQuote | null;
   userId: number;
+  transactionId: number;
+  accessToken?: string;
+  user?: AuthUser;
+}
+
+export interface InitiateEnrollmentCheckoutResponse {
+  paymentRequired: boolean;
+  amount: string;
+  orderId?: string;
+  paymentUrl?: string;
+  checkoutToken?: string;
+  feeQuote: EnrollmentFeeQuote;
+  enrollment?: {
+    enrollmentId: number;
+  };
+  userId?: number;
+  transactionId?: number;
 }
 
 export interface CheckEnrollmentEligibilityRequest {
@@ -139,6 +164,28 @@ export function checkEnrollmentEligibility(
 
 export function submitPublicEnrollment(payload: PublicCreateEnrollmentRequest) {
   return apiFetch<PublicEnrollmentResponse>('/enrollments/public', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function initiateEnrollmentCheckout(
+  payload: PublicCreateEnrollmentRequest,
+) {
+  return apiFetch<InitiateEnrollmentCheckoutResponse>(
+    '/enrollments/public/checkout',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function completeEnrollmentAfterPayment(payload: {
+  orderId: string;
+  checkoutToken?: string;
+}) {
+  return apiFetch<PublicEnrollmentResponse>('/enrollments/public/complete', {
     method: 'POST',
     body: JSON.stringify(payload),
   });

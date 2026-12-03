@@ -18,6 +18,7 @@ import { getPublicBookingSlots } from '@/lib/api/booking/booking-slots';
 import {
   calculateBookingFees,
   checkSlotAvailability,
+  initiateBookingCheckout,
   initiateBookingVerification,
   submitPublicBooking,
 } from '@/lib/api/booking/bookings';
@@ -26,6 +27,9 @@ import {
 } from '@/lib/auth/permissions';
 import { format12HourTimeRange } from '@/lib/format/booking-time';
 import { useAadharUserLookup } from '@/lib/hooks/use-aadhar-user-lookup';
+import { getHdfcPaymentStatus } from '@/lib/api/payments';
+import { PAYMENT_SESSION } from '@/lib/payment/session-keys';
+import { savePaymentReturnSnapshot } from '@/lib/payment/return-context';
 import { useAuthStore } from '@/stores/auth.store';
 
 function formatDateInputValue(date: Date) {
@@ -322,8 +326,16 @@ export function BookingPage() {
     mutationFn: initiateBookingVerification,
   });
 
+  const paymentGatewayQuery = useQuery({
+    queryKey: ['hdfc-payment-status'],
+    queryFn: getHdfcPaymentStatus,
+    staleTime: 60_000,
+  });
+
+  const hdfcPaymentsEnabled = paymentGatewayQuery.data?.enabled ?? false;
+
   const submitMutation = useMutation({
-    mutationFn: submitPublicBooking,
+    mutationFn: initiateBookingCheckout,
   });
 
   const resetVerification = () => {
@@ -439,7 +451,7 @@ export function BookingPage() {
         return;
       }
 
-      const response = await submitMutation.mutateAsync({
+      const bookingPayload = {
         verificationToken,
         aadharNo: values.aadharNo.trim(),
         mobileNo: values.mobileNo.trim(),
@@ -448,11 +460,52 @@ export function BookingPage() {
         bookingDate: values.bookingDate,
         categoryId: requiresSubCategory ? Number(values.categoryId) : null,
         slotId: Number(values.slotId),
-      });
+      };
 
-      setSubmitSuccess(
-        `Booking forwarded for approval. Booking ID: ${response.booking.bookingId}. An admin will review and confirm it shortly.`,
-      );
+      const payableForCheckout = feeQuote
+        ? Number(feeQuote.totalFee)
+        : 0;
+
+      if (!hdfcPaymentsEnabled || payableForCheckout <= 0) {
+        const saved = await submitPublicBooking(bookingPayload);
+        setSubmitSuccess(
+          `Booking forwarded for approval. Booking ID: ${saved.booking.bookingId}. An admin will review and confirm it shortly.`,
+        );
+        return;
+      }
+
+      const response = await submitMutation.mutateAsync(bookingPayload);
+
+      if (
+        response.paymentRequired &&
+        response.paymentUrl &&
+        response.checkoutToken &&
+        response.orderId
+      ) {
+        sessionStorage.setItem(PAYMENT_SESSION.mobile, values.mobileNo.trim());
+        sessionStorage.setItem(
+          PAYMENT_SESSION.bookingCheckoutToken,
+          response.checkoutToken,
+        );
+        sessionStorage.setItem(PAYMENT_SESSION.orderId, response.orderId);
+        sessionStorage.setItem(PAYMENT_SESSION.paymentUrl, response.paymentUrl);
+        sessionStorage.setItem(PAYMENT_SESSION.amount, response.amount);
+        sessionStorage.setItem(PAYMENT_SESSION.context, 'booking');
+        savePaymentReturnSnapshot({
+          orderId: response.orderId,
+          mobileNo: values.mobileNo.trim(),
+          context: 'booking',
+        });
+        setSubmitSuccess(`Opening secure payment for Rs ${response.amount}…`);
+        window.location.assign('/payment/checkout');
+        return;
+      }
+
+      if (response.booking) {
+        setSubmitSuccess(
+          `Booking forwarded for approval. Booking ID: ${response.booking.bookingId}. An admin will review and confirm it shortly.`,
+        );
+      }
     } catch (error) {
       setSubmitError(
         error instanceof ApiError
@@ -463,6 +516,9 @@ export function BookingPage() {
   });
 
   const feeQuote = feeQuoteQuery.data;
+  const displayPayableAmount = feeQuote ? Number(feeQuote.totalFee) : 0;
+  const paymentRequired =
+    hdfcPaymentsEnabled && displayPayableAmount > 0 && Boolean(feeQuote);
 
   return (
     <>
@@ -809,7 +865,11 @@ export function BookingPage() {
                   }
                  
                 >
-                  {submitMutation.isPending ? 'Submitting...' : 'Submit Booking'}
+                  {submitMutation.isPending
+                    ? 'Please wait…'
+                    : paymentRequired
+                      ? `Pay & Book (Rs ${displayPayableAmount.toFixed(2)})`
+                      : 'Submit Booking'}
                 </Button>
                 <Button
                   type="button"

@@ -31,6 +31,8 @@ import { PressNotePage } from '@/features/public/pages/press-note-page';
 import { PressNoteDetailPage } from '@/features/public/pages/press-note-detail-page';
 import { SportsPage } from '@/features/public/pages/sports-page';
 import { BookingPage } from '@/features/booking/public/pages/booking-page';
+import { PaymentCheckoutPage } from '@/features/public/pages/payment-checkout-page';
+import { PaymentReturnPage } from '@/features/public/pages/payment-return-page';
 import { MyBookingsPage } from '@/features/booking/public/pages/my-bookings-page';
 import { BookingSportsManagementPage } from '@/features/booking/management/booking-sports/pages/booking-sports-management-page';
 import { BookingSubCategoriesManagementPage } from '@/features/booking/management/booking-sub-categories/pages/booking-sub-categories-management-page';
@@ -107,6 +109,26 @@ const bookingsRoute = createRoute({
         : undefined,
   }),
   component: BookingPage,
+});
+
+const paymentCheckoutRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/payment/checkout',
+  validateSearch: (search: Record<string, unknown>) => ({
+    orderId: typeof search.orderId === 'string' ? search.orderId : undefined,
+  }),
+  component: PaymentCheckoutPage,
+});
+
+const paymentReturnRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/payment/return',
+  validateSearch: (search: Record<string, unknown>) => ({
+    orderId: typeof search.orderId === 'string' ? search.orderId : undefined,
+    order_id: typeof search.order_id === 'string' ? search.order_id : undefined,
+    mobileNo: typeof search.mobileNo === 'string' ? search.mobileNo : undefined,
+  }),
+  component: PaymentReturnPage,
 });
 
 const membershipRoute = createRoute({
@@ -428,6 +450,8 @@ const routeTree = rootRoute.addChildren([
     enquiryRoute,
     enrollRoute,
     bookingsRoute,
+    paymentCheckoutRoute,
+    paymentReturnRoute,
     membershipRoute,
     pressNoteRoute,
     pressNoteDetailRoute,
