@@ -1,26 +1,34 @@
 import { PageInner } from '@/components/layout/page-container';
-
 import { uiConfig } from '@/styles/ui-config';
+import { cn } from '@/lib/utils';
 
 type PageBannerProps = {
   title: string;
-
   subtitle?: string;
 };
 
 export function PageBanner({ title, subtitle }: PageBannerProps) {
   return (
-    <section className="relative overflow-hidden border-b border-border bg-gradient-to-br from-primary/8 via-background to-background">
-      <PageInner width="wide" className={uiConfig.section.compact}>
-        <p className={uiConfig.typography.sectionEyebrow}>MPKG Udaipur</p>
-
-        <h1 className="text-foreground mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-          {title}
-        </h1>
-
-        {subtitle ? (
-          <p className={uiConfig.typography.sectionSubtitle}>{subtitle}</p>
-        ) : null}
+    <section className="home-hero-pattern relative overflow-hidden border-b border-border">
+      <div className="from-primary/10 via-background absolute inset-0 bg-gradient-to-br to-background" />
+      <PageInner width="wide" className={cn('relative', uiConfig.section.compact)}>
+        <div className="max-w-3xl">
+          <div className="flex items-center gap-2.5">
+            <span
+              className="bg-brand-accent h-1 w-10 rounded-full"
+              aria-hidden
+            />
+            <p className={uiConfig.typography.sectionEyebrow}>MPKG Udaipur</p>
+          </div>
+          <h1 className="text-foreground mt-3 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
+            {title}
+          </h1>
+          {subtitle ? (
+            <p className={cn(uiConfig.typography.sectionSubtitle, 'max-w-2xl')}>
+              {subtitle}
+            </p>
+          ) : null}
+        </div>
       </PageInner>
     </section>
   );

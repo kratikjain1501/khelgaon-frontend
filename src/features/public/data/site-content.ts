@@ -125,93 +125,94 @@ export const GALLERY_IMAGES = [
   },
 ] as const;
 
+export const SOCIETY_OBJECTIVES = [
+  'To provide high-standard facilities and training for various sports to the citizens of Udaipur district, and to promote diverse sports and athletes.',
+  'To develop the Khelgaon complex, implement innovations in sports, undertake new construction related to sports venues, conduct sports-related activities, and upgrade existing facilities.',
+  'To generate independent sources of income for the maintenance and upkeep of the assets located within the Khelgaon sports complex.',
+  'Organizing various sports competitions, as well as district, state, national, and international tournaments, from time to time.',
+  'Developing a picturesque, natural, and healthy environment within the Khelgaon (sports complex) premises through regular tree plantation and cleanliness drives.',
+  'Establishing well-organized vehicle parking facilities within the premises for athletes and visitors.',
+  'Ensuring comprehensive security arrangements for the entire Khelgaon complex.',
+  'To make the Society financially self-reliant for the well-organized operation of the Khelgaon sports complex.',
+  'To undertake all incidental tasks necessary for the achievement of the aforementioned objectives.',
+  'To enter into agreements with sports academies, societies, or institutions for the conduct of specific sports activities, with the aim of improving the operation of Khelgaon.',
+] as const;
+
 export const ABOUT_CONTENT = {
   title: 'About MPKG',
-  subtitle: 'Maharana Pratap Khel Gaon Society — Udaipur\'s Sports Village',
+  subtitle: "Maharana Pratap Khel Gaon Society — Udaipur's Sports Village",
   established: {
-    title: 'Khelgaon ka safar — Udaipur se international manch tak',
+    title: 'Maharana Pratap Khelgaon — Brief Overview',
     subtitle:
-      'Chitrakoot Nagar mein 250 Bigha par bana yeh sports village Rajasthan ke khiladiyon ke liye ek nayi pehchaan ban raha hai.',
+      'A solid foundation is being laid in Udaipur for the excitement of international-level sporting events.',
   },
   heroImage: {
     src: 'https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=1200&q=80',
     alt: 'Maharana Pratap Khelgaon campus, Udaipur',
   },
   intro: [
-    'Maharana Pratap Khelgaon (MPKG) Udaipur ke Chitrakoot Nagar mein sthapit ek vishal sports village hai jahan sarkar, samaj aur khiladi milkar rajya ke sports ecosystem ko majboot kar rahe hain. Yahan ka lakshya sirf maidan banana nahi — balki yuva talent ko structured training, regular competition aur international exposure dena hai.',
-    'MPKG Society ka gathan Rajasthan State Sports Council ke vision ke anusaar kiya gaya hai. Society ka registration Registrar of Institutions, Udaipur ke paas complete hai aur campus ka vikas City Development Trust, Udaipur ki technical guidance mein ho raha hai.',
-    '250 Bigha campus par aaj kai outdoor aur indoor disciplines ke liye dedicated facilities operational hain — swimming pool se lekar archery range, kabaddi, volleyball, tennis, judo-karate, boxing, skating aur roll ball tak. Saath hi ₹23 crore ke international-standard multipurpose indoor hall ka nirman bhi tezi se aage badh raha hai.',
+    'To foster the development of sports in Udaipur city, the Udaipur Development Authority (UDA) is constructing Maharana Pratap Khelgaon in Chitrakoot Nagar. The Udaipur Development Authority has allotted 52.50 units of land to the Rajasthan State Sports Council for the Khelgaon, on a 99-year lease, free of cost.',
+    'The government has made several significant announcements aimed at realizing the vision of hosting large-scale sports competitions at Maharana Pratap Khelgaon, nurturing sporting talent, and securing a prominent standing in international arenas.',
+    'With the construction of an international-standard multipurpose indoor hall—an initiative spearheaded by the Honorable Chief Minister—the project for what will be Rajasthan’s largest multipurpose indoor hall at Maharana Pratap Khelgaon is now nearing completion.',
+    'The successful operation of Khelgaon is primarily managed by the Maharana Pratap Khelgaon Society, an organization registered under the Rajasthan Societies Registration Act, 1958, and the Rajasthan Public Trusts Act, 1959.',
   ],
-  stats: [
-    { value: '250 Bigha', label: 'Campus area in Chitrakoot Nagar' },
-    { value: '₹23 Cr', label: 'Indoor multipurpose hall project' },
-    { value: '20 KV', label: 'Solar power for self-sustaining campus' },
-    { value: '12+', label: 'Sports disciplines on campus' },
-  ],
+  stats: [] as const,
   vision:
-    'Udaipur ko ek aisa sports hub banana jahan har background ka yuva apni kshamta ko pehchaan sake, national aur international level par pratispardha kare, aur samaj ke liye garv ka karan bane.',
+    'To make Udaipur a sports hub where citizens receive high-quality training and facilities, athletes are promoted across disciplines, and the city hosts competitions from district level to international standards.',
   mission:
-    'Quality infrastructure, affordable coaching, transparent enrollment, regular tournaments aur community engagement ke madhyam se MPKG ko Rajasthan ke sabse trusted community sports destinations mein se ek banana.',
+    'To operate Maharana Pratap Khelgaon in line with the Society’s objectives—developing infrastructure, running transparent enrollment and bookings, hosting tournaments, and maintaining a safe, sustainable campus.',
   timeline: [
     {
-      year: '2010s',
-      title: 'Land allotment & vision',
+      year: 'UDA allotment',
+      title: 'Land for Khelgaon',
       description:
-        'City Development Trust, Udaipur ne Rajasthan State Sports Council ke liye Chitrakoot Nagar mein 250 Bigha zameen allot ki. Isi ke saath Maharana Pratap Khelgaon ka concept Udaipur ke sports vikas ki disha tay karne laga.',
+        'Udaipur Development Authority allotted 52.50 units of land in Chitrakoot Nagar to the Rajasthan State Sports Council for Maharana Pratap Khelgaon on a 99-year lease, free of cost.',
     },
     {
-      year: 'Society formation',
+      year: 'Society',
       title: 'MPKG Society registered',
       description:
-        'Maharana Pratap Khelgaon Society ka gathan hua aur sports activities ko vyavasthit roop se chalane ke liye society ko Registrar of Institutions, Udaipur ke under register kiya gaya.',
+        'Maharana Pratap Khelgaon Society was registered under the Rajasthan Societies Registration Act, 1958, and the Rajasthan Public Trusts Act, 1959, to manage operations of the sports complex.',
     },
     {
-      year: 'Campus development',
-      title: 'Outdoor facilities operational',
+      year: 'Development',
+      title: 'Sports infrastructure',
       description:
-        'Handball, volleyball, kho-kho, synthetic tennis, basketball, squash, judo-karate, boxing, skating, roll ball, swimming pool aur archery range jaise facilities campus par develop kiye gaye. Khiladiyon ke liye training batches aur membership programmes shuru hue.',
+        'Outdoor and indoor sports facilities on campus continue to be developed and upgraded to support training, memberships, and competitions for athletes in Udaipur district.',
     },
     {
-      year: '2023',
-      title: 'Indoor hall foundation stone',
+      year: 'Indoor hall',
+      title: 'Multipurpose indoor complex',
       description:
-        'Maananiya Mukhyamantri ke haathon international-level multipurpose indoor hall ki neev rakhi gayi — Rajasthan ka sabse bada indoor complex, jisme Pro Kabaddi, Volleyball, Basketball aur anya indoor sports host kiye ja sakenge.',
+        'Construction of an international-standard multipurpose indoor hall—Rajasthan’s largest multipurpose indoor hall at MPKG—is progressing under state leadership.',
     },
     {
-      year: 'Aaj',
-      title: 'Growing sports ecosystem',
+      year: 'Today',
+      title: 'Active sports ecosystem',
       description:
-        'Archery academy, roll ball competitions, swimming memberships, solar-powered campus operations aur regular society-led events ke saath MPKG Udaipur ke yuva khiladiyon ke liye ek active training aur competition hub ban chuka hai.',
+        'The Society manages training, enrollment, bookings, and events while working toward financial self-reliance and world-class sporting opportunities for the community.',
     },
   ],
   society: [
-    'Maharana Pratap Khelgaon Society campus par hone wali sabhi training, membership, competition aur maintenance activities ko manage karti hai. Society ka uddeshya khiladiyon ke liye safe, affordable aur professionally run sports environment banana hai.',
-    'Campus ka technical planning aur vikas City Development Trust, Udaipur ki guidance mein hota hai. Trust ne MPKG ko Rajasthan State Sports Council ke liye muft bhumi allot ki, jis se large-scale community sports infrastructure sambhav ho saka.',
-    'Society members, coaches aur administrative staff milkar enrollment, fee collection, slot booking, event hosting aur facility upkeep ko transparent processes ke through handle karte hain — taaki parents aur athletes dono ko clear information aur reliable service mile.',
+    'Maharana Pratap Khelgaon Society is responsible for the day-to-day management of the sports complex, including training programmes, memberships, competitions, and maintenance of campus assets.',
+    'The Society works in coordination with public authorities and stakeholders to deliver safe facilities, clear processes for fees and enrollment, and regular sporting events for athletes and visitors.',
   ],
   highlights: [
-    '20 KV solar panels campus ko self-sustaining energy dete hain — sustainable sports infrastructure ki disha mein ek mahatvapurn kadam.',
-    'Olympic-standard swimming pool par morning aur evening batches — students, adults, senior citizens aur specially-abled swimmers ke liye alag-alag plans.',
-    'Archery Academy mein Rajasthan ke kai jilon se candidates national-level training le rahe hain.',
-    'Roll ball, kabaddi aur anya team sports par district- aur state-level competitions regularly host kiye jaate hain.',
-    '₹23 crore indoor hall project ke poore hone ke baad MPKG Pro Kabaddi aur anya national leagues ke liye bhi ready platform ban jayega.',
-    'Online enquiry, enrollment aur booking systems ke through society ne digital access ko bhi saral banaya hai.',
+    'High-standard sports facilities and coaching for citizens of Udaipur district.',
+    'District, state, national, and international tournaments hosted from time to time.',
+    'Tree plantation and cleanliness drives for a healthy campus environment.',
+    'Parking, security, and visitor facilities across the sports complex.',
+    'Partnerships with academies and institutions to strengthen specific sports programmes.',
+    'Online enquiry, enrollment, and slot booking for easier access.',
   ],
   facilities: [
-    'Two handball courts',
-    'Two volleyball courts',
-    'Kho-Kho ground',
-    'Synthetic lawn tennis courts',
-    'Basketball courts',
-    'Two squash courts',
-    'Judo & Karate dojo',
-    'Boxing ring & training area',
-    'Skating / Roll ball courts',
-    'Olympic-standard swimming pool',
-    'Archery range & academy',
-    'Rifle shooting facilities',
-    'Upcoming ₹23 Cr indoor multipurpose hall',
+    'Outdoor courts and grounds for multiple disciplines',
+    'Swimming pool and aquatic programmes',
+    'Archery and shooting facilities',
+    'Indoor sports infrastructure (including multipurpose hall project)',
+    'Training areas for martial arts, boxing, and other disciplines',
+    'Facilities upgraded on an ongoing basis as the campus develops',
   ],
   location:
-    'Maharana Pratap Khelgaon, Chitrakoot Nagar, Udaipur, Rajasthan. Campus visits, membership enquiries aur event information ke liye Contact page par jaayein ya society office se sampark karein.',
+    'Maharana Pratap Khelgaon, Chitrakoot Nagar, Udaipur, Rajasthan. For campus visits, membership enquiries, and event information, visit the Contact page or call the Society office.',
 } as const;

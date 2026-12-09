@@ -1,22 +1,20 @@
 import { Link } from '@tanstack/react-router';
 import {
-  Building2,
   CheckCircle2,
-  Landmark,
   MapPin,
   Sparkles,
-  Sun,
   Target,
   Trophy,
 } from 'lucide-react';
 import { PageContainer } from '@/components/layout/page-container';
 import { SectionHeader } from '@/components/layout/section-header';
 import { PageBanner } from '@/features/public/components/page-banner';
-import { ABOUT_CONTENT } from '@/features/public/data/site-content';
+import {
+  ABOUT_CONTENT,
+  SOCIETY_OBJECTIVES,
+} from '@/features/public/data/site-content';
 import { uiConfig } from '@/styles/ui-config';
 import { cn } from '@/lib/utils';
-
-const STAT_ICONS = [Landmark, Building2, Sun, Trophy] as const;
 
 export function AboutPage() {
   return (
@@ -49,25 +47,24 @@ export function AboutPage() {
         </div>
       </PageContainer>
 
-      {/* Stats */}
+      {/* Objectives */}
       <section className="border-y border-border bg-muted/40">
-        <PageContainer width="wide" spacing="compact">
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {ABOUT_CONTENT.stats.map(({ value, label }, index) => {
-              const Icon = STAT_ICONS[index] ?? Trophy;
-
-              return (
-              <div
-                key={label}
-                className={cn(uiConfig.surfaces.card, 'p-5 text-center sm:text-left')}
+        <PageContainer width="wide">
+          <SectionHeader
+            eyebrow="Society"
+            title="Objectives of the Maharana Pratap Khelgaon Society"
+            className="mb-8"
+          />
+          <ol className="grid list-decimal gap-4 pl-5 sm:grid-cols-2">
+            {SOCIETY_OBJECTIVES.map((item) => (
+              <li
+                key={item.slice(0, 48)}
+                className={cn(uiConfig.surfaces.card, 'p-4 text-sm leading-relaxed text-foreground')}
               >
-                <Icon className="text-primary mx-auto mb-2 size-6 sm:mx-0" />
-                <p className="text-primary text-2xl font-bold">{value}</p>
-                <p className="text-muted-foreground text-sm">{label}</p>
-              </div>
-            );
-            })}
-          </div>
+                {item}
+              </li>
+            ))}
+          </ol>
         </PageContainer>
       </section>
 
@@ -158,7 +155,7 @@ export function AboutPage() {
           <SectionHeader
             eyebrow="Campus"
             title="Facilities at a Glance"
-            subtitle="Spread across 250 Bigha in Chitrakoot Nagar, Udaipur."
+            subtitle="Sports venues and training spaces at Maharana Pratap Khelgaon, Chitrakoot Nagar, Udaipur."
             className="mb-8"
           />
 

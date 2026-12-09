@@ -44,16 +44,6 @@ export function ContactPage() {
                     >
                       {CONTACT_INFO.phone}
                     </a>
-                    ,{' '}
-                    <a
-                      href={`tel:${CONTACT_INFO.phoneSecondary}`}
-                      className="hover:text-primary"
-                    >
-                      {CONTACT_INFO.phoneSecondary}
-                    </a>
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Member Secretary — {CONTACT_INFO.memberSecretary}
                   </p>
                 </div>
               </li>

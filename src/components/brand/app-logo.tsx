@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
 
-export const BRAND_LOGO_SRC = '/images/logo.jpeg';
+export const BRAND_LOGO_SRC = '/images/logo.png';
 export const BRAND_LOGO_ALT =
   'MPKG Udaipur — Maharana Pratap Khelgaon';
 
@@ -13,6 +13,8 @@ type AppLogoProps = {
 };
 
 const sizeClasses = {
+  /** Compact height for sticky site header — avoids crowding nav links */
+  nav: 'h-9 sm:h-10',
   sm: 'h-12 sm:h-14',
   md: 'h-16 sm:h-20',
   lg: 'h-28 sm:h-36 lg:h-40',

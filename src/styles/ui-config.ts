@@ -30,11 +30,11 @@ export const uiConfig = {
   },
 
   section: {
-    default: 'py-12 lg:py-16',
+    default: 'py-14 lg:py-20',
 
     compact: 'py-10 sm:py-12',
 
-    hero: 'py-10 sm:py-14 lg:py-20',
+    hero: 'py-12 sm:py-16 lg:py-20',
 
     flush: 'py-0',
   },
@@ -58,9 +58,9 @@ export const uiConfig = {
 
     form: 'space-y-6',
 
-    grid: 'gap-4 lg:gap-5',
+    grid: 'gap-5 lg:gap-6',
 
-    gridLg: 'gap-6',
+    gridLg: 'gap-6 lg:gap-8',
   },
 
   typography: {

@@ -62,7 +62,7 @@ export function EnquiryPage() {
             <Field label="Phone" error={errors.phone?.message}>
               <Input
                 id="phone"
-                placeholder="9509999677"
+                placeholder="9461537904"
                 {...register('phone')}
               />
             </Field>

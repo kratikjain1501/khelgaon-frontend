@@ -147,3 +147,21 @@ export function getPostLoginRoute(user: AuthUser) {
 
   return '/profile';
 }
+
+export function getAccountPortalLabel(user: AuthUser) {
+  const route = getPostLoginRoute(user);
+
+  if (route === '/dashboard') {
+    return 'Dashboard';
+  }
+
+  if (route === '/my-enrollments') {
+    return 'My enrollments';
+  }
+
+  if (route === '/manage/enrollments') {
+    return 'Manage enrollments';
+  }
+
+  return 'My account';
+}

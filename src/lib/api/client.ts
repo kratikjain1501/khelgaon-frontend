@@ -33,7 +33,15 @@ export async function apiFetch<T>(
 
   if (response.status === 401) {
     localStorage.removeItem('khelgaon_token');
-    window.dispatchEvent(new Event('khelgaon:unauthorized'));
+
+    const path = window.location.pathname;
+    const onPaymentFlow =
+      path.startsWith('/payment/return') ||
+      path.startsWith('/payment/checkout');
+
+    if (!onPaymentFlow) {
+      window.dispatchEvent(new Event('khelgaon:unauthorized'));
+    }
   }
 
   if (!response.ok) {

@@ -13,12 +13,30 @@ import { useAuthStore } from '@/stores/auth.store';
 
 function AuthSessionBootstrap() {
   useEffect(() => {
-    const token = localStorage.getItem('khelgaon_token');
-    const { isAuthenticated, setUser } = useAuthStore.getState();
-
-    if (!token || !isAuthenticated) {
+    const path = window.location.pathname;
+    if (
+      path.startsWith('/payment/return') ||
+      path.startsWith('/payment/checkout')
+    ) {
       return;
     }
+
+    const token = localStorage.getItem('khelgaon_token');
+    const auth = useAuthStore.getState();
+
+    if (!token) {
+      return;
+    }
+
+    if (auth.user && !auth.isAuthenticated) {
+      useAuthStore.setState({ isAuthenticated: true });
+    }
+
+    if (!useAuthStore.getState().isAuthenticated) {
+      return;
+    }
+
+    const { setUser } = useAuthStore.getState();
 
     void getCurrentUser()
       .then((user) => {

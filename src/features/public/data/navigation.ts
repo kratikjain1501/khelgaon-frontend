@@ -1,14 +1,14 @@
 export const MAIN_NAV = [
-  { label: 'Home', to: '/' },
-  { label: 'Sports', to: '/sports' },
-  { label: 'Bookings', to: '/bookings' },
-  { label: 'Fee Structure', to: '/fee-structure' },
-  { label: 'Enquiry', to: '/enquiry' },
-  { label: 'Membership', to: '/membership' },
-  { label: 'Press Note', to: '/press-note' },
-  { label: 'Gallery', to: '/gallery' },
-  { label: 'About', to: '/about' },
-  { label: 'Contact', to: '/contact' },
+  { label: 'Home', to: '/', shortLabel: 'Home' },
+  { label: 'Sports', to: '/sports', shortLabel: 'Sports', accent: true },
+  { label: 'Bookings', to: '/bookings', shortLabel: 'Book', accent: true },
+  { label: 'Fee Structure', to: '/fee-structure', shortLabel: 'Fees' },
+  { label: 'Enquiry', to: '/enquiry', shortLabel: 'Enquiry' },
+  { label: 'Membership', to: '/membership', shortLabel: 'Member' },
+  { label: 'Press Note', to: '/press-note', shortLabel: 'Press' },
+  { label: 'Gallery', to: '/gallery', shortLabel: 'Gallery' },
+  { label: 'About', to: '/about', shortLabel: 'About' },
+  { label: 'Contact', to: '/contact', shortLabel: 'Contact' },
 ] as const;
 
 export const FOOTER_NAV = [
@@ -33,9 +33,7 @@ export const SOCIAL_LINKS = [
 ] as const;
 
 export const CONTACT_INFO = {
-  phone: '9509999677',
-  phoneSecondary: '9468896904',
-  memberSecretary: '+91 90017 77127',
+  phone: '9461537904',
   email: 'societykhelgaon@gmail.com',
   address:
     'Maharana Pratap KhelGaon, Shyam Nagar, Chitrakoot Nagar, Udaipur, Rajasthan 313004',

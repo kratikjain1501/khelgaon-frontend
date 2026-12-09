@@ -36,6 +36,11 @@ export const useAuthStore = create<AuthState>()(
         user: state.user,
         isAuthenticated: state.isAuthenticated,
       }),
+      onRehydrateStorage: () => (state) => {
+        if (state?.token && state.user && !state.isAuthenticated) {
+          state.isAuthenticated = true;
+        }
+      },
     },
   ),
 );

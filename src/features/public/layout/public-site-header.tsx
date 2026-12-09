@@ -1,13 +1,50 @@
 import { Link, useRouterState } from '@tanstack/react-router';
-import { Menu, Phone, X } from 'lucide-react';
+import { CalendarCheck, Menu, Phone, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AppLogo } from '@/components/brand/app-logo';
 import { PageInner } from '@/components/layout/page-container';
 import { pageContainerClasses } from '@/styles/ui-config';
-import { Button } from '@/components/ui/button';
+import { PublicHeaderAuth } from '@/features/public/components/public-header-auth';
 import { CONTACT_INFO, MAIN_NAV } from '@/features/public/data/navigation';
-import { uiConfig } from '@/styles/ui-config';
 import { cn } from '@/lib/utils';
+
+function navIsActive(pathname: string, to: string) {
+  if (to === '/') {
+    return pathname === '/';
+  }
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
+
+function PublicNavLink({
+  item,
+  pathname,
+  onClick,
+}: {
+  item: (typeof MAIN_NAV)[number];
+  pathname: string;
+  onClick?: () => void;
+}) {
+  const isActive = navIsActive(pathname, item.to);
+  const accent = 'accent' in item && item.accent;
+
+  return (
+    <Link
+      to={item.to}
+      onClick={onClick}
+      className={cn(
+        'inline-flex items-center justify-center rounded-full px-3.5 py-2 text-[11px] font-bold tracking-wide uppercase transition-all xl:text-xs',
+        isActive
+          ? 'bg-primary text-primary-foreground shadow-sm'
+          : accent
+            ? 'text-primary hover:bg-primary/10'
+            : 'text-muted-foreground hover:bg-card hover:text-foreground',
+      )}
+    >
+      <span className="xl:hidden">{item.shortLabel}</span>
+      <span className="hidden xl:inline">{item.label}</span>
+    </Link>
+  );
+}
 
 export function PublicSiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -15,123 +52,137 @@ export function PublicSiteHeader() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
   return (
     <header
       className={cn(
-        'sticky top-0 z-50 border-b bg-card/90 backdrop-blur-md transition-all duration-300',
+        'public-header-shell sticky top-0 z-50 border-b transition-all duration-300',
         scrolled
-          ? 'border-border shadow-[0_8px_30px_-6px_rgba(15,23,42,0.15)]'
-          : 'border-transparent shadow-none',
+          ? 'border-border bg-card/95 shadow-[0_8px_32px_-10px_rgba(15,23,42,0.15)] backdrop-blur-md'
+          : 'border-border/60 bg-card/90 backdrop-blur-sm',
       )}
     >
-      <PageInner
-        width="wide"
-        className={cn(
-          'flex items-center gap-3 lg:gap-5',
-          uiConfig.header.shell,
-        )}
-      >
-        <AppLogo
-          size="md"
-          imageClassName="max-w-[11rem] sm:max-w-[13rem] lg:max-w-[14rem]"
-        />
+      <PageInner width="wide" className="flex h-14 items-center justify-between gap-4 sm:h-[3.75rem]">
+        <Link to="/" className="flex min-w-0 items-center gap-3">
+          <AppLogo
+            size="nav"
+            showLink={false}
+            imageClassName="max-w-[7rem] sm:max-w-[7.75rem]"
+          />
+          <span className="bg-border hidden h-8 w-px shrink-0 md:block" aria-hidden />
+          <div className="hidden min-w-0 md:block">
+            <p className="text-foreground truncate text-sm leading-none font-bold">
+              MPKG Udaipur
+            </p>
+            <p className="text-muted-foreground mt-0.5 text-[11px] font-semibold tracking-wide uppercase">
+              Sports campus
+            </p>
+          </div>
+        </Link>
 
-        <nav
-          className="hidden min-w-0 flex-1 lg:block"
-          aria-label="Main navigation"
-        >
-          <ul className="scrollbar-none flex items-center justify-center gap-1 overflow-x-auto px-1">
-            {MAIN_NAV.map((item) => {
-              const isActive =
-                item.to === '/'
-                  ? pathname === '/'
-                  : pathname === item.to || pathname.startsWith(`${item.to}/`);
+        <div className="flex shrink-0 items-center gap-2">
+          <Link
+            to="/bookings"
+            search={{ sportId: undefined }}
+            className="bg-primary text-primary-foreground hidden h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold shadow-sm transition hover:brightness-110 md:inline-flex"
+          >
+            <CalendarCheck className="size-3.5" />
+            Book
+          </Link>
 
-              return (
-                <li key={item.to} className="shrink-0">
-                  <Link
-                    to={item.to}
-                    className={cn(
-                      'relative block rounded-lg px-2.5 py-2 text-[10px] font-semibold tracking-wide uppercase transition-colors xl:px-3 xl:text-[11px]',
-                      isActive
-                        ? 'bg-primary/10 text-primary'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                    )}
-                  >
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-
-        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
           <a
             href={`tel:${CONTACT_INFO.phone}`}
-            className="text-primary hidden items-center gap-1.5 rounded-lg border border-border bg-muted/50 px-3 py-2 text-sm font-semibold transition hover:border-primary/30 hover:bg-primary/5 md:inline-flex"
+            className="text-primary hidden h-9 items-center gap-1.5 rounded-full border border-border bg-background px-3.5 text-xs font-semibold transition hover:border-primary/40 hover:bg-primary/5 lg:inline-flex xl:px-4 xl:text-sm"
           >
-            <Phone className="size-4 shrink-0" />
-            <span>{CONTACT_INFO.phone}</span>
+            <Phone className="size-3.5 shrink-0" />
+            <span className="hidden xl:inline">{CONTACT_INFO.phone}</span>
+            <span className="xl:hidden">Call</span>
           </a>
 
-          <Button
-            asChild
-            size="sm"
-            className="hidden font-semibold sm:inline-flex"
-          >
-            <Link to="/login">Login</Link>
-          </Button>
+          <PublicHeaderAuth className="hidden items-center sm:flex" />
 
           <button
             type="button"
-            className="text-foreground inline-flex size-10 items-center justify-center rounded-lg border border-border transition hover:bg-muted lg:hidden"
+            className="text-foreground inline-flex size-9 items-center justify-center rounded-full border border-border bg-background transition hover:bg-muted lg:hidden"
             onClick={() => setMobileOpen((open) => !open)}
             aria-label="Toggle navigation menu"
             aria-expanded={mobileOpen}
           >
-            {mobileOpen ? (
-              <X className="size-5" />
-            ) : (
-              <Menu className="size-5" />
-            )}
+            {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </div>
       </PageInner>
 
+      <nav
+        className="border-border/80 hidden border-t bg-muted/30 lg:block"
+        aria-label="Main navigation"
+      >
+        <PageInner width="wide" className="flex min-h-[3rem] items-center py-2">
+          <ul className="flex w-full flex-wrap items-center justify-center gap-1.5 xl:gap-2">
+            {MAIN_NAV.map((item) => (
+              <li key={item.to}>
+                <PublicNavLink item={item} pathname={pathname} />
+              </li>
+            ))}
+          </ul>
+        </PageInner>
+      </nav>
+
       {mobileOpen ? (
         <div className="border-t border-border bg-card lg:hidden">
           <nav
-            className={cn(
-              pageContainerClasses('wide'),
-              uiConfig.header.mobileNav,
-            )}
+            className={cn(pageContainerClasses('wide'), 'space-y-5 py-5')}
             aria-label="Mobile navigation"
           >
-            <ul className="grid gap-1 sm:grid-cols-2">
-              {MAIN_NAV.map((item) => {
-                const isActive =
-                  item.to === '/'
-                    ? pathname === '/'
-                    : pathname === item.to ||
-                      pathname.startsWith(`${item.to}/`);
+            <div className="grid grid-cols-2 gap-2">
+              <Link
+                to="/bookings"
+                search={{ sportId: undefined }}
+                className="bg-primary text-primary-foreground col-span-2 flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold"
+                onClick={() => setMobileOpen(false)}
+              >
+                <CalendarCheck className="size-4" />
+                Book a slot
+              </Link>
+              <Link
+                to="/enroll"
+                search={{ sportId: undefined }}
+                className="text-primary flex h-11 items-center justify-center rounded-xl border-2 border-primary/25 bg-primary/5 text-sm font-bold"
+                onClick={() => setMobileOpen(false)}
+              >
+                Enroll
+              </Link>
+              <Link
+                to="/sports"
+                className="flex h-11 items-center justify-center rounded-xl border border-border text-sm font-bold"
+                onClick={() => setMobileOpen(false)}
+              >
+                Sports
+              </Link>
+            </div>
 
+            <ul className="grid grid-cols-2 gap-2">
+              {MAIN_NAV.map((item) => {
+                const isActive = navIsActive(pathname, item.to);
                 return (
                   <li key={item.to}>
                     <Link
                       to={item.to}
                       onClick={() => setMobileOpen(false)}
                       className={cn(
-                        'block rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'flex min-h-11 items-center justify-center rounded-xl px-2 text-center text-sm font-semibold transition',
                         isActive
-                          ? 'bg-primary/10 font-semibold text-primary'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground',
                       )}
                     >
                       {item.label}
@@ -141,19 +192,19 @@ export function PublicSiteHeader() {
               })}
             </ul>
 
-            <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4 sm:flex-row">
+            <div className="flex flex-col gap-2 border-t border-border pt-4">
               <a
                 href={`tel:${CONTACT_INFO.phone}`}
-                className="text-primary flex items-center justify-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm font-semibold transition hover:bg-muted"
+                className="text-primary flex h-11 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold"
               >
                 <Phone className="size-4" />
                 {CONTACT_INFO.phone}
               </a>
-              <Button asChild className="w-full font-semibold sm:w-auto">
-                <Link to="/login" onClick={() => setMobileOpen(false)}>
-                  Login
-                </Link>
-              </Button>
+              <PublicHeaderAuth
+                className="w-full flex-col"
+                linkClassName="w-full"
+                onNavigate={() => setMobileOpen(false)}
+              />
             </div>
           </nav>
         </div>

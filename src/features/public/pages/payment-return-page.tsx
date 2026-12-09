@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import {
   AlertCircle,
@@ -62,6 +62,8 @@ export function PaymentReturnPage() {
   const search = useSearch({ strict: false }) as PaymentReturnSearch;
   const searchRef = useRef(search);
   searchRef.current = search;
+  const verifyInFlightRef = useRef(false);
+  const verifyGenerationRef = useRef(0);
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
   const [status, setStatus] = useState<PaymentUiStatus>('loading');
@@ -75,6 +77,15 @@ export function PaymentReturnPage() {
   const [redirectNotice, setRedirectNotice] = useState<string | null>(null);
 
   const verify = useCallback(async () => {
+    if (verifyInFlightRef.current) {
+      return;
+    }
+
+    verifyInFlightRef.current = true;
+    const generation = ++verifyGenerationRef.current;
+
+    const isStale = () => generation !== verifyGenerationRef.current;
+
     const routeSearch = searchRef.current;
     const urlParams = readPaymentReturnParamsFromWindow();
     const snapshot = readPaymentReturnSnapshot();
@@ -88,12 +99,17 @@ export function PaymentReturnPage() {
     )?.trim();
 
     if (!resolvedOrderId) {
-      setStatus('error');
-      setMessage('Payment reference was not found in the return URL.');
+      if (!isStale()) {
+        setStatus('error');
+        setMessage('Payment reference was not found in the return URL.');
+      }
+      verifyInFlightRef.current = false;
       return;
     }
 
-    setOrderId(resolvedOrderId);
+    if (!isStale()) {
+      setOrderId(resolvedOrderId);
+    }
 
     const mobileNo = (
       routeSearch.mobileNo?.trim() ??
@@ -103,10 +119,13 @@ export function PaymentReturnPage() {
     )?.trim();
 
     if (!mobileNo) {
-      setStatus('error');
-      setMessage(
-        'We need the mobile number used for payment to verify this order. Use the same browser you paid from, or contact support with your order reference.',
-      );
+      if (!isStale()) {
+        setStatus('error');
+        setMessage(
+          'We need the mobile number used for payment to verify this order. Use the same browser you paid from, or contact support with your order reference.',
+        );
+      }
+      verifyInFlightRef.current = false;
       return;
     }
 
@@ -114,12 +133,18 @@ export function PaymentReturnPage() {
     sessionStorage.setItem(PAYMENT_SESSION.orderId, resolvedOrderId);
 
     try {
-      setStatus((current) => (current === 'pending' ? 'pending' : 'loading'));
+      if (!isStale()) {
+        setStatus((current) => (current === 'pending' ? 'pending' : 'loading'));
+      }
 
       const result = await confirmHdfcPayment({
         orderId: resolvedOrderId,
         mobileNo,
       });
+
+      if (isStale()) {
+        return;
+      }
 
       setGatewayStatus(result.gatewayStatus);
       setPaidAmount(
@@ -193,48 +218,102 @@ export function PaymentReturnPage() {
         null;
 
       if (paymentContext === 'enrollment' || enrollmentCheckoutToken) {
-        const completed = await completeEnrollmentAfterPayment({
-          orderId: resolvedOrderId,
-          ...(enrollmentCheckoutToken
-            ? { checkoutToken: enrollmentCheckoutToken }
-            : {}),
-        });
+        const serverFulfilled =
+          result.fulfillmentCompleted &&
+          result.referenceId != null &&
+          (result.context === 'enrollment' || result.checkoutContext === 'enrollment');
 
-        if (completed.accessToken && completed.user) {
-          login(completed.accessToken, completed.user);
-          setRedirectNotice(
-            'You are signed in. Opening your dashboard…',
-          );
-          window.setTimeout(() => {
-            void navigate({ to: '/dashboard' });
-          }, DASHBOARD_REDIRECT_MS);
+        if (serverFulfilled) {
+          setReferenceId(result.referenceId);
+          setContext('enrollment');
+          setStatus('paid');
+          setMessage(successMessage('enrollment', result.referenceId));
         }
 
-        clearPaymentSession();
-        clearPaymentReturnSnapshot();
-        setReferenceId(completed.enrollment.enrollmentId);
-        setContext('enrollment');
-        setStatus('paid');
-        setMessage(
-          successMessage('enrollment', completed.enrollment.enrollmentId),
-        );
+        try {
+          const completed = await completeEnrollmentAfterPayment({
+            orderId: resolvedOrderId,
+            ...(enrollmentCheckoutToken
+              ? { checkoutToken: enrollmentCheckoutToken }
+              : {}),
+          });
+
+          if (isStale()) {
+            return;
+          }
+
+          if (completed.accessToken && completed.user) {
+            login(completed.accessToken, completed.user);
+            setRedirectNotice(
+              'You are signed in. Opening your dashboard…',
+            );
+            window.setTimeout(() => {
+              void navigate({ to: '/dashboard' });
+            }, DASHBOARD_REDIRECT_MS);
+          }
+
+          clearPaymentSession();
+          clearPaymentReturnSnapshot();
+          setReferenceId(completed.enrollment.enrollmentId);
+          setContext('enrollment');
+          setStatus('paid');
+          setMessage(
+            successMessage('enrollment', completed.enrollment.enrollmentId),
+          );
+        } catch (completeError) {
+          if (serverFulfilled && result.referenceId != null) {
+            clearPaymentSession();
+            clearPaymentReturnSnapshot();
+            return;
+          }
+
+          throw completeError;
+        }
+
         return;
       }
 
       if (paymentContext === 'booking' || bookingCheckoutToken) {
-        const completed = await completeBookingAfterPayment({
-          orderId: resolvedOrderId,
-          ...(bookingCheckoutToken
-            ? { checkoutToken: bookingCheckoutToken }
-            : {}),
-        });
+        const serverFulfilled =
+          result.fulfillmentCompleted &&
+          result.referenceId != null &&
+          (result.context === 'booking' || result.checkoutContext === 'booking');
 
-        clearPaymentSession();
-        clearPaymentReturnSnapshot();
-        setReferenceId(completed.booking.bookingId);
-        setContext('booking');
-        setStatus('paid');
-        setMessage(successMessage('booking', completed.booking.bookingId));
+        if (serverFulfilled) {
+          setReferenceId(result.referenceId);
+          setContext('booking');
+          setStatus('paid');
+          setMessage(successMessage('booking', result.referenceId));
+        }
+
+        try {
+          const completed = await completeBookingAfterPayment({
+            orderId: resolvedOrderId,
+            ...(bookingCheckoutToken
+              ? { checkoutToken: bookingCheckoutToken }
+              : {}),
+          });
+
+          if (isStale()) {
+            return;
+          }
+
+          clearPaymentSession();
+          clearPaymentReturnSnapshot();
+          setReferenceId(completed.booking.bookingId);
+          setContext('booking');
+          setStatus('paid');
+          setMessage(successMessage('booking', completed.booking.bookingId));
+        } catch (completeError) {
+          if (serverFulfilled && result.referenceId != null) {
+            clearPaymentSession();
+            clearPaymentReturnSnapshot();
+            return;
+          }
+
+          throw completeError;
+        }
+
         return;
       }
 
@@ -243,22 +322,22 @@ export function PaymentReturnPage() {
       setStatus('paid');
       setMessage('Payment completed successfully.');
     } catch (error) {
-      setStatus('error');
-      setMessage(
-        error instanceof ApiError
-          ? error.message
-          : 'Unable to verify payment status. Please try again.',
-      );
+      if (!isStale()) {
+        setStatus('error');
+        setMessage(
+          error instanceof ApiError
+            ? error.message
+            : 'Unable to verify payment status. Please try again.',
+        );
+      }
+    } finally {
+      verifyInFlightRef.current = false;
     }
   }, [login, navigate]);
 
-  useLayoutEffect(() => {
-    void verify();
-  }, [verify]);
-
   useEffect(() => {
     void verify();
-  }, [search.mobileNo, search.orderId, search.order_id, verify]);
+  }, [verify]);
 
   useEffect(() => {
     const onPageShow = (event: PageTransitionEvent) => {

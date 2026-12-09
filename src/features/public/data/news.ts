@@ -64,7 +64,7 @@ export const NEWS_ITEMS: NewsItem[] = [
     category: 'Sustainability',
     title: '20 KV Solar Installation Powers Khelgaon Campus',
     shortDescription:
-      'Self-sustaining solar panels now support daily operations across the 250 Bigha sports village.',
+      'Sustainable energy initiatives now support daily operations across the Maharana Pratap Khelgaon campus.',
     description: [
       'In line with sustainable development goals, Maharana Pratap Khelgaon has installed 20 KV solar panels to provide self-sustaining energy to the campus. This reduces operational costs and ensures critical facilities — including lighting, pumps, and administrative blocks — remain functional with a smaller carbon footprint.',
       'The initiative reflects MPKG Society\'s long-term commitment to building a modern sports village that is environmentally responsible as well as athlete-friendly.',

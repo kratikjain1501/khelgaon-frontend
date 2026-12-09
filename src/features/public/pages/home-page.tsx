@@ -1,25 +1,17 @@
 import { Link } from '@tanstack/react-router';
-
 import {
   ArrowRight,
   CalendarCheck,
-  CheckCircle2,
   ClipboardList,
-  Images,
-  IndianRupee,
+  Dumbbell,
   MapPin,
-  Medal,
   Phone,
-  Sparkles,
   Star,
   Target,
   Trophy,
-  UserCircle,
-  Users,
   Waves,
   Zap,
 } from 'lucide-react';
-
 import { AppLogo } from '@/components/brand/app-logo';
 import { PageContainer } from '@/components/layout/page-container';
 import { SectionHeader } from '@/components/layout/section-header';
@@ -33,130 +25,53 @@ import { cn } from '@/lib/utils';
 
 const SPORT_SEARCH = { sportId: undefined } as const;
 
-const STATIC_STATS = [
-  { value: '250', label: 'Bigha Campus', icon: Sparkles },
-  { value: '23 Cr', label: 'Indoor Hall', icon: Target },
-  { value: '20 KV', label: 'Solar Power', icon: Zap },
-] as const;
-
 const STEPS = [
   {
     step: '01',
-
-    title: 'Explore Sports',
-
-    description: 'Dekho kaunse games & facilities available hain.',
-
+    title: 'Choose your sport',
+    description: 'Browse disciplines and facilities on campus.',
     icon: Trophy,
   },
-
   {
     step: '02',
-
-    title: 'Check Fees & Plans',
-
-    description: 'Membership aur coaching fees compare karo.',
-
-    icon: IndianRupee,
+    title: 'Check fees & plans',
+    description: 'Membership and coaching fee structure online.',
+    icon: Target,
   },
-
   {
     step: '03',
-
-    title: 'Register Online',
-
-    description: 'Upar apna option chuno — booking ya enrollment.',
-
-    icon: CheckCircle2,
+    title: 'Book or enroll',
+    description: 'Reserve a slot or register for a training program.',
+    icon: Zap,
   },
 ] as const;
 
-const EXPLORE_LINKS = [
-  {
-    to: '/fee-structure' as const,
-
-    label: 'Fee Structure',
-
-    description: 'Coaching & membership plans',
-
-    icon: IndianRupee,
-
-    accent: 'hover:border-amber-300',
-
-    iconBg: 'bg-amber-50 text-amber-700',
-  },
-
-  {
-    to: '/membership' as const,
-
-    label: 'Membership',
-
-    description: 'Join as a member',
-
-    icon: UserCircle,
-
-    accent: 'hover:border-secondary/40',
-
-    iconBg: 'bg-secondary/10 text-secondary',
-  },
-
-  {
-    to: '/enquiry' as const,
-
-    label: 'Enquiry',
-
-    description: 'Koi sawaal? Humse pucho',
-
-    icon: Users,
-
-    accent: 'hover:border-violet-300',
-
-    iconBg: 'bg-violet-50 text-violet-700',
-  },
-
-  {
-    to: '/gallery' as const,
-
-    label: 'Gallery',
-
-    description: 'Campus & facilities photos',
-
-    icon: Images,
-
-    accent: 'hover:border-primary/30',
-
-    iconBg: 'bg-primary/10 text-primary',
-  },
+const QUICK_LINKS = [
+  { to: '/fee-structure' as const, label: 'Fees' },
+  { to: '/membership' as const, label: 'Membership' },
+  { to: '/gallery' as const, label: 'Gallery' },
+  { to: '/about' as const, label: 'About' },
+  { to: '/contact' as const, label: 'Contact' },
 ] as const;
 
-const HIGHLIGHTS = [
+const FACILITIES = [
   {
-    icon: Trophy,
-    titleKey: 'sports' as const,
-    descriptionKey: 'sports' as const,
-    span: 'lg:col-span-2',
+    icon: Dumbbell,
+    title: 'Indoor & outdoor arenas',
+    description:
+      'Multi-sport halls, courts, and grounds built for training and competition.',
     featured: true,
-  },
-
-  {
-    icon: Target,
-    title: 'International Facilities',
-    description: 'Indoor hall, astroturf hockey, rifle range.',
-    span: '',
-    featured: false,
   },
   {
     icon: Waves,
-    title: 'Olympic Swimming Pool',
-    description: 'Flexible morning & evening membership plans.',
-    span: '',
+    title: 'Olympic-size pool',
+    description: 'Morning and evening swim memberships & coaching.',
     featured: false,
   },
   {
-    icon: Sparkles,
-    title: '250 Bigha Sports Village',
-    description: 'Chitrakoot Nagar, Udaipur — built for champions.',
-    span: 'lg:col-span-2',
+    icon: Target,
+    title: 'Precision sports',
+    description: 'Archery, rifle range, and dedicated coaching zones.',
     featured: false,
   },
 ] as const;
@@ -165,170 +80,101 @@ export function HomePage() {
   const {
     sports,
     countWithPlus,
-    names,
     isLoading: sportsLoading,
   } = usePublicSportsMeta();
 
-  const sportsHighlightTitle = names.length
-    ? `${countWithPlus} Sports Disciplines`
-    : 'Sports Disciplines';
-  const sportsHighlightDescription = names.length
-    ? `${names.slice(0, 6).join(', ')}${names.length > 6 ? ' & more.' : '.'}`
-    : 'Basketball, volleyball, tennis, swimming, archery, kabaddi & more.';
-
-  const stats = [
-    STATIC_STATS[0],
-    { value: countWithPlus, label: 'Sports', icon: Medal },
-    ...STATIC_STATS.slice(1),
-  ];
-
   return (
     <div className="bg-background">
-      {/* Hero */}
-
-      <section className="home-hero-pattern relative overflow-hidden">
-        <div className="from-primary/10 via-background absolute inset-0 bg-gradient-to-br to-brand-accent/5" />
-
-        <div className="bg-primary/8 absolute -top-40 -right-20 size-[28rem] rounded-full blur-3xl" />
-
-        <div className="bg-brand-accent/10 absolute -bottom-32 -left-16 size-80 rounded-full blur-3xl" />
+      <section className="home-hero-pattern home-stadium-glow relative overflow-hidden">
+        <div className="from-primary/8 via-background absolute inset-0 bg-gradient-to-b to-background" />
+        <div className="bg-brand-accent/15 absolute -top-32 right-0 size-[22rem] rounded-full blur-3xl" />
 
         <div className={cn('relative', pageSectionClasses('wide', 'hero'))}>
-          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
-            <div>
-              <div className="home-stagger-1 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-sm font-semibold text-primary">
+          <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+            <div className="flex flex-col justify-center">
+              <div className="home-stagger-1 inline-flex w-fit items-center gap-2 rounded-full border border-primary/25 bg-card/90 px-4 py-1.5 text-xs font-bold tracking-widest text-primary uppercase backdrop-blur-sm">
                 <Star className="size-4 fill-brand-accent text-brand-accent" />
-                Rajasthan&apos;s Premier Sports Campus
+                MPKG · Udaipur
               </div>
 
-              <h1 className="home-stagger-2 text-foreground mt-5 text-4xl leading-[1.08] font-extrabold tracking-tight sm:text-5xl lg:text-[3.4rem]">
-                Train. Compete.{' '}
+              <h1 className="home-stagger-2 text-foreground mt-6 max-w-xl text-4xl leading-[1.08] font-extrabold tracking-tight text-balance uppercase sm:text-5xl lg:text-[3.1rem]">
+                Play with{' '}
                 <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                  Excel.
+                  purpose
                 </span>
               </h1>
 
               <p className="home-stagger-3 text-muted-foreground mt-5 max-w-lg text-base leading-relaxed sm:text-lg">
-                <span className="text-foreground font-semibold">
-                  Maharana Pratap Khel Gaon
-                </span>{' '}
-                — world-class coaching, Olympic-standard facilities, and a
-                thriving athlete community in Udaipur.
+                Maharana Pratap Khel Gaon — coaching, competitions, and
+                Olympic-standard infrastructure for athletes at every level.
               </p>
 
-              <div className="home-stagger-4 mt-4 flex items-center gap-2 text-sm text-muted-foreground">
+              <p className="home-stagger-3 text-muted-foreground mt-4 inline-flex items-center gap-2 text-sm">
                 <MapPin className="text-primary size-4 shrink-0" />
                 Chitrakoot Nagar, Udaipur, Rajasthan
+              </p>
+
+              <div className="home-stagger-4 mt-10 grid gap-4 sm:grid-cols-2">
+                <Link
+                  to="/bookings"
+                  search={SPORT_SEARCH}
+                  className="group relative flex min-h-[10.5rem] flex-col overflow-hidden rounded-2xl border-2 border-primary bg-primary p-6 text-primary-foreground shadow-lg transition hover:brightness-105"
+                >
+                  <div className="absolute -right-6 -bottom-6 size-28 rounded-full bg-white/10" />
+                  <CalendarCheck className="relative size-8 stroke-[2.5]" />
+                  <h2 className="relative mt-auto pt-4 text-lg font-bold">
+                    Book a slot
+                  </h2>
+                  <p className="relative text-sm text-white/90">
+                    Courts, grounds & pool timings
+                  </p>
+                  <ArrowRight className="relative mt-3 size-5 transition group-hover:translate-x-1" />
+                </Link>
+
+                <Link
+                  to="/enroll"
+                  search={SPORT_SEARCH}
+                  className="group flex min-h-[10.5rem] flex-col rounded-2xl border-2 border-border bg-card p-6 shadow-md transition hover:border-secondary/60 hover:shadow-lg"
+                >
+                  <ClipboardList className="text-secondary size-8 stroke-[2.5]" />
+                  <h2 className="text-foreground mt-auto pt-4 text-lg font-bold">
+                    Enroll for coaching
+                  </h2>
+                  <p className="text-muted-foreground text-sm">
+                    Programs & long-term registration
+                  </p>
+                  <span className="text-secondary mt-3 inline-flex items-center gap-1 text-sm font-bold">
+                    Start now
+                    <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+                  </span>
+                </Link>
               </div>
-
-              {/* Single decision point — Book vs Enroll (only here on the page) */}
-
-              <div className="home-stagger-4 mt-8">
-                <p className="text-foreground mb-3 text-sm font-semibold">
-                  Aap kya karna chahte ho?
-                </p>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Link
-                    to="/bookings"
-                    search={SPORT_SEARCH}
-                    className="group rounded-2xl border-2 border-primary/20 bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:shadow-md"
-                  >
-                    <div className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-xl">
-                      <CalendarCheck className="size-5" />
-                    </div>
-
-                    <h3 className="text-foreground mt-3 font-bold">
-                      Book a Slot
-                    </h3>
-
-                    <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-                      Court, ground ya pool — facility ka time slot reserve
-                      karo.
-                    </p>
-
-                    <span className="text-primary mt-3 inline-flex items-center gap-1 text-sm font-semibold">
-                      Slot book karo
-                      <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
-                    </span>
-                  </Link>
-
-                  <Link
-                    to="/enroll"
-                    search={SPORT_SEARCH}
-                    className="group rounded-2xl border-2 border-secondary/20 bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-secondary hover:shadow-md"
-                  >
-                    <div className="bg-secondary/10 text-secondary flex size-11 items-center justify-center rounded-xl">
-                      <ClipboardList className="size-5" />
-                    </div>
-
-                    <h3 className="text-foreground mt-3 font-bold">
-                      Enroll for Coaching
-                    </h3>
-
-                    <p className="text-muted-foreground mt-1 text-sm leading-relaxed">
-                      Training program, membership ya long-term registration.
-                    </p>
-
-                    <span className="text-secondary mt-3 inline-flex items-center gap-1 text-sm font-semibold">
-                      Enrollment shuru karo
-                      <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
-                    </span>
-                  </Link>
-                </div>
-              </div>
-
-              <dl className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {stats.map(({ value, label, icon: Icon }) => (
-                  <div
-                    key={label}
-                    className="rounded-xl border border-border/80 bg-card/80 px-3 py-3 backdrop-blur-sm"
-                  >
-                    <Icon className="text-primary mb-1 size-4" />
-
-                    <dt className="text-foreground text-xl font-bold">
-                      {value}
-                    </dt>
-
-                    <dd className="text-muted-foreground text-[11px] sm:text-xs">
-                      {label}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
             </div>
 
-            {/* Logo showcase */}
-
-            <div className="relative flex items-center justify-center py-6 lg:py-0">
-              <div className="border-brand-accent/15 absolute size-72 rounded-full border-2 sm:size-80" />
-
-              <div className="border-primary/10 absolute size-[22rem] rounded-full border sm:size-96" />
-
-              <div className="bg-brand-accent/20 absolute size-48 rounded-full blur-3xl" />
-
-              <div className="home-logo-float relative">
-                <div className="rounded-[2rem] border border-white/60 bg-card p-8 shadow-[0_20px_60px_-15px_rgba(29,78,216,0.25)] ring-4 ring-brand-accent/25 sm:p-10 lg:p-12">
+            <div className="relative mx-auto flex w-full max-w-md items-center justify-center py-6 lg:max-w-none lg:py-4">
+              <div
+                className="border-primary/20 absolute aspect-square w-[min(100%,20rem)] rounded-full border-2 border-dashed lg:w-[22rem]"
+                aria-hidden
+              />
+              <div className="home-logo-float relative z-10 w-full max-w-[18rem] sm:max-w-[20rem]">
+                <div className="rounded-3xl border border-primary/15 bg-card p-8 shadow-[0_24px_50px_-20px_rgba(29,78,216,0.35)] ring-1 ring-black/5 sm:p-10">
                   <AppLogo
                     showLink={false}
                     size="2xl"
-                    imageClassName="max-w-[min(100%,18rem)] sm:max-w-[22rem] lg:max-w-[26rem]"
+                    className="mx-auto flex justify-center"
+                    imageClassName="mx-auto max-w-full"
                   />
                 </div>
               </div>
-
-              <div className="absolute top-8 -left-2 hidden rounded-2xl border border-border bg-card px-4 py-2.5 shadow-lg sm:block lg:-left-6">
-                <p className="text-primary text-lg font-bold">
+              <div className="absolute bottom-0 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-border bg-card/95 px-5 py-2.5 shadow-lg backdrop-blur-sm lg:bottom-2">
+                <span className="text-primary text-3xl leading-none font-black tabular-nums">
                   {countWithPlus}
-                </p>
-
-                <p className="text-muted-foreground text-xs">Sports</p>
-              </div>
-
-              <div className="absolute -right-2 bottom-10 hidden rounded-2xl border border-border bg-card px-4 py-2.5 shadow-lg sm:block lg:-right-6">
-                <p className="text-primary text-lg font-bold">250</p>
-
-                <p className="text-muted-foreground text-xs">Bigha Campus</p>
+                </span>
+                <span className="text-muted-foreground text-xs leading-snug font-bold uppercase">
+                  Sports on
+                  <br />
+                  campus
+                </span>
               </div>
             </div>
           </div>
@@ -337,222 +183,172 @@ export function HomePage() {
 
       <SportsMarquee />
 
-      {/* Explore — no book/enroll repeat */}
-
       <PageContainer width="wide">
+        <div className="mb-10 flex flex-col items-stretch justify-between gap-6 lg:flex-row lg:items-end">
+          <SectionHeader
+            eyebrow="Disciplines"
+            title="Pick your game"
+            subtitle={
+              sportsLoading
+                ? 'Loading sports from campus…'
+                : 'Tap a sport to open enrollment with that discipline pre-selected.'
+            }
+            className="mb-0 max-w-2xl"
+          />
+          <Button
+            asChild
+            variant="outline"
+            size="lg"
+            className="h-11 shrink-0 self-start rounded-full px-6 font-semibold lg:self-auto"
+          >
+            <Link to="/sports">
+              All sports
+              <ArrowRight className="size-4" />
+            </Link>
+          </Button>
+        </div>
+
+        {sportsLoading ? (
+          <div className={cn('grid sm:grid-cols-2 lg:grid-cols-4', uiConfig.gap.grid)}>
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div
+                key={i}
+                className="h-32 animate-pulse rounded-2xl border border-border bg-muted"
+              />
+            ))}
+          </div>
+        ) : (
+          <SportsGrid
+            sports={sports}
+            limit={8}
+            variant="showcase"
+            linkable
+          />
+        )}
+      </PageContainer>
+
+      <PageContainer width="wide" className="border-y border-border bg-muted/35">
         <SectionHeader
-          eyebrow="Explore MPKG"
-          title="Pehle jaankari lo, phir register karo"
-          subtitle="Slot booking aur enrollment upar hero section mein hai — yahan fees, membership aur campus info dekho."
-          className="mb-8"
+          align="center"
+          eyebrow="Your path"
+          title="From first visit to first medal"
+          className="mb-12 max-w-none"
         />
-
-        <div
-          className={cn(
-            'grid sm:grid-cols-2 lg:grid-cols-4',
-            uiConfig.gap.grid,
-          )}
-        >
-          {EXPLORE_LINKS.map(
-            ({ to, label, description, icon: Icon, accent, iconBg }) => (
-              <Link
-                key={to}
-                to={to}
-                className={cn(
-                  'group rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md',
-
-                  accent,
-                )}
+        <div className="relative">
+          <div
+            className="home-step-rail absolute top-12 right-[16%] left-[16%] hidden h-0.5 md:block"
+            aria-hidden
+          />
+          <div className={cn('grid md:grid-cols-3', uiConfig.gap.grid)}>
+            {STEPS.map(({ step, title, description, icon: Icon }) => (
+              <article
+                key={step}
+                className="relative flex flex-col rounded-2xl border border-border bg-card p-7 text-center shadow-sm"
               >
-                <div
-                  className={cn(
-                    'flex size-11 items-center justify-center rounded-xl',
-                    iconBg,
-                  )}
-                >
+                <div className="bg-primary text-primary-foreground mx-auto flex size-12 items-center justify-center rounded-2xl shadow-md">
                   <Icon className="size-5" />
                 </div>
-
-                <h3 className="text-foreground mt-4 font-bold">{label}</h3>
-
-                <p className="text-muted-foreground mt-1 text-sm">
+                <span className="text-brand-accent mt-4 text-[11px] font-black tracking-[0.2em]">
+                  STEP {step}
+                </span>
+                <h3 className="text-foreground mt-2 text-lg font-bold">{title}</h3>
+                <p className="text-muted-foreground mt-2 flex-1 text-sm leading-relaxed">
                   {description}
                 </p>
-
-                <ArrowRight className="text-muted-foreground mt-3 size-4 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
-              </Link>
-            ),
-          )}
+              </article>
+            ))}
+          </div>
         </div>
       </PageContainer>
 
-      <PageContainer
-        width="wide"
-        className="border-y border-border bg-muted/40"
-      >
+      <PageContainer width="wide">
         <SectionHeader
-          align="center"
-          eyebrow="How It Works"
-          title="3 Simple Steps"
+          eyebrow="Campus"
+          title="Built for athletes"
+          subtitle="World-class infrastructure in the heart of Udaipur."
           className="mb-10"
         />
-
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {STEPS.map(({ step, title, description, icon: Icon }, index) => (
+        <div className={cn('grid md:grid-cols-3', uiConfig.gap.grid)}>
+          {FACILITIES.map(({ icon: Icon, title, description, featured }) => (
             <article
-              key={step}
-              className="relative rounded-2xl border border-border bg-card p-6 text-center shadow-sm"
+              key={title}
+              className={cn(
+                'home-facility-card flex flex-col rounded-2xl border border-border bg-card p-7 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md',
+                featured &&
+                  'border-primary/30 bg-gradient-to-br from-primary/[0.07] to-card md:-mt-1 md:mb-1 md:shadow-md',
+              )}
             >
-              {index < STEPS.length - 1 ? (
-                <div className="bg-border absolute top-1/2 -right-3 hidden h-px w-6 md:block lg:w-10" />
-              ) : null}
-
-              <div className="text-primary/15 text-5xl font-black">{step}</div>
-
-              <div className="icon-surface-primary mx-auto -mt-2 mb-4 flex size-12 items-center justify-center rounded-xl">
-                <Icon className="size-5 text-primary" />
+              <div
+                className={cn(
+                  'mb-5 flex size-12 items-center justify-center rounded-2xl',
+                  featured
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'bg-primary/10 text-primary',
+                )}
+              >
+                <Icon className="size-6" />
               </div>
-
-              <h3 className="font-bold text-foreground">{title}</h3>
-
-              <p className="text-muted-foreground mt-2 text-sm">
+              <h3 className="text-lg font-bold text-foreground">{title}</h3>
+              <p className="text-muted-foreground mt-2 flex-1 text-sm leading-relaxed">
                 {description}
               </p>
             </article>
           ))}
         </div>
 
-        <div className="mt-8 flex justify-center">
-          <Button asChild variant="outline" className="font-semibold">
-            <Link to="/sports">
-              Saari sports dekho
-              <ArrowRight className="size-4" />
-            </Link>
-          </Button>
-        </div>
-      </PageContainer>
-
-      <PageContainer width="wide">
-        <SectionHeader
-          align="center"
-          eyebrow="Why MPKG"
-          title="Udaipur ka Sports Destination"
-          className="mb-8"
-        />
-
-        <div
-          className={cn(
-            'grid sm:grid-cols-2 lg:grid-cols-4',
-            uiConfig.gap.grid,
-          )}
+        <nav
+          className="mt-12 flex flex-wrap items-center justify-center gap-2.5"
+          aria-label="Quick links"
         >
-          {HIGHLIGHTS.map((item) => {
-            const { icon: Icon, span, featured } = item;
-            const title =
-              'title' in item ? item.title : sportsHighlightTitle;
-            const description =
-              'description' in item
-                ? item.description
-                : sportsHighlightDescription;
-
-            return (
-              <article
-                key={title}
-                className={cn(
-                  'rounded-2xl border border-border bg-card p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md',
-
-                  span,
-
-                  featured &&
-                    'bg-gradient-to-br from-primary/5 to-brand-accent/5',
-                )}
-              >
-                <div
-                  className={cn(
-                    'mb-4 flex size-12 items-center justify-center rounded-xl',
-
-                    featured
-                      ? 'bg-primary text-primary-foreground'
-                      : 'icon-surface-primary',
-                  )}
-                >
-                  <Icon className={cn('size-6', !featured && 'text-primary')} />
-                </div>
-
-                <h3 className="text-lg font-bold text-foreground">{title}</h3>
-
-                <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-                  {description}
-                </p>
-              </article>
-            );
-          })}
-        </div>
+          {QUICK_LINKS.map(({ to, label }) => (
+            <Link
+              key={to}
+              to={to}
+              className="rounded-full border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
       </PageContainer>
 
-      <PageContainer width="wide" className="border-t border-border bg-card">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <SectionHeader
-            eyebrow="Our Sports"
-            title="Campus mein ye sports hain"
-            subtitle="Enroll ya booking ke liye upar wala section use karo."
+      <PageContainer width="wide" spacing="compact">
+        <div className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-14 text-center text-white shadow-xl sm:px-12 sm:py-16">
+          <div
+            className="pointer-events-none absolute inset-0 opacity-35"
+            style={{
+              backgroundImage:
+                'repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(255,255,255,0.05) 40px, rgba(255,255,255,0.05) 41px)',
+            }}
           />
-
-          <Link
-            to="/sports"
-            className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/5 px-4 py-2 text-sm font-semibold text-primary transition hover:bg-primary/10"
-          >
-            Full sports list
-            <ArrowRight className="size-4" />
-          </Link>
-        </div>
-
-        {sportsLoading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div
-                key={i}
-                className="h-28 animate-pulse rounded-2xl border border-border bg-muted"
-              />
-            ))}
-          </div>
-        ) : (
-          <SportsGrid sports={sports} limit={8} variant="showcase" />
-        )}
-      </PageContainer>
-
-      <PageContainer width="wide">
-        <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-primary to-secondary px-8 py-12 text-center text-primary-foreground shadow-xl sm:px-12 lg:py-14">
-          <div className="from-brand-accent/30 absolute inset-0 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] via-transparent to-transparent" />
-
-          <div className="relative">
-            <h2 className="text-3xl font-extrabold sm:text-4xl">
-              Kuch clear nahi hai?
-            </h2>
-
-            <p className="mx-auto mt-4 max-w-xl text-base text-white/85">
-              Enquiry bhejo ya seedha call karo — hum aapko sahi option
-              batayenge: slot booking ya enrollment.
+          <div className="from-brand-accent/30 pointer-events-none absolute -top-24 right-0 size-72 rounded-full bg-gradient-to-bl to-transparent blur-3xl" />
+          <div className="relative mx-auto max-w-lg">
+            <p className="text-brand-accent text-xs font-bold tracking-[0.25em] uppercase">
+              Still deciding?
             </p>
-
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
+              Talk to the MPKG team
+            </h2>
+            <p className="mx-auto mt-4 text-sm leading-relaxed text-slate-300">
+              Submit an enquiry or call us — we will help you choose the right
+              sport and plan.
+            </p>
+            <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <Button
                 asChild
                 size="lg"
-                className="h-12 bg-card font-bold text-primary shadow-md hover:bg-card/90"
+                className="h-12 rounded-full bg-brand-accent px-8 font-bold text-slate-900 hover:bg-brand-accent/90"
               >
-                <Link to="/enquiry">Submit Enquiry</Link>
+                <Link to="/enquiry">Submit enquiry</Link>
               </Button>
-
               <Button
                 asChild
                 size="lg"
                 variant="outline"
-                className="h-12 border-white/50 bg-card/10 font-semibold text-white hover:bg-card/20"
+                className="h-12 rounded-full border-slate-500 bg-transparent px-8 font-semibold text-white hover:bg-white/10"
               >
                 <a href={`tel:${CONTACT_INFO.phone}`}>
                   <Phone className="size-4" />
-
                   {CONTACT_INFO.phone}
                 </a>
               </Button>
