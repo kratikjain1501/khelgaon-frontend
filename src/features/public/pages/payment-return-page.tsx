@@ -218,16 +218,17 @@ export function PaymentReturnPage() {
         null;
 
       if (paymentContext === 'enrollment' || enrollmentCheckoutToken) {
+        const enrollmentRefId = result.referenceId;
         const serverFulfilled =
           result.fulfillmentCompleted &&
-          result.referenceId != null &&
+          enrollmentRefId != null &&
           (result.context === 'enrollment' || result.checkoutContext === 'enrollment');
 
-        if (serverFulfilled) {
-          setReferenceId(result.referenceId);
+        if (serverFulfilled && enrollmentRefId != null) {
+          setReferenceId(enrollmentRefId);
           setContext('enrollment');
           setStatus('paid');
-          setMessage(successMessage('enrollment', result.referenceId));
+          setMessage(successMessage('enrollment', enrollmentRefId));
         }
 
         try {
@@ -261,7 +262,7 @@ export function PaymentReturnPage() {
             successMessage('enrollment', completed.enrollment.enrollmentId),
           );
         } catch (completeError) {
-          if (serverFulfilled && result.referenceId != null) {
+          if (serverFulfilled && enrollmentRefId != null) {
             clearPaymentSession();
             clearPaymentReturnSnapshot();
             return;
@@ -274,16 +275,17 @@ export function PaymentReturnPage() {
       }
 
       if (paymentContext === 'booking' || bookingCheckoutToken) {
+        const bookingRefId = result.referenceId;
         const serverFulfilled =
           result.fulfillmentCompleted &&
-          result.referenceId != null &&
+          bookingRefId != null &&
           (result.context === 'booking' || result.checkoutContext === 'booking');
 
-        if (serverFulfilled) {
-          setReferenceId(result.referenceId);
+        if (serverFulfilled && bookingRefId != null) {
+          setReferenceId(bookingRefId);
           setContext('booking');
           setStatus('paid');
-          setMessage(successMessage('booking', result.referenceId));
+          setMessage(successMessage('booking', bookingRefId));
         }
 
         try {
@@ -305,7 +307,7 @@ export function PaymentReturnPage() {
           setStatus('paid');
           setMessage(successMessage('booking', completed.booking.bookingId));
         } catch (completeError) {
-          if (serverFulfilled && result.referenceId != null) {
+          if (serverFulfilled && bookingRefId != null) {
             clearPaymentSession();
             clearPaymentReturnSnapshot();
             return;
