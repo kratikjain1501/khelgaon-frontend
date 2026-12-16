@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -16,30 +16,39 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { BookingRecord } from '@/lib/api/booking/bookings';
 
-const rejectSchema = z.object({
+const bookingRemarksBaseSchema = z.object({
   remarks: z
     .string()
     .trim()
-    .min(3, 'Please provide a reason (at least 3 characters)')
     .max(250, 'Remarks must be at most 250 characters'),
+  totalFee: z.string().trim(),
 });
 
-const approveSchema = z.object({
-  remarks: z
-    .string()
-    .trim()
-    .max(250, 'Remarks must be at most 250 characters')
-    .optional(),
-  totalFee: z
-    .string()
-    .trim()
-    .regex(/^\d+(\.\d{1,2})?$/, 'Enter a valid amount'),
-});
+function bookingRemarksSchema(isReject: boolean) {
+  return bookingRemarksBaseSchema.superRefine((data, ctx) => {
+    if (isReject) {
+      if (data.remarks.length < 3) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Please provide a reason (at least 3 characters)',
+          path: ['remarks'],
+        });
+      }
 
-export type BookingRemarksFormValues = {
-  remarks: string;
-  totalFee?: string;
-};
+      return;
+    }
+
+    if (!/^\d+(\.\d{1,2})?$/.test(data.totalFee)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Enter a valid amount',
+        path: ['totalFee'],
+      });
+    }
+  });
+}
+
+export type BookingRemarksFormValues = z.infer<typeof bookingRemarksBaseSchema>;
 
 type BookingRemarksDialogProps = {
   booking: BookingRecord | null;
@@ -61,6 +70,7 @@ export function BookingRemarksDialog({
   onSubmit,
 }: BookingRemarksDialogProps) {
   const isReject = mode === 'reject';
+  const schema = useMemo(() => bookingRemarksSchema(isReject), [isReject]);
 
   const {
     register,
@@ -68,7 +78,7 @@ export function BookingRemarksDialog({
     reset,
     formState: { errors },
   } = useForm<BookingRemarksFormValues>({
-    resolver: zodResolver(isReject ? rejectSchema : approveSchema),
+    resolver: zodResolver(schema),
     defaultValues: { remarks: '', totalFee: '' },
   });
 
