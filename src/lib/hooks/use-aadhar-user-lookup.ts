@@ -3,16 +3,32 @@ import { lookupUserByAadhar } from '@/lib/api/public-user';
 
 export function useAadharUserLookup(
   aadharNo: string,
+  verificationToken: string | null,
+  purpose: 'enrollment' | 'booking',
   enabled: boolean,
   options?: { manual?: boolean },
 ) {
   const trimmedAadhar = aadharNo.trim();
   const isValidAadhar = /^\d{12}$/.test(trimmedAadhar);
-  const shouldAutoFetch = options?.manual ? false : enabled && isValidAadhar;
+  const hasToken = Boolean(verificationToken?.trim());
+  const shouldAutoFetch =
+    options?.manual === true
+      ? false
+      : enabled && isValidAadhar && hasToken;
 
   return useQuery({
-    queryKey: ['user-lookup-by-aadhar', trimmedAadhar],
-    queryFn: () => lookupUserByAadhar(trimmedAadhar),
+    queryKey: [
+      'user-lookup-by-aadhar',
+      trimmedAadhar,
+      purpose,
+      verificationToken,
+    ],
+    queryFn: () =>
+      lookupUserByAadhar(
+        trimmedAadhar,
+        verificationToken!.trim(),
+        purpose,
+      ),
     enabled: shouldAutoFetch,
     staleTime: 60_000,
     retry: 1,

@@ -37,8 +37,7 @@ export interface PublicCreateEnrollmentRequest {
   name: string;
   mobileNo: string;
   fatherName: string;
-  correspondenceAddress: string;
-  permanentAddress: string;
+  address: string;
   bloodGroup: string;
   pincode: string;
   dateOfBirth: string;

@@ -34,6 +34,8 @@ import { BookingPage } from '@/features/booking/public/pages/booking-page';
 import { PaymentCheckoutPage } from '@/features/public/pages/payment-checkout-page';
 import { PaymentReturnPage } from '@/features/public/pages/payment-return-page';
 import { MyBookingsPage } from '@/features/booking/public/pages/my-bookings-page';
+import { MyIdCardsPage } from '@/features/id-cards/pages/my-id-cards-page';
+import { IdCardVerifyRoutePage } from '@/features/id-cards/pages/id-card-verify-route-page';
 import { BookingSportsManagementPage } from '@/features/booking/management/booking-sports/pages/booking-sports-management-page';
 import { BookingSubCategoriesManagementPage } from '@/features/booking/management/booking-sub-categories/pages/booking-sub-categories-management-page';
 import { BookingSlotsManagementPage } from '@/features/booking/management/booking-slots/pages/booking-slots-management-page';
@@ -135,6 +137,15 @@ const membershipRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/membership',
   component: MembershipPage,
+});
+
+const idCardVerifyRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/card/verify/$userId',
+  validateSearch: (search: Record<string, unknown>) => ({
+    role: typeof search.role === 'string' ? search.role : '',
+  }),
+  component: IdCardVerifyRoutePage,
 });
 
 const pressNoteRoute = createRoute({
@@ -249,6 +260,19 @@ const myBookingsRoute = createRoute({
     }
   },
   component: MyBookingsPage,
+});
+
+const myIdCardsRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/my-id-cards',
+  beforeLoad: () => {
+    const { user } = useAuthStore.getState();
+
+    if (!canAccessMemberPortal(user)) {
+      throw redirect({ to: getPostLoginRoute(user!) });
+    }
+  },
+  component: MyIdCardsPage,
 });
 
 const profileRoute = createRoute({
@@ -453,6 +477,7 @@ const routeTree = rootRoute.addChildren([
     paymentCheckoutRoute,
     paymentReturnRoute,
     membershipRoute,
+    idCardVerifyRoute,
     pressNoteRoute,
     pressNoteDetailRoute,
     galleryRoute,
@@ -466,6 +491,7 @@ const routeTree = rootRoute.addChildren([
     dashboardRoute,
     myEnrollmentsRoute,
     myBookingsRoute,
+    myIdCardsRoute,
     profileRoute,
     manageEnrollmentsRoute,
     manageUsersRoute,

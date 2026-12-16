@@ -41,6 +41,9 @@ export function ProfilePage() {
                 New Enrollment
               </Link>
             </Button>
+            <Button asChild variant="outline">
+              <Link to="/my-id-cards">My ID Cards</Link>
+            </Button>
           </CardContent>
         </Card>
       ) : null}

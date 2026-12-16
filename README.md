@@ -1,6 +1,8 @@
 # Khelgaon Frontend
 
-Modern SPA dashboard for Khelgaon — built with Vite, React 19, TypeScript, TanStack Router/Query, Zustand, Tailwind CSS, and shadcn/ui.
+Public site + member portal + admin dashboard. Monorepo overview: [../README.md](../README.md).
+
+Built with Vite, React 19, TypeScript, TanStack Router/Query, Zustand, Tailwind CSS, and shadcn/ui.
 
 ## Stack
 

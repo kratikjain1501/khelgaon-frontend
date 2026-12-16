@@ -6,12 +6,14 @@ test('redirects unauthenticated users to login', async ({ page }) => {
   await expect(page.getByText('Sign in to Khelgaon')).toBeVisible();
 });
 
-test('login flow reaches dashboard', async ({ page }) => {
-  await page.goto('/login');
+test('admin login flow reaches dashboard', async ({ page }) => {
+  await page.goto('/admin/login');
 
-  await page.getByLabel('Email').fill('player@khelgaon.com');
-  await page.getByLabel('Password').fill('password123');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByLabel('Username').fill('superAdmin');
+  await page
+    .getByLabel('Password')
+    .fill(process.env.E2E_ADMIN_PASSWORD ?? 'superAdmin123');
+  await page.getByRole('button', { name: /sign in/i }).click();
 
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(

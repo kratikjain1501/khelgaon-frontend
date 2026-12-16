@@ -147,12 +147,17 @@ export function BookingsManagementPage() {
       if (dialogMode === 'approve') {
         await approveMutation.mutateAsync({
           bookingId: selectedBooking.bookingId,
-          payload: values.remarks ? { remarks: values.remarks } : {},
+          payload: {
+            ...(values.totalFee ? { totalFee: values.totalFee } : {}),
+            ...(values.remarks?.trim()
+              ? { remarks: values.remarks.trim() }
+              : {}),
+          },
         });
       } else if (dialogMode === 'reject') {
         await rejectMutation.mutateAsync({
           bookingId: selectedBooking.bookingId,
-          payload: values.remarks ? { remarks: values.remarks } : {},
+          payload: { remarks: values.remarks.trim() },
         });
       }
 

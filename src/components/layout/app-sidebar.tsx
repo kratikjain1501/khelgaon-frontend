@@ -5,6 +5,7 @@ import {
   CalendarRange,
   ClipboardList,
   Clock,
+  CreditCard,
   Dumbbell,
   GitBranch,
   IndianRupee,
@@ -55,6 +56,7 @@ const profileNavItem: NavItem = {
 
 const studentNavItems: NavItem[] = [
   { to: '/my-enrollments', label: 'My Enrollments', icon: ClipboardList },
+  { to: '/my-id-cards', label: 'My ID Cards', icon: CreditCard },
   { to: '/my-bookings', label: 'My Bookings', icon: BookOpen },
   {
     to: '/enroll',

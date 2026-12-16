@@ -18,7 +18,6 @@ import { getPublicBookingSlots } from '@/lib/api/booking/booking-slots';
 import {
   calculateBookingFees,
   checkSlotAvailability,
-  initiateBookingCheckout,
   initiateBookingVerification,
   submitPublicBooking,
 } from '@/lib/api/booking/bookings';
@@ -27,9 +26,6 @@ import {
 } from '@/lib/auth/permissions';
 import { format12HourTimeRange } from '@/lib/format/booking-time';
 import { useAadharUserLookup } from '@/lib/hooks/use-aadhar-user-lookup';
-import { getHdfcPaymentStatus } from '@/lib/api/payments';
-import { PAYMENT_SESSION } from '@/lib/payment/session-keys';
-import { savePaymentReturnSnapshot } from '@/lib/payment/return-context';
 import { useAuthStore } from '@/stores/auth.store';
 
 function formatDateInputValue(date: Date) {
@@ -91,6 +87,7 @@ export function BookingPage() {
   const search = useSearch({ from: '/public/bookings' });
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const authUser = useAuthStore((state) => state.user);
+  const login = useAuthStore((state) => state.login);
 
   const { data: sports = [], isLoading: sportsLoading } = useQuery({
     queryKey: ['public-booking-sports'],
@@ -104,6 +101,7 @@ export function BookingPage() {
   const [step, setStep] = useState<BookingStep>('mobile');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [mobileStepError, setMobileStepError] = useState<string | null>(null);
   const [mobileStepInfo, setMobileStepInfo] = useState<string | null>(null);
   const [verificationToken, setVerificationToken] = useState<string | null>(null);
@@ -139,15 +137,19 @@ export function BookingPage() {
   const isValidAadhar = /^\d{12}$/.test(aadharNo.trim());
   const hasAppliedAadharLookup = useRef(false);
 
-  const aadharLookupQuery = useAadharUserLookup(aadharNo, false, {
-    manual: true,
-  });
+  const aadharLookupQuery = useAadharUserLookup(
+    aadharNo,
+    verificationToken,
+    'booking',
+    false,
+    { manual: true },
+  );
 
   const isExistingUser = Boolean(aadharLookupQuery.data?.found);
   const existingUserProfile = aadharLookupQuery.data?.user ?? null;
 
   const triggerAadharLookup = () => {
-    if (!isValidAadhar || step !== 'details') {
+    if (!isValidAadhar || step !== 'details' || !verificationToken) {
       return;
     }
 
@@ -326,18 +328,6 @@ export function BookingPage() {
     mutationFn: initiateBookingVerification,
   });
 
-  const paymentGatewayQuery = useQuery({
-    queryKey: ['hdfc-payment-status'],
-    queryFn: getHdfcPaymentStatus,
-    staleTime: 60_000,
-  });
-
-  const hdfcPaymentsEnabled = paymentGatewayQuery.data?.enabled ?? false;
-
-  const submitMutation = useMutation({
-    mutationFn: initiateBookingCheckout,
-  });
-
   const resetVerification = () => {
     setVerificationToken(null);
     setVerifiedMobile(null);
@@ -437,6 +427,7 @@ export function BookingPage() {
     }
 
     try {
+      setIsSubmitting(true);
       const availability = await checkSlotAvailability({
         sportsId: Number(values.sportsId),
         slotId: Number(values.slotId),
@@ -462,69 +453,32 @@ export function BookingPage() {
         slotId: Number(values.slotId),
       };
 
-      const payableForCheckout = feeQuote
-        ? Number(feeQuote.totalFee)
-        : 0;
+      const saved = await submitPublicBooking(bookingPayload);
 
-      if (!hdfcPaymentsEnabled || payableForCheckout <= 0) {
-        const saved = await submitPublicBooking(bookingPayload);
-        setSubmitSuccess(
-          `Booking forwarded for approval. Booking ID: ${saved.booking.bookingId}. An admin will review and confirm it shortly.`,
-        );
-        return;
+      if (saved.accessToken && saved.user) {
+        login(saved.accessToken, saved.user);
       }
 
-      const response = await submitMutation.mutateAsync(bookingPayload);
-
-      if (
-        response.paymentRequired &&
-        response.paymentUrl &&
-        response.checkoutToken &&
-        response.orderId
-      ) {
-        sessionStorage.setItem(PAYMENT_SESSION.mobile, values.mobileNo.trim());
-        sessionStorage.setItem(
-          PAYMENT_SESSION.bookingCheckoutToken,
-          response.checkoutToken,
-        );
-        sessionStorage.setItem(PAYMENT_SESSION.orderId, response.orderId);
-        sessionStorage.setItem(PAYMENT_SESSION.paymentUrl, response.paymentUrl);
-        sessionStorage.setItem(PAYMENT_SESSION.amount, response.amount);
-        sessionStorage.setItem(PAYMENT_SESSION.context, 'booking');
-        savePaymentReturnSnapshot({
-          orderId: response.orderId,
-          mobileNo: values.mobileNo.trim(),
-          context: 'booking',
-        });
-        setSubmitSuccess(`Opening secure payment for Rs ${response.amount}…`);
-        window.location.assign('/payment/checkout');
-        return;
-      }
-
-      if (response.booking) {
-        setSubmitSuccess(
-          `Booking forwarded for approval. Booking ID: ${response.booking.bookingId}. An admin will review and confirm it shortly.`,
-        );
-      }
+      await navigate({ to: '/my-bookings' });
+      return;
     } catch (error) {
       setSubmitError(
         error instanceof ApiError
           ? error.message
           : 'Unable to submit booking. Please try again.',
       );
+    } finally {
+      setIsSubmitting(false);
     }
   });
 
   const feeQuote = feeQuoteQuery.data;
-  const displayPayableAmount = feeQuote ? Number(feeQuote.totalFee) : 0;
-  const paymentRequired =
-    hdfcPaymentsEnabled && displayPayableAmount > 0 && Boolean(feeQuote);
 
   return (
     <>
       <PageBanner
         title="Facility Booking"
-        subtitle="Verify your mobile number first, then enter booking details."
+        subtitle="Check slot availability, then send a request for admin approval. Pay only after approval."
       />
 
       <PageContainer width="prose">
@@ -857,19 +811,16 @@ export function BookingPage() {
                 <Button
                   type="submit"
                   disabled={
-                    submitMutation.isPending ||
+                    isSubmitting ||
                     !verificationToken ||
                     !canCalculateFees ||
                     !feeQuote ||
                     sports.length === 0
                   }
-                 
                 >
-                  {submitMutation.isPending
-                    ? 'Please wait…'
-                    : paymentRequired
-                      ? `Pay & Book (Rs ${displayPayableAmount.toFixed(2)})`
-                      : 'Submit Booking'}
+                  {isSubmitting
+                    ? 'Sending request…'
+                    : 'Send request for approval'}
                 </Button>
                 <Button
                   type="button"

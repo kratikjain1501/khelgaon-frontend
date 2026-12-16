@@ -40,14 +40,7 @@ export function ExistingUserDetailsPanel({
         />
         <ReadOnlyField label="Occupation" value={profile.occupation} />
       </div>
-      <ReadOnlyField
-        label="Correspondence Address"
-        value={profile.correspondenceAddress}
-      />
-      <ReadOnlyField
-        label="Permanent Address"
-        value={profile.permanentAddress}
-      />
+      <ReadOnlyField label="Address" value={profile.address} />
     </div>
   );
 }

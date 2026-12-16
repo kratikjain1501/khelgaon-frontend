@@ -1,6 +1,12 @@
 import { Link } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
-import { getMyBookings } from '@/lib/api/booking/bookings';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { getHdfcPaymentStatus } from '@/lib/api/payments';
+import { useState } from 'react';
+import {
+  getMyBookings,
+  initiateApprovedBookingPayment,
+  WORKFLOW_ACTION_NAMES,
+} from '@/lib/api/booking/bookings';
 import { ApiError } from '@/lib/api/client';
 import {
   getEffectiveBookingDate,
@@ -11,6 +17,7 @@ import {
   resolveBookingStatusClassName,
 } from '@/lib/booking/booking-status';
 import { format12HourTimeRange } from '@/lib/format/booking-time';
+import { startHdfcCheckout } from '@/lib/payment/start-hdfc-checkout';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -45,13 +52,81 @@ function formatSlotLabel(booking: {
   return booking.slotDescription;
 }
 
+function canPayForBooking(record: {
+  statusName: string | null;
+  transactionStatus: string | null;
+  totalFee: string | null;
+}) {
+  if (record.statusName !== WORKFLOW_ACTION_NAMES.APPROVED) {
+    return false;
+  }
+
+  if (record.transactionStatus === 'Paid') {
+    return false;
+  }
+
+  const fee = Number(record.totalFee ?? 0);
+  return !Number.isNaN(fee) && fee > 0;
+}
+
 export function MyBookingsPage() {
   const user = useAuthStore((state) => state.user);
+  const queryClient = useQueryClient();
+  const [payingId, setPayingId] = useState<number | null>(null);
+  const [payError, setPayError] = useState<string | null>(null);
 
   const bookingsQuery = useQuery({
     queryKey: ['my-bookings', user?.mobileNo],
     queryFn: getMyBookings,
   });
+
+  const paymentGatewayQuery = useQuery({
+    queryKey: ['hdfc-status'],
+    queryFn: getHdfcPaymentStatus,
+  });
+
+  const hdfcPaymentsEnabled = paymentGatewayQuery.data?.enabled ?? false;
+
+  const handlePay = async (bookingId: number) => {
+    setPayError(null);
+    setPayingId(bookingId);
+
+    try {
+      const response = await initiateApprovedBookingPayment(bookingId);
+
+      if (!response.paymentRequired) {
+        await queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
+        return;
+      }
+
+      if (
+        response.paymentUrl &&
+        response.checkoutToken &&
+        response.orderId &&
+        user?.mobileNo
+      ) {
+        startHdfcCheckout({
+          paymentUrl: response.paymentUrl,
+          orderId: response.orderId,
+          amount: response.amount,
+          mobileNo: user.mobileNo,
+          context: 'booking',
+          bookingCheckoutToken: response.checkoutToken,
+        });
+        return;
+      }
+
+      setPayError('Unable to start payment. Please try again or contact support.');
+    } catch (error) {
+      setPayError(
+        error instanceof ApiError
+          ? error.message
+          : 'Unable to start payment. Please try again.',
+      );
+    } finally {
+      setPayingId(null);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -59,16 +134,26 @@ export function MyBookingsPage() {
         <div>
           <h1 className="text-2xl font-bold text-neutral-900">My Bookings</h1>
           <p className="mt-1 text-sm text-neutral-600">
-            All bookings linked to mobile number{' '}
-            <span className="font-semibold">{user?.mobileNo}</span>.
+            Slot requests for{' '}
+            <span className="font-semibold">{user?.mobileNo}</span>. Pay here
+            only after admin approves your request.
           </p>
         </div>
         <Button asChild>
           <Link to="/bookings" search={{ sportId: undefined }}>
-            Book a new slot
+            New booking request
           </Link>
         </Button>
       </div>
+
+      {payError ? <p className="alert-error">{payError}</p> : null}
+
+      {paymentGatewayQuery.isSuccess && !hdfcPaymentsEnabled ? (
+        <p className="alert-warning text-sm">
+          Online payment is not enabled on the server. Approved bookings cannot
+          be paid online until HDFC UAT/production is configured.
+        </p>
+      ) : null}
 
       {bookingsQuery.isLoading ? (
         <p className="text-sm text-neutral-600">Loading bookings...</p>
@@ -84,14 +169,14 @@ export function MyBookingsPage() {
 
       {bookingsQuery.data?.length === 0 ? (
         <div className="alert-warning">
-          <p>No bookings found for this mobile number yet.</p>
+          <p>No booking requests yet.</p>
           <p className="mt-2">
             <Link
               to="/bookings"
               search={{ sportId: undefined }}
               className="text-link"
             >
-              Book a slot now
+              Request a slot
             </Link>
           </p>
         </div>
@@ -99,74 +184,126 @@ export function MyBookingsPage() {
 
       {bookingsQuery.data && bookingsQuery.data.length > 0 ? (
         <div className="grid gap-4">
-          {bookingsQuery.data.map((record) => (
-            <article
-              key={record.bookingId}
-              className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm"
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-lg font-semibold text-neutral-900">
-                    {record.studentName}
-                  </h2>
-                  <p className="text-sm text-neutral-600">
-                    Booking #{record.bookingId}
-                  </p>
-                </div>
-                <span className={resolveBookingStatusClassName(record.statusName)}>
-                  {formatBookingStatusLabel(record.statusName, record.status)}
-                </span>
-              </div>
+          {bookingsQuery.data.map((record) => {
+            const showPay = canPayForBooking(record);
 
-              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                <div>
-                  <dt className="text-neutral-500">Sport</dt>
-                  <dd className="font-medium text-neutral-900">
-                    {record.sportsName ?? '-'}
-                  </dd>
+            return (
+              <article
+                key={record.bookingId}
+                className="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-semibold text-neutral-900">
+                      {record.studentName}
+                    </h2>
+                    <p className="text-sm text-neutral-600">
+                      Booking #{record.bookingId}
+                    </p>
+                  </div>
+                  <span
+                    className={resolveBookingStatusClassName(record.statusName)}
+                  >
+                    {formatBookingStatusLabel(record.statusName, record.status)}
+                  </span>
                 </div>
-                <div>
-                  <dt className="text-neutral-500">Sub-Category</dt>
-                  <dd className="font-medium text-neutral-900">
-                    {record.categoryName ?? 'N/A'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-neutral-500">Booking Date</dt>
-                  <dd className="font-medium text-neutral-900">
-                    {getEffectiveBookingDate(record)}
-                    {hasBeenRescheduled(record) ? (
-                      <span className="ml-2 text-xs font-normal text-amber-700">
-                        (Rescheduled)
-                      </span>
-                    ) : null}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-neutral-500">Slot</dt>
-                  <dd className="font-medium text-neutral-900">
-                    {formatSlotLabel(record)}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-neutral-500">Mobile</dt>
-                  <dd className="font-medium text-neutral-900">{record.mobileNo}</dd>
-                </div>
-                <div>
-                  <dt className="text-neutral-500">Total Fee</dt>
-                  <dd className="font-medium text-neutral-900">
-                    Rs {formatAmount(record.totalFee)}
-                  </dd>
-                </div>
-                {record.remarks ? (
-                  <div className="sm:col-span-2 lg:col-span-3">
-                    <dt className="text-neutral-500">Remarks</dt>
-                    <dd className="font-medium text-neutral-900">{record.remarks}</dd>
+
+                {record.statusName === WORKFLOW_ACTION_NAMES.FORWARD_FOR_APPROVAL ? (
+                  <p className="alert-warning mt-4 text-sm">
+                    Waiting for admin approval. Payment will unlock after approval.
+                  </p>
+                ) : null}
+
+                {record.statusName === WORKFLOW_ACTION_NAMES.REJECTED ? (
+                  <p className="alert-error mt-4 text-sm">
+                    This request was not approved.
+                    {record.remarks ? ` Reason: ${record.remarks}` : null}
+                  </p>
+                ) : null}
+
+                <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                  <div>
+                    <dt className="text-neutral-500">Sport</dt>
+                    <dd className="font-medium text-neutral-900">
+                      {record.sportsName ?? '-'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-neutral-500">Sub-Category</dt>
+                    <dd className="font-medium text-neutral-900">
+                      {record.categoryName ?? 'N/A'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-neutral-500">Booking Date</dt>
+                    <dd className="font-medium text-neutral-900">
+                      {getEffectiveBookingDate(record)}
+                      {hasBeenRescheduled(record) ? (
+                        <span className="ml-2 text-xs font-normal text-amber-700">
+                          (Rescheduled)
+                        </span>
+                      ) : null}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-neutral-500">Slot</dt>
+                    <dd className="font-medium text-neutral-900">
+                      {formatSlotLabel(record)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-neutral-500">Payment</dt>
+                    <dd className="font-medium text-neutral-900">
+                      {record.transactionStatus === 'Paid'
+                        ? 'Paid'
+                        : 'Pending'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-neutral-500">Amount</dt>
+                    <dd className="font-medium text-neutral-900">
+                      Rs {formatAmount(record.totalFee)}
+                    </dd>
+                  </div>
+                  {record.remarks &&
+                  record.statusName !== WORKFLOW_ACTION_NAMES.REJECTED ? (
+                    <div className="sm:col-span-2 lg:col-span-3">
+                      <dt className="text-neutral-500">Admin note</dt>
+                      <dd className="font-medium text-neutral-900">
+                        {record.remarks}
+                      </dd>
+                    </div>
+                  ) : null}
+                </dl>
+
+                {showPay ? (
+                  <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-neutral-100 pt-4">
+                    <Button
+                      type="button"
+                      onClick={() => void handlePay(record.bookingId)}
+                      disabled={
+                        payingId === record.bookingId || !hdfcPaymentsEnabled
+                      }
+                    >
+                      {payingId === record.bookingId
+                        ? 'Opening payment…'
+                        : `Pay Rs ${formatAmount(record.totalFee)}`}
+                    </Button>
+                    <p className="text-muted-foreground text-xs">
+                      Admin approved this slot. Complete payment to confirm.
+                    </p>
                   </div>
                 ) : null}
-              </dl>
-            </article>
-          ))}
+
+                {record.statusName === WORKFLOW_ACTION_NAMES.APPROVED &&
+                record.transactionStatus === 'Paid' ? (
+                  <p className="alert-success mt-4 text-sm">
+                    Payment received. Your slot request is confirmed.
+                  </p>
+                ) : null}
+              </article>
+            );
+          })}
         </div>
       ) : null}
     </div>

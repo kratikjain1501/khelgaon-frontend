@@ -5,6 +5,7 @@ import { TanStackRouterDevtools } from '@tanstack/router-devtools';
 import { ThemeProvider } from 'next-themes';
 import { useEffect } from 'react';
 import { router } from '@/app/router';
+import { SessionTimeoutMonitor } from '@/app/session-timeout';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Toaster } from '@/components/ui/toaster';
 import { getCurrentUser } from '@/lib/api/auth';
@@ -83,6 +84,7 @@ export function AppProviders() {
       <QueryClientProvider client={queryClient}>
         <AuthSessionBootstrap />
         <UnauthorizedListener />
+        <SessionTimeoutMonitor />
         <RouterProvider router={router} />
         <Toaster />
         <ConfirmDialog />

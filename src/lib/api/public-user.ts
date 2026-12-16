@@ -5,8 +5,7 @@ export interface PublicUserProfile {
   mobileNo: string;
   name: string;
   fatherName: string;
-  correspondenceAddress: string | null;
-  permanentAddress: string | null;
+  address: string | null;
   bloodGroup: string | null;
   pincode: string | null;
   dateOfBirth: string | null;
@@ -19,9 +18,13 @@ export interface LookupUserByAadharResponse {
   user: PublicUserProfile | null;
 }
 
-export function lookupUserByAadhar(aadharNo: string) {
+export function lookupUserByAadhar(
+  aadharNo: string,
+  verificationToken: string,
+  purpose: 'enrollment' | 'booking',
+) {
   return apiFetch<LookupUserByAadharResponse>('/public/users/lookup-by-aadhar', {
     method: 'POST',
-    body: JSON.stringify({ aadharNo }),
+    body: JSON.stringify({ aadharNo, verificationToken, purpose }),
   });
 }

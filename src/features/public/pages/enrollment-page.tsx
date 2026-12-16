@@ -27,8 +27,7 @@ import { canEditEnrollmentMobile, isSuperAdmin } from '@/lib/auth/permissions';
 import { useAadharUserLookup } from '@/lib/hooks/use-aadhar-user-lookup';
 import { applyEnrollmentUserLookup } from '@/lib/user/apply-user-lookup';
 import { getHdfcPaymentStatus } from '@/lib/api/payments';
-import { PAYMENT_SESSION } from '@/lib/payment/session-keys';
-import { savePaymentReturnSnapshot } from '@/lib/payment/return-context';
+import { startHdfcCheckout } from '@/lib/payment/start-hdfc-checkout';
 import { useAuthStore } from '@/stores/auth.store';
 
 const enrollmentSchema = z.object({
@@ -50,16 +49,11 @@ const enrollmentSchema = z.object({
     .trim()
     .min(2, 'Father name must be at least 2 characters')
     .max(80, 'Father name must be at most 80 characters'),
-  correspondenceAddress: z
+  address: z
     .string()
     .trim()
-    .min(5, 'Correspondence address must be at least 5 characters')
-    .max(250, 'Correspondence address must be at most 250 characters'),
-  permanentAddress: z
-    .string()
-    .trim()
-    .min(5, 'Permanent address must be at least 5 characters')
-    .max(250, 'Permanent address must be at most 250 characters'),
+    .min(5, 'Address must be at least 5 characters')
+    .max(250, 'Address must be at most 250 characters'),
   bloodGroup: z
     .string()
     .trim()
@@ -143,8 +137,7 @@ export function EnrollmentPage() {
       name: '',
       mobileNo: '',
       fatherName: '',
-      correspondenceAddress: '',
-      permanentAddress: '',
+      address: '',
       bloodGroup: '',
       pincode: '',
       dateOfBirth: '',
@@ -166,14 +159,18 @@ export function EnrollmentPage() {
 
   const isValidAadhar = /^\d{12}$/.test(aadharNo.trim());
   const hasAppliedAadharLookup = useRef(false);
-  const aadharLookupQuery = useAadharUserLookup(aadharNo, false, {
-    manual: true,
-  });
+  const aadharLookupQuery = useAadharUserLookup(
+    aadharNo,
+    verificationToken,
+    'enrollment',
+    false,
+    { manual: true },
+  );
 
   const isExistingUser = Boolean(aadharLookupQuery.data?.found);
 
   const triggerAadharLookup = () => {
-    if (!isValidAadhar || step !== 'details') {
+    if (!isValidAadhar || step !== 'details' || !verificationToken) {
       return;
     }
 
@@ -234,8 +231,7 @@ export function EnrollmentPage() {
 
     setValue('name', profile.name);
     setValue('fatherName', profile.fatherName);
-    setValue('correspondenceAddress', profile.correspondenceAddress);
-    setValue('permanentAddress', profile.permanentAddress);
+    setValue('address', profile.address);
     setValue('bloodGroup', profile.bloodGroup);
     setValue('pincode', profile.pincode);
     setValue('dateOfBirth', profile.dateOfBirth);
@@ -492,8 +488,7 @@ export function EnrollmentPage() {
       name: values.name.trim(),
       mobileNo: values.mobileNo.trim(),
       fatherName: values.fatherName.trim(),
-      correspondenceAddress: values.correspondenceAddress.trim(),
-      permanentAddress: values.permanentAddress.trim(),
+      address: values.address.trim(),
       bloodGroup: values.bloodGroup.trim(),
       pincode: values.pincode.trim(),
       dateOfBirth: values.dateOfBirth.trim(),
@@ -536,27 +531,14 @@ export function EnrollmentPage() {
         response.checkoutToken &&
         response.orderId
       ) {
-        sessionStorage.setItem(
-          PAYMENT_SESSION.mobile,
-          values.mobileNo.trim(),
-        );
-        sessionStorage.setItem(
-          PAYMENT_SESSION.enrollmentCheckoutToken,
-          response.checkoutToken,
-        );
-        sessionStorage.setItem(PAYMENT_SESSION.orderId, response.orderId);
-        sessionStorage.setItem(PAYMENT_SESSION.paymentUrl, response.paymentUrl);
-        sessionStorage.setItem(PAYMENT_SESSION.amount, response.amount);
-        sessionStorage.setItem(PAYMENT_SESSION.context, 'enrollment');
-        savePaymentReturnSnapshot({
+        startHdfcCheckout({
+          paymentUrl: response.paymentUrl,
           orderId: response.orderId,
+          amount: response.amount,
           mobileNo: values.mobileNo.trim(),
           context: 'enrollment',
+          enrollmentCheckoutToken: response.checkoutToken,
         });
-        setSubmitSuccess(
-          `Opening secure payment for Rs ${formatAmount(response.amount)}…`,
-        );
-        window.location.assign('/payment/checkout');
         return;
       }
 
@@ -752,31 +734,14 @@ export function EnrollmentPage() {
                 />
               </Field>
 
-              <Field
-                label="Correspondence Address"
-                error={errors.correspondenceAddress?.message}
-              >
+              <Field label="Address" error={errors.address?.message}>
                 <Textarea
-                  id="correspondenceAddress"
+                  id="address"
                   placeholder="12 MG Road, Jaipur, Rajasthan"
                   rows={3}
                   readOnly={isExistingUser}
                   disabled={isExistingUser}
-                  {...register('correspondenceAddress')}
-                />
-              </Field>
-
-              <Field
-                label="Permanent Address"
-                error={errors.permanentAddress?.message}
-              >
-                <Textarea
-                  id="permanentAddress"
-                  placeholder="45 Station Road, Jaipur, Rajasthan"
-                  rows={3}
-                  readOnly={isExistingUser}
-                  disabled={isExistingUser}
-                  {...register('permanentAddress')}
+                  {...register('address')}
                 />
               </Field>
 

@@ -33,7 +33,7 @@ export const SOCIAL_LINKS = [
 ] as const;
 
 export const CONTACT_INFO = {
-  phone: '9461537904',
+  phone: '9509999677',
   email: 'societykhelgaon@gmail.com',
   address:
     'Maharana Pratap KhelGaon, Shyam Nagar, Chitrakoot Nagar, Udaipur, Rajasthan 313004',

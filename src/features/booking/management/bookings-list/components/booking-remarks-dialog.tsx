@@ -11,15 +11,35 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { BookingRecord } from '@/lib/api/booking/bookings';
 
-const remarksSchema = z.object({
-  remarks: z.string().trim().max(250, 'Remarks must be at most 250 characters'),
+const rejectSchema = z.object({
+  remarks: z
+    .string()
+    .trim()
+    .min(3, 'Please provide a reason (at least 3 characters)')
+    .max(250, 'Remarks must be at most 250 characters'),
 });
 
-export type BookingRemarksFormValues = z.infer<typeof remarksSchema>;
+const approveSchema = z.object({
+  remarks: z
+    .string()
+    .trim()
+    .max(250, 'Remarks must be at most 250 characters')
+    .optional(),
+  totalFee: z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, 'Enter a valid amount'),
+});
+
+export type BookingRemarksFormValues = {
+  remarks: string;
+  totalFee?: string;
+};
 
 type BookingRemarksDialogProps = {
   booking: BookingRecord | null;
@@ -48,13 +68,16 @@ export function BookingRemarksDialog({
     reset,
     formState: { errors },
   } = useForm<BookingRemarksFormValues>({
-    resolver: zodResolver(remarksSchema),
-    defaultValues: { remarks: '' },
+    resolver: zodResolver(isReject ? rejectSchema : approveSchema),
+    defaultValues: { remarks: '', totalFee: '' },
   });
 
   useEffect(() => {
-    if (open) {
-      reset({ remarks: '' });
+    if (open && booking) {
+      reset({
+        remarks: '',
+        totalFee: booking.totalFee ?? '',
+      });
     }
   }, [booking, mode, open, reset]);
 
@@ -63,24 +86,45 @@ export function BookingRemarksDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {isReject ? 'Reject Booking' : 'Approve Booking'}
+            {isReject ? 'Reject booking request' : 'Approve booking request'}
           </DialogTitle>
           <DialogDescription>
             {booking
-              ? `${isReject ? 'Reject' : 'Approve'} booking for ${booking.studentName} on ${booking.bookingDate}.`
+              ? `${isReject ? 'Reject' : 'Approve'} request for ${booking.studentName} on ${booking.bookingDate}.`
               : 'Select a booking to continue.'}
           </DialogDescription>
         </DialogHeader>
 
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
+          {!isReject ? (
+            <div className="space-y-2">
+              <Label htmlFor="booking-total-fee">Payable amount (Rs)</Label>
+              <Input
+                id="booking-total-fee"
+                inputMode="decimal"
+                placeholder="1500"
+                {...register('totalFee')}
+              />
+              {errors.totalFee ? (
+                <p className="text-destructive text-sm">{errors.totalFee.message}</p>
+              ) : (
+                <p className="text-muted-foreground text-xs">
+                  Member pays this amount only after approval (from My Bookings).
+                </p>
+              )}
+            </div>
+          ) : null}
+
           <div className="space-y-2">
-            <Label htmlFor="booking-remarks">Remarks (optional)</Label>
+            <Label htmlFor="booking-remarks">
+              {isReject ? 'Reason for rejection' : 'Note to member (optional)'}
+            </Label>
             <Textarea
               id="booking-remarks"
               placeholder={
                 isReject
-                  ? 'Reason for rejection'
-                  : 'Approval notes for internal reference'
+                  ? 'Explain why this request cannot be approved…'
+                  : 'Optional message shown on My Bookings…'
               }
               rows={3}
               {...register('remarks')}
@@ -99,19 +143,20 @@ export function BookingRemarksDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
+              disabled={isSubmitting}
             >
               Cancel
             </Button>
             <Button
               type="submit"
               variant={isReject ? 'destructive' : 'default'}
-              disabled={isSubmitting || !booking || !mode}
+              disabled={isSubmitting}
             >
               {isSubmitting
-                ? 'Saving...'
+                ? 'Saving…'
                 : isReject
-                  ? 'Reject Booking'
-                  : 'Approve Booking'}
+                  ? 'Reject request'
+                  : 'Approve request'}
             </Button>
           </DialogFooter>
         </form>

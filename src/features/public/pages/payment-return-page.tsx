@@ -25,6 +25,7 @@ import {
   readPaymentReturnSnapshot,
 } from '@/lib/payment/return-context';
 import { useAuthStore } from '@/stores/auth.store';
+import { getPostLoginRoute } from '@/lib/auth/permissions';
 
 type PaymentReturnSearch = {
   orderId?: string;
@@ -118,18 +119,9 @@ export function PaymentReturnPage() {
       snapshot?.mobileNo
     )?.trim();
 
-    if (!mobileNo) {
-      if (!isStale()) {
-        setStatus('error');
-        setMessage(
-          'We need the mobile number used for payment to verify this order. Use the same browser you paid from, or contact support with your order reference.',
-        );
-      }
-      verifyInFlightRef.current = false;
-      return;
+    if (mobileNo) {
+      sessionStorage.setItem(PAYMENT_SESSION.mobile, mobileNo);
     }
-
-    sessionStorage.setItem(PAYMENT_SESSION.mobile, mobileNo);
     sessionStorage.setItem(PAYMENT_SESSION.orderId, resolvedOrderId);
 
     try {
@@ -139,7 +131,7 @@ export function PaymentReturnPage() {
 
       const result = await confirmHdfcPayment({
         orderId: resolvedOrderId,
-        mobileNo,
+        mobileNo: mobileNo || undefined,
       });
 
       if (isStale()) {
@@ -245,11 +237,10 @@ export function PaymentReturnPage() {
 
           if (completed.accessToken && completed.user) {
             login(completed.accessToken, completed.user);
-            setRedirectNotice(
-              'You are signed in. Opening your dashboard…',
-            );
+            const nextRoute = getPostLoginRoute(completed.user);
+            setRedirectNotice('You are signed in. Taking you to your account…');
             window.setTimeout(() => {
-              void navigate({ to: '/dashboard' });
+              void navigate({ to: nextRoute });
             }, DASHBOARD_REDIRECT_MS);
           }
 
@@ -372,7 +363,7 @@ export function PaymentReturnPage() {
     context === 'booking' ||
     storedContext === 'booking' ||
     snapshotContext === 'booking'
-      ? '/bookings'
+      ? '/my-bookings'
       : '/enroll';
 
   return (
@@ -554,7 +545,7 @@ function PaymentReturnActions({
         <>
           {context === 'enrollment' ? (
             <Button asChild>
-              <Link to="/dashboard">Go to dashboard</Link>
+              <Link to="/my-enrollments">My enrollments</Link>
             </Button>
           ) : (
             <Button asChild>
@@ -583,7 +574,9 @@ function PaymentReturnActions({
         <>
           <Button asChild>
             <Link to={retryPath}>
-              {retryPath === '/enroll' ? 'Try Pay & Enroll again' : 'Try Pay & Book again'}
+              {retryPath === '/enroll'
+                ? 'Try Pay & Enroll again'
+                : 'Return to My Bookings'}
             </Link>
           </Button>
           <Button asChild variant="outline">

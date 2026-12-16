@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api/client';
+import type { AuthUser } from '@/lib/auth/permissions';
 
 export const WORKFLOW_ACTION_NAMES = {
   FORWARD_FOR_APPROVAL: 'Forward for Approval',
@@ -80,6 +81,8 @@ export interface PublicBookingResponse {
   feeQuote: BookingFeeQuote;
   userId: number;
   transactionId: number;
+  accessToken?: string;
+  user?: AuthUser;
 }
 
 export interface InitiateBookingVerificationRequest {
@@ -234,8 +237,27 @@ export function getMyBookings() {
   return apiFetch<BookingRecord[]>('/bookings/my');
 }
 
+export function initiateApprovedBookingPayment(bookingId: number) {
+  return apiFetch<InitiateApprovedBookingPaymentResponse>(
+    `/bookings/${bookingId}/pay`,
+    {
+      method: 'POST',
+    },
+  );
+}
+
 export interface BookingRemarksRequest {
   remarks?: string;
+  totalFee?: string;
+}
+
+export interface InitiateApprovedBookingPaymentResponse {
+  paymentRequired: boolean;
+  amount: string;
+  orderId?: string;
+  paymentUrl?: string;
+  checkoutToken?: string;
+  booking?: { bookingId: number };
 }
 
 export interface RescheduleBookingRequest {
