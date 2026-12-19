@@ -153,6 +153,7 @@ export function MembersManagementPage() {
                   <Link
                     to="/user/$publicProfileId"
                     params={{ publicProfileId: member.publicProfileId }}
+                    search={{ role: '' }}
                     className="text-link text-xs"
                     onClick={(e) => e.stopPropagation()}
                   >
@@ -252,6 +253,7 @@ function FamilyMemberSummary({ row }: { row: FamilyMemberRow }) {
       <Link
         to="/user/$publicProfileId"
         params={{ publicProfileId: row.publicProfileId }}
+        search={{ role: '' }}
         className="text-link text-xs"
       >
         Profile

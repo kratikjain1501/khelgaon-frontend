@@ -174,6 +174,7 @@ export function PublicUserProfilePage({
                 params={{
                   publicProfileId: profile.guardian.publicProfileId,
                 }}
+                search={{ role: '' }}
                 className="text-link mt-2 inline-block text-sm font-medium"
               >
                 View member profile

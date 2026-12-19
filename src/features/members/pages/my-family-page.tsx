@@ -162,6 +162,7 @@ export function MyFamilyPage() {
             <Link
               to="/user/$publicProfileId"
               params={{ publicProfileId: row.publicProfileId }}
+              search={{ role: '' }}
               className="text-link mt-2 inline-block text-sm"
             >
               Public profile / QR

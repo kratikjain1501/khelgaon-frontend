@@ -5,7 +5,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { OtpVerification } from '@/features/auth/components/otp-verification';
-import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
