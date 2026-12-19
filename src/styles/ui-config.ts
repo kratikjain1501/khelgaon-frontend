@@ -93,7 +93,7 @@ export const uiConfig = {
 
   admin: {
     page: 'space-y-6',
-    main: 'flex-1 p-6 lg:p-8 xl:p-10',
+    main: 'flex-1 min-w-0 overflow-x-hidden p-4 sm:p-6 lg:p-8 xl:p-10',
     crudGrid: 'grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]',
   },
 } as const;

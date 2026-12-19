@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Bell, LogOut } from 'lucide-react';
+import { Bell, LogOut, Menu } from 'lucide-react';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,11 @@ import { Separator } from '@/components/ui/separator';
 import { logoutSession } from '@/lib/api/auth';
 import { useAuthStore } from '@/stores/auth.store';
 
-export function AppHeader() {
+type AppHeaderProps = {
+  onOpenMobileNav?: () => void;
+};
+
+export function AppHeader({ onOpenMobileNav }: AppHeaderProps) {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
@@ -32,17 +36,29 @@ export function AppHeader() {
   };
 
   return (
-    <header className="border-border/70 bg-card/80 supports-[backdrop-filter]:bg-card/70 sticky top-0 z-20 flex h-16 items-center justify-between border-b px-6 shadow-sm backdrop-blur-md">
-      <div>
-        <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-          Welcome back
-        </p>
-        <p className="text-foreground text-sm font-semibold">
-          {user?.name ?? 'Administrator'}
-        </p>
+    <header className="border-border/70 bg-card/80 supports-[backdrop-filter]:bg-card/70 sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b px-4 shadow-sm backdrop-blur-md sm:h-16 sm:px-6">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="shrink-0 lg:hidden"
+          aria-label="Open navigation menu"
+          onClick={onOpenMobileNav}
+        >
+          <Menu className="size-5" />
+        </Button>
+        <div className="min-w-0">
+          <p className="text-muted-foreground text-[10px] font-medium tracking-wide uppercase sm:text-xs">
+            Welcome back
+          </p>
+          <p className="text-foreground truncate text-sm font-semibold">
+            {user?.name ?? 'Administrator'}
+          </p>
+        </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <Button
           variant="ghost"
           size="icon"

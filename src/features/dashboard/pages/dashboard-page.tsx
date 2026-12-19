@@ -91,14 +91,14 @@ export function DashboardPage() {
 
   return (
     <div className="dashboard-fade-in space-y-8">
-      <section className="from-primary/8 via-card to-card relative overflow-hidden rounded-2xl border bg-gradient-to-r p-6 shadow-sm lg:p-8">
+      <section className="from-primary/8 via-card to-card relative overflow-hidden rounded-2xl border bg-gradient-to-r p-4 shadow-sm sm:p-6 lg:p-8">
         <div className="bg-brand-accent/15 absolute -top-10 -right-10 size-40 rounded-full blur-2xl" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-brand-accent text-sm font-semibold tracking-wide uppercase">
               {getGreeting()}, {user?.name?.split(' ')[0] ?? 'Admin'}
             </p>
-            <h1 className="text-foreground mt-1 text-3xl font-bold tracking-tight">
+            <h1 className="text-foreground mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
               Operations Dashboard
             </h1>
             <p className="text-muted-foreground mt-2 max-w-2xl text-sm">

@@ -165,7 +165,15 @@ export function EnrollmentPage() {
     { manual: true },
   );
 
-  const isExistingUser = Boolean(aadharLookupQuery.data?.found);
+  const aadharLookupErrorMessage =
+    aadharLookupQuery.isError && aadharLookupQuery.error instanceof ApiError
+      ? aadharLookupQuery.error.message
+      : aadharLookupQuery.isError
+        ? 'Unable to verify this Aadhar with your verified mobile number.'
+        : null;
+
+  const isExistingUser =
+    !aadharLookupErrorMessage && Boolean(aadharLookupQuery.data?.found);
 
   const triggerAadharLookup = () => {
     if (!isValidAadhar || step !== 'details' || !verificationToken) {
@@ -697,7 +705,7 @@ export function EnrollmentPage() {
                   Student Details
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Enter the student&apos;s Aadhar and other details. Use a
+                  Each Aadhar is linked to one mobile number only. Use a
                   different Aadhar for each family member on this mobile.
                 </p>
               </div>
@@ -717,6 +725,11 @@ export function EnrollmentPage() {
                 {aadharLookupQuery.isFetching ? (
                   <p className="text-sm text-muted-foreground">
                     Looking up user details...
+                  </p>
+                ) : null}
+                {aadharLookupErrorMessage ? (
+                  <p className="text-destructive text-sm" role="alert">
+                    {aadharLookupErrorMessage}
                   </p>
                 ) : null}
                 {isExistingUser ? (
