@@ -22,10 +22,32 @@ const reasonSchema = z
   .min(5, 'Reason must be at least 5 characters')
   .max(500, 'Reason must be at most 500 characters');
 
-const extendEndDateSchema = z.object({
-  endDate: z.string().min(1, 'End date is required'),
-  reason: reasonSchema,
-});
+const extendEndDateSchema = z
+  .object({
+    extendDays: z.string().trim(),
+    endDate: z.string().trim(),
+    reason: reasonSchema,
+  })
+  .superRefine((data, ctx) => {
+    const hasDays = /^\d+$/.test(data.extendDays) && Number(data.extendDays) > 0;
+    const hasDate = data.endDate.length > 0;
+
+    if (!hasDays && !hasDate) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Enter extension days or select a new end date',
+        path: ['extendDays'],
+      });
+    }
+
+    if (data.extendDays && !hasDays && data.extendDays.length > 0) {
+      ctx.addIssue({
+        code: 'custom',
+        message: 'Enter a valid number of days',
+        path: ['extendDays'],
+      });
+    }
+  });
 
 export type ExtendEndDateFormValues = z.infer<typeof extendEndDateSchema>;
 
@@ -35,7 +57,11 @@ type ExtendEnrollmentDialogProps = {
   isSubmitting: boolean;
   errorMessage: string | null;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: ExtendEndDateFormValues) => void;
+  onSubmit: (values: {
+    reason: string;
+    endDate?: string;
+    extendDays?: number;
+  }) => void;
 };
 
 function getNextDay(dateValue: string) {
@@ -68,7 +94,8 @@ export function ExtendEnrollmentDialog({
   } = useForm<ExtendEndDateFormValues>({
     resolver: zodResolver(extendEndDateSchema),
     defaultValues: {
-      endDate: minEndDate,
+      extendDays: '',
+      endDate: '',
       reason: '',
     },
   });
@@ -79,26 +106,60 @@ export function ExtendEnrollmentDialog({
     }
 
     reset({
-      endDate: getNextDay(enrollment.endDate),
+      extendDays: '',
+      endDate: '',
       reason: '',
     });
   }, [enrollment, open, reset]);
+
+  const submit = (values: ExtendEndDateFormValues) => {
+    const days = values.extendDays.trim();
+    const endDate = values.endDate.trim();
+
+    if (/^\d+$/.test(days) && Number(days) > 0) {
+      onSubmit({
+        reason: values.reason,
+        extendDays: Number(days),
+      });
+      return;
+    }
+
+    onSubmit({
+      reason: values.reason,
+      endDate,
+    });
+  };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Extend Enrollment End Date</DialogTitle>
+          <DialogTitle>Extend payment validity</DialogTitle>
           <DialogDescription>
             {enrollment
-              ? `Extend enrollment for ${enrollment.studentName} (${enrollment.sportsName ?? 'Sport'}). Current end date: ${enrollment.endDate}.`
+              ? `Extend validity for ${enrollment.studentName} (${enrollment.sportsName ?? 'Sport'}). Current expiry: ${enrollment.endDate}.`
               : 'Select an enrollment to extend.'}
           </DialogDescription>
         </DialogHeader>
 
-        <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
+        <form className="space-y-4" onSubmit={handleSubmit(submit)}>
           <div className="space-y-2">
-            <Label htmlFor="extend-end-date">New End Date</Label>
+            <Label htmlFor="extend-days">Extend by (days)</Label>
+            <Input
+              id="extend-days"
+              inputMode="numeric"
+              {...register('extendDays')}
+            />
+            <p className="text-muted-foreground text-xs">
+              Example: 10 days pushes the payment due date forward by 10 days.
+            </p>
+            {errors.extendDays ? (
+              <p className="text-destructive text-sm">{errors.extendDays.message}</p>
+            ) : null}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="extend-end-date">Or set new end date</Label>
             <Input
               id="extend-end-date"
               type="date"
@@ -112,11 +173,7 @@ export function ExtendEnrollmentDialog({
 
           <div className="space-y-2">
             <Label htmlFor="extend-reason">Reason</Label>
-            <Textarea
-              id="extend-reason"
-              placeholder="Explain why the end date is being extended"
-              {...register('reason')}
-            />
+            <Textarea id="extend-reason" rows={3} {...register('reason')} />
             {errors.reason ? (
               <p className="text-destructive text-sm">{errors.reason.message}</p>
             ) : null}
@@ -135,7 +192,7 @@ export function ExtendEnrollmentDialog({
               Cancel
             </Button>
             <Button type="submit" disabled={isSubmitting || !enrollment}>
-              {isSubmitting ? 'Saving...' : 'Extend End Date'}
+              {isSubmitting ? 'Saving...' : 'Save extension'}
             </Button>
           </DialogFooter>
         </form>

@@ -41,6 +41,7 @@ export function SportsManagementPage() {
       sportsName: values.sportsName,
       capacity: values.capacity,
       registrationFee: values.registrationFee.trim(),
+      imageUrl: values.imageUrl?.trim() || undefined,
       isActive: Number(values.isActive),
     });
   };
@@ -56,6 +57,7 @@ export function SportsManagementPage() {
         sportsName: values.sportsName,
         capacity: values.capacity,
         registrationFee: values.registrationFee.trim(),
+        imageUrl: values.imageUrl?.trim() || null,
         isActive: Number(values.isActive),
       },
     });

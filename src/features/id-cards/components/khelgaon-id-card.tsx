@@ -8,6 +8,7 @@ const roleAccent: Record<string, string> = {
   Member: 'from-emerald-700 to-emerald-900',
   Student: 'from-sky-700 to-blue-900',
   'Family Member': 'from-violet-700 to-purple-900',
+  Admin: 'from-neutral-800 to-neutral-950',
 };
 
 type KhelgaonIdCardProps = {

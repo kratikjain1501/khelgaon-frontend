@@ -5,6 +5,7 @@ export interface Sport {
   sportsName: string;
   capacity: number;
   registrationFee: string;
+  imageUrl: string | null;
   isActive: number;
   isDeleted: number;
   createdOn: string | null;
@@ -15,6 +16,7 @@ export interface CreateSportRequest {
   sportsName: string;
   capacity: number;
   registrationFee: string;
+  imageUrl?: string;
   isActive?: number;
 }
 
@@ -22,6 +24,7 @@ export interface UpdateSportRequest {
   sportsName?: string;
   capacity?: number;
   registrationFee?: string;
+  imageUrl?: string | null;
   isActive?: number;
 }
 

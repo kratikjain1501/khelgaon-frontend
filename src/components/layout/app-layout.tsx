@@ -6,9 +6,13 @@ import { uiConfig } from '@/styles/ui-config';
 export function AppLayout() {
   return (
     <div className="flex min-h-screen">
-      <AppSidebar />
+      <div className="print:hidden">
+        <AppSidebar />
+      </div>
       <div className="app-surface flex min-h-screen flex-1 flex-col">
-        <AppHeader />
+        <div className="print:hidden">
+          <AppHeader />
+        </div>
         <main className={uiConfig.admin.main}>
           <Outlet />
         </main>

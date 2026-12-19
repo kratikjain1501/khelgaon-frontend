@@ -3,6 +3,7 @@ import { KhelgaonIdCard } from '@/features/id-cards/components/khelgaon-id-card'
 import { getMyIdCards } from '@/lib/api/id-cards';
 import { ApiError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
+import { MemberPageHero } from '@/features/member-portal/components/member-page-hero';
 import { useAuthStore } from '@/stores/auth.store';
 
 export function MyIdCardsPage() {
@@ -19,22 +20,28 @@ export function MyIdCardsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4 print:hidden">
-        <div>
-          <h1 className="ui-page-title">My ID Cards</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Digital membership cards for{' '}
-            <span className="font-semibold text-neutral-800">
-              {user?.mobileNo}
-            </span>
-            . One card per eligible role (Member, Student, Family Member).
-          </p>
-        </div>
-        {cardsQuery.data && cardsQuery.data.length > 0 ? (
-          <Button type="button" variant="outline" onClick={handlePrint}>
-            Print cards
-          </Button>
-        ) : null}
+      <div className="print:hidden">
+        <MemberPageHero
+          title="My ID Cards"
+          description={
+            <>
+              Membership cards for students linked to{' '}
+              <span className="font-semibold text-white">{user?.mobileNo}</span>.
+            </>
+          }
+          actions={
+            cardsQuery.data && cardsQuery.data.length > 0 ? (
+              <Button
+                type="button"
+                variant="secondary"
+                className="border-0 bg-white/95 text-emerald-900 hover:bg-white"
+                onClick={handlePrint}
+              >
+                Print cards
+              </Button>
+            ) : null
+          }
+        />
       </div>
 
       {cardsQuery.isLoading ? (

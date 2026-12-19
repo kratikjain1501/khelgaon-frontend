@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
+import { logoutSession } from '@/lib/api/auth';
 import { useAuthStore } from '@/stores/auth.store';
 
 export function AppHeader() {
@@ -26,6 +27,7 @@ export function AppHeader() {
 
   const handleLogout = () => {
     logout();
+    void logoutSession().catch(() => undefined);
     void navigate({ to: '/login' });
   };
 

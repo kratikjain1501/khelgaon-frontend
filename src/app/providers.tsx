@@ -22,16 +22,7 @@ function AuthSessionBootstrap() {
       return;
     }
 
-    const token = localStorage.getItem('khelgaon_token');
-    const auth = useAuthStore.getState();
-
-    if (!token) {
-      return;
-    }
-
-    if (auth.user && !auth.isAuthenticated) {
-      useAuthStore.setState({ isAuthenticated: true });
-    }
+    localStorage.removeItem('khelgaon_token');
 
     if (!useAuthStore.getState().isAuthenticated) {
       return;
@@ -44,7 +35,7 @@ function AuthSessionBootstrap() {
         setUser(user);
       })
       .catch(() => {
-        // Stale token; UnauthorizedListener handles 401 from other calls.
+        useAuthStore.getState().logout();
       });
   }, []);
 
@@ -79,6 +70,8 @@ function UnauthorizedListener() {
 }
 
 export function AppProviders() {
+  const showDevtools = import.meta.env.DEV;
+
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false}>
       <QueryClientProvider client={queryClient}>
@@ -88,8 +81,12 @@ export function AppProviders() {
         <RouterProvider router={router} />
         <Toaster />
         <ConfirmDialog />
-        <ReactQueryDevtools initialIsOpen={false} />
-        <TanStackRouterDevtools router={router} position="bottom-right" />
+        {showDevtools ? (
+          <>
+            <ReactQueryDevtools initialIsOpen={false} />
+            <TanStackRouterDevtools router={router} position="bottom-right" />
+          </>
+        ) : null}
       </QueryClientProvider>
     </ThemeProvider>
   );

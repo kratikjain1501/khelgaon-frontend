@@ -2,6 +2,33 @@ import { CalendarPlus, UserCheck, UserX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { StudentEnrollmentRecord } from '@/lib/api/enrollment';
 
+function PaymentDueBadge({
+  status,
+}: {
+  status: StudentEnrollmentRecord['paymentDueStatus'];
+}) {
+  if (!status || status === 'not_applicable') {
+    return <span className="text-muted-foreground">—</span>;
+  }
+
+  const labels = {
+    inactive: { text: 'Inactive', className: 'bg-neutral-100 text-neutral-700' },
+    ok: { text: 'OK', className: 'bg-green-100 text-green-800' },
+    due_soon: { text: 'Due soon', className: 'bg-amber-100 text-amber-900' },
+    overdue: { text: 'Overdue', className: 'bg-red-100 text-red-800' },
+  } as const;
+
+  const item = labels[status];
+
+  return (
+    <span
+      className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${item.className}`}
+    >
+      {item.text}
+    </span>
+  );
+}
+
 function formatAmount(amount: string | null) {
   if (!amount) {
     return '—';
@@ -52,7 +79,8 @@ export function EnrollmentsTable({
             <th className="px-4 py-3 text-left font-medium">Sub-Category</th>
             <th className="px-4 py-3 text-left font-medium">Period</th>
             <th className="px-4 py-3 text-left font-medium">Start</th>
-            <th className="px-4 py-3 text-left font-medium">End</th>
+            <th className="px-4 py-3 text-left font-medium">End / due</th>
+            <th className="px-4 py-3 text-left font-medium">Payment due</th>
             <th className="px-4 py-3 text-left font-medium">Total Fee</th>
             <th className="px-4 py-3 text-left font-medium">Payment</th>
             <th className="px-4 py-3 text-left font-medium">Remarks</th>
@@ -88,6 +116,9 @@ export function EnrollmentsTable({
                 <td className="px-4 py-3">{enrollment.periodName ?? '—'}</td>
                 <td className="px-4 py-3">{enrollment.startDate}</td>
                 <td className="px-4 py-3">{enrollment.endDate}</td>
+                <td className="px-4 py-3">
+                  <PaymentDueBadge status={enrollment.paymentDueStatus} />
+                </td>
               <td className="px-4 py-3 font-medium">
                 Rs {formatAmount(enrollment.totalFee)}
               </td>

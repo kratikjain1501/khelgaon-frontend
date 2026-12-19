@@ -26,6 +26,7 @@ const sportFormSchema = z.object({
   sportsName: sportsNameField,
   capacity: capacityField,
   registrationFee: registrationFeeField,
+  imageUrl: z.string().trim().max(2048).optional(),
   isActive: isActiveField,
 });
 
@@ -59,6 +60,7 @@ export function SportFormPanel({
       sportsName: '',
       capacity: 1,
       registrationFee: '0',
+      imageUrl: '',
       isActive: '1',
     },
   });
@@ -69,6 +71,7 @@ export function SportFormPanel({
         sportsName: editingSport.sportsName,
         capacity: editingSport.capacity,
         registrationFee: editingSport.registrationFee,
+        imageUrl: editingSport.imageUrl ?? '',
         isActive: editingSport.isActive === 1 ? '1' : '0',
       });
       return;
@@ -78,6 +81,7 @@ export function SportFormPanel({
       sportsName: '',
       capacity: 1,
       registrationFee: '0',
+      imageUrl: '',
       isActive: '1',
     });
   }, [editingSport, reset]);
@@ -147,6 +151,18 @@ export function SportFormPanel({
             <p className="text-muted-foreground text-xs">
               One-time form or registration fee for this sport. Use 0 if not
               applicable.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="imageUrl">Sport image URL</Label>
+            <Input
+              id="imageUrl"
+              type="url"
+              {...register('imageUrl')}
+            />
+            <p className="text-muted-foreground text-xs">
+              Paste a public image link (e.g. Google Drive direct view URL).
             </p>
           </div>
 

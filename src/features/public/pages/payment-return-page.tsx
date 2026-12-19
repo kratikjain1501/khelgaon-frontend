@@ -31,6 +31,7 @@ type PaymentReturnSearch = {
   orderId?: string;
   order_id?: string;
   mobileNo?: string;
+  paymentError?: string;
 };
 
 export type PaymentUiStatus =
@@ -79,6 +80,16 @@ export function PaymentReturnPage() {
 
   const verify = useCallback(async () => {
     if (verifyInFlightRef.current) {
+      return;
+    }
+
+    const paymentError = searchRef.current.paymentError?.trim();
+
+    if (paymentError === 'signature') {
+      setStatus('error');
+      setMessage(
+        'Payment return could not be verified (invalid signature). Contact support with your order reference if money was debited.',
+      );
       return;
     }
 
@@ -223,20 +234,24 @@ export function PaymentReturnPage() {
           setMessage(successMessage('enrollment', enrollmentRefId));
         }
 
+        if (!enrollmentCheckoutToken) {
+          throw new Error(
+            'Enrollment checkout session expired. Open My Enrollments or contact support with your payment reference.',
+          );
+        }
+
         try {
           const completed = await completeEnrollmentAfterPayment({
             orderId: resolvedOrderId,
-            ...(enrollmentCheckoutToken
-              ? { checkoutToken: enrollmentCheckoutToken }
-              : {}),
+            checkoutToken: enrollmentCheckoutToken,
           });
 
           if (isStale()) {
             return;
           }
 
-          if (completed.accessToken && completed.user) {
-            login(completed.accessToken, completed.user);
+          if (completed.user) {
+            login(completed.user);
             const nextRoute = getPostLoginRoute(completed.user);
             setRedirectNotice('You are signed in. Taking you to your account…');
             window.setTimeout(() => {
@@ -279,12 +294,16 @@ export function PaymentReturnPage() {
           setMessage(successMessage('booking', bookingRefId));
         }
 
+        if (!bookingCheckoutToken) {
+          throw new Error(
+            'Booking checkout session expired. Open My Bookings or contact support with your payment reference.',
+          );
+        }
+
         try {
           const completed = await completeBookingAfterPayment({
             orderId: resolvedOrderId,
-            ...(bookingCheckoutToken
-              ? { checkoutToken: bookingCheckoutToken }
-              : {}),
+            checkoutToken: bookingCheckoutToken,
           });
 
           if (isStale()) {

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { AppLogo } from '@/components/brand/app-logo';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -45,6 +45,7 @@ export function OtpLoginForm({
   const [verificationToken, setVerificationToken] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const loginForTokenRef = useRef<string | null>(null);
 
   const {
     register,
@@ -61,32 +62,41 @@ export function OtpLoginForm({
 
   useEffect(() => {
     setVerificationToken(null);
+    loginForTokenRef.current = null;
   }, [mobileNo]);
 
-  const handleLogin = async () => {
+  useEffect(() => {
     if (!verificationToken) {
-      setErrorMessage('Please verify OTP before signing in.');
       return;
     }
 
-    setIsSubmitting(true);
-    setErrorMessage(null);
-
-    try {
-      const response = await loginWithOtp({ verificationToken });
-      login(response.accessToken, response.user);
-      await navigate({ to: getPostLoginRoute(response.user) });
-    } catch (error) {
-      setErrorMessage(
-        error instanceof ApiError
-          ? error.message
-          : 'Unable to sign in. Please verify OTP again.',
-      );
-      setVerificationToken(null);
-    } finally {
-      setIsSubmitting(false);
+    if (loginForTokenRef.current === verificationToken) {
+      return;
     }
-  };
+
+    loginForTokenRef.current = verificationToken;
+
+    void (async () => {
+      setIsSubmitting(true);
+      setErrorMessage(null);
+
+      try {
+        const response = await loginWithOtp({ verificationToken });
+        login(response.user);
+        await navigate({ to: getPostLoginRoute(response.user) });
+      } catch (error) {
+        setErrorMessage(
+          error instanceof ApiError
+            ? error.message
+            : 'Unable to sign in. Please verify OTP again.',
+        );
+        setVerificationToken(null);
+        loginForTokenRef.current = null;
+      } finally {
+        setIsSubmitting(false);
+      }
+    })();
+  }, [verificationToken, login, navigate]);
 
   return (
     <Card className="w-full max-w-lg border-0 shadow-xl">
@@ -101,7 +111,6 @@ export function OtpLoginForm({
           <Input
             id="mobileNo"
             inputMode="numeric"
-            placeholder="8302207268"
             maxLength={10}
             {...register('mobileNo')}
           />
@@ -122,14 +131,9 @@ export function OtpLoginForm({
           </p>
         ) : null}
 
-        <Button
-          type="button"
-          className="w-full bg-primary hover:bg-primary/90"
-          disabled={!verificationToken || isSubmitting}
-          onClick={() => void handleLogin()}
-        >
-          {isSubmitting ? 'Signing in...' : 'Sign in'}
-        </Button>
+        {isSubmitting ? (
+          <p className="text-center text-sm text-neutral-600">Signing in…</p>
+        ) : null}
 
         <div className="space-y-2 text-center text-sm text-neutral-500">
           {showAdminLink ? (

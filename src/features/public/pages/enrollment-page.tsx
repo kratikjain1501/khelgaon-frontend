@@ -66,16 +66,15 @@ const enrollmentSchema = z.object({
   dateOfBirth: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date of birth must be in YYYY-MM-DD format'),
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date of birth must be in YYYY-MM-DD format')
+    .refine(
+      (value) => value <= new Date().toISOString().slice(0, 10),
+      'Date of birth cannot be in the future',
+    ),
   emergencyNumber: z
     .string()
     .trim()
     .regex(/^\d{10}$/, 'Emergency number must be 10 digits'),
-  occupation: z
-    .string()
-    .trim()
-    .min(2, 'Occupation must be at least 2 characters')
-    .max(80, 'Occupation must be at most 80 characters'),
   sportsId: z.string().min(1, 'Please select a sport'),
   categoryId: z.string(),
   slotId: z.string(),
@@ -142,7 +141,6 @@ export function EnrollmentPage() {
       pincode: '',
       dateOfBirth: '',
       emergencyNumber: '',
-      occupation: '',
       sportsId: '',
       categoryId: '',
       slotId: '',
@@ -236,22 +234,30 @@ export function EnrollmentPage() {
     setValue('pincode', profile.pincode);
     setValue('dateOfBirth', profile.dateOfBirth);
     setValue('emergencyNumber', profile.emergencyNumber);
-    setValue('occupation', profile.occupation);
-
     hasAppliedAadharLookup.current = true;
   }, [aadharLookupQuery.data, setValue, step]);
 
   const eligibilityQuery = useQuery({
-    queryKey: ['enrollment-eligibility', aadharNo.trim(), selectedSportsId],
+    queryKey: [
+      'enrollment-eligibility',
+      aadharNo.trim(),
+      selectedSportsId,
+      verificationToken,
+      isLoggedInEnrollment,
+    ],
     queryFn: () =>
       checkEnrollmentEligibility({
         aadharNo: aadharNo.trim(),
         sportsId: Number(selectedSportsId),
+        ...(verificationToken ? { verificationToken } : {}),
       }),
     enabled: step === 'details' && isValidAadhar && Boolean(selectedSportsId),
   });
 
   const alreadyEnrolled = eligibilityQuery.data?.alreadyEnrolled ?? false;
+  const canRenewEnrollment = eligibilityQuery.data?.canRenew ?? false;
+  const renewEnrollmentIdFromEligibility =
+    eligibilityQuery.data?.renewEnrollmentId ?? null;
 
   const filteredCategories = useMemo(
     () =>
@@ -349,6 +355,8 @@ export function EnrollmentPage() {
       selectedSportsId,
       selectedPeriodId,
       requiresSubCategory ? selectedCategoryId : 'none',
+      canRenewEnrollment ? renewEnrollmentIdFromEligibility : null,
+      aadharNo.trim(),
     ],
     queryFn: () =>
       calculateEnrollmentFees({
@@ -356,6 +364,12 @@ export function EnrollmentPage() {
         periodId: Number(selectedPeriodId),
         categoryId: requiresSubCategory ? Number(selectedCategoryId) : null,
         verificationToken: verificationToken!,
+        ...(canRenewEnrollment && renewEnrollmentIdFromEligibility
+          ? {
+              renewEnrollmentId: renewEnrollmentIdFromEligibility,
+              aadharNo: aadharNo.trim(),
+            }
+          : {}),
       }),
     enabled: canCalculateFees,
   });
@@ -493,11 +507,13 @@ export function EnrollmentPage() {
       pincode: values.pincode.trim(),
       dateOfBirth: values.dateOfBirth.trim(),
       emergencyNumber: values.emergencyNumber.trim(),
-      occupation: values.occupation.trim(),
       sportsId: Number(values.sportsId),
       periodId: Number(values.periodId),
       categoryId: requiresSubCategory ? Number(values.categoryId) : null,
       slotId: Number(values.slotId),
+      ...(canRenewEnrollment && renewEnrollmentIdFromEligibility
+        ? { renewEnrollmentId: renewEnrollmentIdFromEligibility }
+        : {}),
       ...(isSuperAdminEnrollment
         ? { adminDiscountAmount: adminDiscountValue }
         : {}),
@@ -605,7 +621,6 @@ export function EnrollmentPage() {
                 <Input
                   id="mobileNo"
                   inputMode="numeric"
-                  placeholder="8302207268"
                   maxLength={10}
                   disabled={isMobileFieldDisabled}
                   readOnly={isLoggedInEnrollment && !canEditMobile}
@@ -691,7 +706,6 @@ export function EnrollmentPage() {
                 <Input
                   id="aadharNo"
                   inputMode="numeric"
-                  placeholder="897610770215"
                   maxLength={12}
                   onKeyDown={(event) => {
                     if (event.key === 'Tab') {
@@ -717,7 +731,6 @@ export function EnrollmentPage() {
               <Field label="Student Name" error={errors.name?.message}>
                 <Input
                   id="name"
-                  placeholder="Rahul Sharma"
                   readOnly={isExistingUser}
                   disabled={isExistingUser}
                   {...register('name')}
@@ -727,7 +740,6 @@ export function EnrollmentPage() {
               <Field label="Father's Name" error={errors.fatherName?.message}>
                 <Input
                   id="fatherName"
-                  placeholder="Om Prakash Ranka"
                   readOnly={isExistingUser}
                   disabled={isExistingUser}
                   {...register('fatherName')}
@@ -737,7 +749,6 @@ export function EnrollmentPage() {
               <Field label="Address" error={errors.address?.message}>
                 <Textarea
                   id="address"
-                  placeholder="12 MG Road, Jaipur, Rajasthan"
                   rows={3}
                   readOnly={isExistingUser}
                   disabled={isExistingUser}
@@ -749,7 +760,6 @@ export function EnrollmentPage() {
                 <Field label="Blood Group" error={errors.bloodGroup?.message}>
                   <Input
                     id="bloodGroup"
-                    placeholder="O+"
                     maxLength={10}
                     readOnly={isExistingUser}
                     disabled={isExistingUser}
@@ -761,7 +771,6 @@ export function EnrollmentPage() {
                   <Input
                     id="pincode"
                     inputMode="numeric"
-                    placeholder="302001"
                     maxLength={6}
                     readOnly={isExistingUser}
                     disabled={isExistingUser}
@@ -778,6 +787,7 @@ export function EnrollmentPage() {
                   <Input
                     id="dateOfBirth"
                     type="date"
+                    max={new Date().toISOString().slice(0, 10)}
                     readOnly={isExistingUser}
                     disabled={isExistingUser}
                     {...register('dateOfBirth')}
@@ -791,7 +801,6 @@ export function EnrollmentPage() {
                   <Input
                     id="emergencyNumber"
                     inputMode="numeric"
-                    placeholder="9876543210"
                     maxLength={10}
                     readOnly={isExistingUser}
                     disabled={isExistingUser}
@@ -799,16 +808,6 @@ export function EnrollmentPage() {
                   />
                 </Field>
               </div>
-
-              <Field label="Occupation" error={errors.occupation?.message}>
-                <Input
-                  id="occupation"
-                  placeholder="Student"
-                  readOnly={isExistingUser}
-                  disabled={isExistingUser}
-                  {...register('occupation')}
-                />
-              </Field>
 
               <div className="border-t border-border pt-8">
                 <h2 className="text-xl font-bold text-foreground">
@@ -1082,10 +1081,36 @@ export function EnrollmentPage() {
 
               {alreadyEnrolled ? (
                 <div className="alert-warning">
-                  You are already enrolled in this sport.{' '}
-                  <Link to="/login" className="text-link">
-                    Login with your account
+                  This <strong>Aadhar</strong> already has an active paid seat in
+                  the selected sport. You can still enroll{' '}
+                  <strong>another family member</strong> (different Aadhar) on the
+                  same mobile, or pick a <strong>different sport</strong> for this
+                  student.{' '}
+                  <Link to="/my-enrollments" className="text-link">
+                    My Enrollments
                   </Link>
+                </div>
+              ) : null}
+
+              {canRenewEnrollment && !alreadyEnrolled ? (
+                <div className="alert-info text-sm">
+                  Renewal: pick a new payment period below (registration fee
+                  waived).{' '}
+                  {isLoggedInEnrollment && renewEnrollmentIdFromEligibility ? (
+                    <>
+                      Or use{' '}
+                      <Link
+                        to="/renew/$enrollmentId"
+                        params={{
+                          enrollmentId: String(renewEnrollmentIdFromEligibility),
+                        }}
+                        className="text-link font-medium"
+                      >
+                        quick renew
+                      </Link>{' '}
+                      without OTP.
+                    </>
+                  ) : null}
                 </div>
               ) : null}
 
@@ -1135,7 +1160,7 @@ export function EnrollmentPage() {
                   type="submit"
                   disabled={
                     submitMutation.isPending ||
-                    alreadyEnrolled ||
+                    (alreadyEnrolled && !canRenewEnrollment) ||
                     eligibilityQuery.isFetching ||
                     !verificationToken ||
                     !canCalculateFees ||

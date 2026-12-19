@@ -1,10 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiError } from '@/lib/api/client';
 import { sendOtp, verifyOtp, type OtpPurpose } from '@/lib/api/otp';
+
+const OTP_LENGTH = 4;
 
 interface OtpVerificationProps {
   mobileNo: string;
@@ -42,6 +44,7 @@ export function OtpVerification({
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [isVerified, setIsVerified] = useState(false);
   const [hasSentOtp, setHasSentOtp] = useState(otpAlreadySent);
+  const autoVerifyAttemptedRef = useRef<string | null>(null);
 
   const isValidMobile = /^\d{10}$/.test(mobileNo.trim());
 
@@ -51,6 +54,7 @@ export function OtpVerification({
     setSuccessMessage(null);
     setIsVerified(false);
     setHasSentOtp(otpAlreadySent);
+    autoVerifyAttemptedRef.current = null;
   }, [mobileNo, purpose, otpAlreadySent]);
 
   useEffect(() => {
@@ -81,9 +85,10 @@ export function OtpVerification({
       setHasSentOtp(true);
       setSuccessMessage(
         sentMessage ||
-          `OTP sent successfully. Use ${response.provider === 'fixed' ? '123456' : 'the SMS code'} to verify.`,
+          `OTP sent successfully. Use ${response.provider === 'fixed' ? '1234' : 'the SMS code'} to verify.`,
       );
       setCooldownSeconds(30);
+      autoVerifyAttemptedRef.current = null;
     },
     onError: (error) => {
       setSuccessMessage(null);
@@ -106,6 +111,7 @@ export function OtpVerification({
     onError: (error) => {
       setSuccessMessage(null);
       setErrorMessage(mapOtpErrorMessage(error));
+      autoVerifyAttemptedRef.current = null;
     },
   });
 
@@ -120,44 +126,71 @@ export function OtpVerification({
     });
   };
 
-  const handleVerifyOtp = () => {
-    if (!isValidMobile || disabled || isVerified || !/^\d{4,8}$/.test(otp.trim())) {
-      setErrorMessage('Enter the OTP from your SMS to continue.');
+  const runVerify = (code: string) => {
+    if (!isValidMobile || disabled || isVerified || !hasSentOtp) {
       return;
     }
 
-    if (!hasSentOtp) {
-      setErrorMessage('Please request an OTP before verifying.');
+    if (!/^\d{4}$/.test(code.trim())) {
+      setErrorMessage('Enter the 4-digit OTP from your SMS.');
       return;
     }
 
     verifyOtpMutation.mutate({
       mobileNo: mobileNo.trim(),
-      otp: otp.trim(),
+      otp: code.trim(),
       purpose,
     });
   };
 
+  useEffect(() => {
+    if (
+      otp.length !== OTP_LENGTH ||
+      isVerified ||
+      verifyOtpMutation.isPending ||
+      !hasSentOtp
+    ) {
+      return;
+    }
+
+    const attemptKey = `${mobileNo.trim()}:${otp}`;
+
+    if (autoVerifyAttemptedRef.current === attemptKey) {
+      return;
+    }
+
+    autoVerifyAttemptedRef.current = attemptKey;
+    runVerify(otp);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- auto-submit when 4 digits entered
+  }, [otp, mobileNo, isVerified, hasSentOtp, verifyOtpMutation.isPending]);
+
+  const purposeHint =
+    purpose === 'login'
+      ? 'Enter the OTP sent to your mobile to sign in.'
+      : 'Enter the OTP sent to your mobile to continue.';
+
   return (
     <div className="space-y-4 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
       <div>
-        <h3 className="text-sm font-semibold text-neutral-900">Mobile OTP Verification</h3>
-        <p className="mt-1 text-sm text-neutral-600">
-          Enter the OTP sent to your mobile number to continue enrollment.
-        </p>
+        <h3 className="text-sm font-semibold text-neutral-900">
+          Mobile OTP Verification
+        </h3>
+        <p className="mt-1 text-sm text-neutral-600">{purposeHint}</p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-[1fr_auto_auto] sm:items-end">
+      <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
         <div className="space-y-2">
           <Label htmlFor={`${purpose}-otp`}>OTP</Label>
           <Input
             id={`${purpose}-otp`}
             inputMode="numeric"
-            maxLength={8}
-            placeholder="123456"
+            autoComplete="one-time-code"
+            maxLength={OTP_LENGTH}
             value={otp}
             disabled={disabled || !isValidMobile || isVerified || !hasSentOtp}
-            onChange={(event) => setOtp(event.target.value.replace(/\D/g, ''))}
+            onChange={(event) =>
+              setOtp(event.target.value.replace(/\D/g, '').slice(0, OTP_LENGTH))
+            }
           />
         </div>
 
@@ -181,22 +214,11 @@ export function OtpVerification({
                 ? 'Resend OTP'
                 : 'Send OTP'}
         </Button>
-
-        <Button
-          type="button"
-          disabled={
-            disabled ||
-            !isValidMobile ||
-            isVerified ||
-            !hasSentOtp ||
-            verifyOtpMutation.isPending
-          }
-          onClick={handleVerifyOtp}
-         
-        >
-          {isVerified ? 'Verified' : verifyOtpMutation.isPending ? 'Verifying...' : 'Verify OTP'}
-        </Button>
       </div>
+
+      {verifyOtpMutation.isPending ? (
+        <p className="text-sm text-neutral-600">Verifying OTP…</p>
+      ) : null}
 
       {!isValidMobile ? (
         <p className="text-sm text-neutral-600">
@@ -205,15 +227,15 @@ export function OtpVerification({
       ) : null}
 
       {successMessage ? (
-        <p className="alert-success-sm">
-          {successMessage}
-        </p>
+        <p className="alert-success-sm">{successMessage}</p>
       ) : null}
 
       {errorMessage ? (
-        <p className="alert-error-sm">
-          {errorMessage}
-        </p>
+        <p className="alert-error-sm">{errorMessage}</p>
+      ) : null}
+
+      {isVerified ? (
+        <p className="text-sm font-medium text-green-700">Verified</p>
       ) : null}
     </div>
   );

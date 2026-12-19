@@ -75,6 +75,9 @@ function hdfcReturnPostProxy(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), hdfcReturnPostProxy()],
+  build: {
+    sourcemap: false,
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

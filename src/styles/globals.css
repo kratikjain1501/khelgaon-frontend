@@ -533,3 +533,14 @@
     transform: translateX(-50%);
   }
 }
+
+@media print {
+  @page {
+    margin: 12mm;
+    size: auto;
+  }
+
+  body {
+    background: #fff !important;
+  }
+}

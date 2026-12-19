@@ -45,14 +45,33 @@ const BADGE_COLORS = [
   'bg-sky-600 text-white',
 ] as const;
 
-function SportInitial({ name, index }: { name: string; index: number }) {
-  const letter = name.trim().charAt(0).toUpperCase() || 'S';
+function SportVisual({
+  sport,
+  index,
+}: {
+  sport: Sport;
+  index: number;
+}) {
+  const imageUrl = sport.imageUrl?.trim();
+
+  if (imageUrl) {
+    return (
+      <img
+        src={imageUrl}
+        alt=""
+        className="size-11 rounded-xl object-cover shadow-sm"
+        loading="lazy"
+        referrerPolicy="no-referrer"
+      />
+    );
+  }
+
+  const letter = sport.sportsName.trim().charAt(0).toUpperCase() || 'S';
 
   return (
     <div
       className={cn(
         'flex size-11 items-center justify-center rounded-xl text-lg font-bold shadow-sm',
-
         BADGE_COLORS[index % BADGE_COLORS.length],
       )}
     >
@@ -85,7 +104,7 @@ function SportCardContent({
       />
 
       <div className="relative flex items-start justify-between gap-3">
-        <SportInitial name={sport.sportsName} index={index} />
+        <SportVisual sport={sport} index={index} />
 
         {footer}
       </div>
@@ -211,7 +230,7 @@ export function SportsGrid({
             )}
           >
             <div className="absolute top-4 right-4">
-              <SportInitial name={sport.sportsName} index={index} />
+              <SportVisual sport={sport} index={index} />
             </div>
 
             <h3 className="text-xl font-bold text-foreground">

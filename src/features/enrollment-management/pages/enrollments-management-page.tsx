@@ -14,10 +14,7 @@ import {
   EnrollmentStatusDialog,
   type EnrollmentStatusFormValues,
 } from '@/features/enrollment-management/components/enrollment-status-dialog';
-import {
-  ExtendEnrollmentDialog,
-  type ExtendEndDateFormValues,
-} from '@/features/enrollment-management/components/extend-enrollment-dialog';
+import { ExtendEnrollmentDialog } from '@/features/enrollment-management/components/extend-enrollment-dialog';
 import { EnrollmentsPagination } from '@/features/enrollment-management/components/enrollments-pagination';
 import { EnrollmentsTable } from '@/features/enrollment-management/components/enrollments-table';
 import { useAdminEnrollments } from '@/features/enrollment-management/hooks/use-admin-enrollments';
@@ -65,7 +62,8 @@ export function EnrollmentsManagementPage() {
   const coachSportsId = getCoachAssignedSportsId(authUser);
   const coachSportName =
     sports.find((sport) => sport.sportsId === coachSportsId)?.sportsName ?? null;
-  const canManageEnrollmentActions = canManageEnrollments(authUser);
+  const canManageEnrollmentActions =
+    canManageEnrollments(authUser) || isCoach(authUser);
   const [draftFilters, setDraftFilters] =
     useState<EnrollmentFiltersState>(emptyFilters);
   const [appliedFilters, setAppliedFilters] =
@@ -127,7 +125,11 @@ export function EnrollmentsManagementPage() {
     setAppliedFilters((current) => ({ ...current, page }));
   };
 
-  const handleExtendSubmit = async (values: ExtendEndDateFormValues) => {
+  const handleExtendSubmit = async (values: {
+    reason: string;
+    endDate?: string;
+    extendDays?: number;
+  }) => {
     if (!selectedEnrollment) {
       return;
     }

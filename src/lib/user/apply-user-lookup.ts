@@ -1,20 +1,6 @@
 import type { PublicUserProfile } from '@/lib/api/public-user';
 
-type AddressFormFields = {
-  address: string;
-};
-
-export function applyEnrollmentUserLookup(
-  profile: PublicUserProfile,
-): AddressFormFields & {
-  name: string;
-  fatherName: string;
-  bloodGroup: string;
-  pincode: string;
-  dateOfBirth: string;
-  emergencyNumber: string;
-  occupation: string;
-} {
+export function applyEnrollmentUserLookup(profile: PublicUserProfile) {
   return {
     name: profile.name,
     fatherName: profile.fatherName,
@@ -23,6 +9,5 @@ export function applyEnrollmentUserLookup(
     pincode: profile.pincode ?? '',
     dateOfBirth: profile.dateOfBirth ?? '',
     emergencyNumber: profile.emergencyNumber ?? '',
-    occupation: profile.occupation ?? '',
   };
 }

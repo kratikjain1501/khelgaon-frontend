@@ -23,6 +23,7 @@ import {
   canManageRoles,
   canManageUsers,
   canAccessMemberPortal,
+  canManageHouseholdFamily,
   canViewAssignedSportEnrollments,
   hasPermission,
   PERMISSIONS,
@@ -54,7 +55,13 @@ const profileNavItem: NavItem = {
   icon: User,
 };
 
-const studentNavItems: NavItem[] = [
+const memberPortalFamilyNavItem: NavItem = {
+  to: '/my-family',
+  label: 'My Family',
+  icon: Users,
+};
+
+const studentNavItemsBase: NavItem[] = [
   { to: '/my-enrollments', label: 'My Enrollments', icon: ClipboardList },
   { to: '/my-id-cards', label: 'My ID Cards', icon: CreditCard },
   { to: '/my-bookings', label: 'My Bookings', icon: BookOpen },
@@ -70,6 +77,7 @@ const operationsNavItems: NavItem[] = [
   { to: '/manage/enrollments', label: 'Enrollments', icon: ClipboardList },
   { to: '/manage/bookings', label: 'Bookings', icon: BookOpen },
   { to: '/manage/users', label: 'Users', icon: Users },
+  { to: '/manage/members', label: 'Members & family', icon: Users },
 ];
 
 const masterDataNavItems: NavItem[] = [
@@ -104,7 +112,13 @@ function buildNavSections(
   const sections: NavSection[] = [];
 
   if (canAccessMemberPortal(user)) {
-    sections.push({ title: 'Member Portal', items: studentNavItems });
+    const portalItems = [...studentNavItemsBase];
+
+    if (canManageHouseholdFamily(user)) {
+      portalItems.splice(1, 0, memberPortalFamilyNavItem);
+    }
+
+    sections.push({ title: 'Member Portal', items: portalItems });
   }
 
   if (canManageMasterData(user)) {
@@ -126,6 +140,7 @@ function buildNavSections(
 
   if (canManageUsers(user)) {
     operations.push(operationsNavItems[2]);
+    operations.push(operationsNavItems[3]);
   }
 
   if (operations.length > 0) {

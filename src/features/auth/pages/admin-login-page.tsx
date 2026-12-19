@@ -48,7 +48,7 @@ export function AdminLoginPage() {
 
     try {
       const response = await loginRequest(values);
-      login(response.accessToken, response.user);
+      login(response.user);
       await navigate({ to: getPostLoginRoute(response.user) });
     } catch (error) {
       if (error instanceof ApiError) {

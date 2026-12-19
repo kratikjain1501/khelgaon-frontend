@@ -19,6 +19,7 @@ import {
 import { format12HourTimeRange } from '@/lib/format/booking-time';
 import { startHdfcCheckout } from '@/lib/payment/start-hdfc-checkout';
 import { Button } from '@/components/ui/button';
+import { MemberPageHero } from '@/features/member-portal/components/member-page-hero';
 import { useAuthStore } from '@/stores/auth.store';
 
 function formatAmount(amount: string | null) {
@@ -130,21 +131,28 @@ export function MyBookingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-neutral-900">My Bookings</h1>
-          <p className="mt-1 text-sm text-neutral-600">
-            Slot requests for{' '}
-            <span className="font-semibold">{user?.mobileNo}</span>. Pay here
-            only after admin approves your request.
-          </p>
-        </div>
-        <Button asChild>
-          <Link to="/bookings" search={{ sportId: undefined }}>
-            New booking request
-          </Link>
-        </Button>
-      </div>
+      <MemberPageHero
+        title="My Bookings"
+        description={
+          <>
+            Facility slot requests for mobile{' '}
+            <span className="font-semibold text-white">{user?.mobileNo}</span>.
+            Pay only after admin approval — same mobile can be used for family
+            bookings with each student&apos;s details.
+          </>
+        }
+        actions={
+          <Button
+            asChild
+            variant="secondary"
+            className="border-0 bg-white/95 text-emerald-900 hover:bg-white"
+          >
+            <Link to="/bookings" search={{ sportId: undefined }}>
+              New request
+            </Link>
+          </Button>
+        }
+      />
 
       {payError ? <p className="alert-error">{payError}</p> : null}
 

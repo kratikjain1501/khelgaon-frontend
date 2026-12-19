@@ -18,6 +18,8 @@ export type IdCardRecord = {
 export type VerifiedIdCardRecord = {
   valid: true;
   userId: number;
+  publicProfileId: string;
+  profileUrl: string;
   roleName: string;
   cardTitle: string;
   roleLabel: string;

@@ -9,6 +9,7 @@ import { AppLayout } from '@/components/layout/app-layout';
 import { LoginPage } from '@/features/auth/pages/login-page';
 import { AdminLoginPage } from '@/features/auth/pages/admin-login-page';
 import { MyEnrollmentsPage } from '@/features/enrollments/pages/my-enrollments-page';
+import { RenewEnrollmentPage } from '@/features/enrollments/pages/renew-enrollment-page';
 import { EnrollmentsManagementPage } from '@/features/enrollment-management/pages/enrollments-management-page';
 import { UsersManagementPage } from '@/features/user-management/pages/users-management-page';
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page';
@@ -36,6 +37,9 @@ import { PaymentReturnPage } from '@/features/public/pages/payment-return-page';
 import { MyBookingsPage } from '@/features/booking/public/pages/my-bookings-page';
 import { MyIdCardsPage } from '@/features/id-cards/pages/my-id-cards-page';
 import { IdCardVerifyRoutePage } from '@/features/id-cards/pages/id-card-verify-route-page';
+import { PublicUserProfileRoutePage } from '@/features/public/pages/public-user-profile-route-page';
+import { MyFamilyPage } from '@/features/members/pages/my-family-page';
+import { MembersManagementPage } from '@/features/members/pages/members-management-page';
 import { BookingSportsManagementPage } from '@/features/booking/management/booking-sports/pages/booking-sports-management-page';
 import { BookingSubCategoriesManagementPage } from '@/features/booking/management/booking-sub-categories/pages/booking-sub-categories-management-page';
 import { BookingSlotsManagementPage } from '@/features/booking/management/booking-slots/pages/booking-slots-management-page';
@@ -51,6 +55,7 @@ import {
   canViewAssignedSportEnrollments,
   getPostLoginRoute,
   hasPermission,
+  canManageHouseholdFamily,
   PERMISSIONS,
 } from '@/lib/auth/permissions';
 import { useAuthStore } from '@/stores/auth.store';
@@ -146,6 +151,15 @@ const idCardVerifyRoute = createRoute({
     role: typeof search.role === 'string' ? search.role : '',
   }),
   component: IdCardVerifyRoutePage,
+});
+
+const publicUserProfileRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/user/$publicProfileId',
+  validateSearch: (search: Record<string, unknown>) => ({
+    role: typeof search.role === 'string' ? search.role : '',
+  }),
+  component: PublicUserProfileRoutePage,
 });
 
 const pressNoteRoute = createRoute({
@@ -249,6 +263,19 @@ const myEnrollmentsRoute = createRoute({
   component: MyEnrollmentsPage,
 });
 
+const renewEnrollmentRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/renew/$enrollmentId',
+  beforeLoad: () => {
+    const { user } = useAuthStore.getState();
+
+    if (!canAccessMemberPortal(user)) {
+      throw redirect({ to: getPostLoginRoute(user!) });
+    }
+  },
+  component: RenewEnrollmentPage,
+});
+
 const myBookingsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/my-bookings',
@@ -260,6 +287,19 @@ const myBookingsRoute = createRoute({
     }
   },
   component: MyBookingsPage,
+});
+
+const myFamilyRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/my-family',
+  beforeLoad: () => {
+    const { user } = useAuthStore.getState();
+
+    if (!user || !canManageHouseholdFamily(user)) {
+      throw redirect({ to: getPostLoginRoute(user!) });
+    }
+  },
+  component: MyFamilyPage,
 });
 
 const myIdCardsRoute = createRoute({
@@ -321,6 +361,19 @@ const manageUsersRoute = createRoute({
     }
   },
   component: UsersManagementPage,
+});
+
+const manageMembersRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/manage/members',
+  beforeLoad: () => {
+    const { user } = useAuthStore.getState();
+
+    if (!canManageUsers(user)) {
+      throw redirect({ to: getPostLoginRoute(user!) });
+    }
+  },
+  component: MembersManagementPage,
 });
 
 const manageSportsRoute = createRoute({
@@ -478,6 +531,7 @@ const routeTree = rootRoute.addChildren([
     paymentReturnRoute,
     membershipRoute,
     idCardVerifyRoute,
+    publicUserProfileRoute,
     pressNoteRoute,
     pressNoteDetailRoute,
     galleryRoute,
@@ -490,11 +544,14 @@ const routeTree = rootRoute.addChildren([
   authenticatedRoute.addChildren([
     dashboardRoute,
     myEnrollmentsRoute,
+    renewEnrollmentRoute,
     myBookingsRoute,
+    myFamilyRoute,
     myIdCardsRoute,
     profileRoute,
     manageEnrollmentsRoute,
     manageUsersRoute,
+    manageMembersRoute,
     rolesRoute,
     manageSportsRoute,
     manageSportsSubCategoriesRoute,

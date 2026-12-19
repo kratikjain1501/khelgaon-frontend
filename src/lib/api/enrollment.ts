@@ -22,6 +22,10 @@ export interface EnrollmentFeeQuote {
   adminDiscountApplied: boolean;
   adminDiscountAmount: string;
   requiresSubCategory: boolean;
+  isRenewal?: boolean;
+  projectedCoverageStart?: string;
+  projectedCoverageEnd?: string;
+  renewalAnchoredToPaymentDate?: boolean;
 }
 
 export interface CalculateEnrollmentFeesRequest {
@@ -29,6 +33,8 @@ export interface CalculateEnrollmentFeesRequest {
   periodId: number;
   categoryId?: number | null;
   verificationToken?: string;
+  renewEnrollmentId?: number;
+  aadharNo?: string;
 }
 
 export interface PublicCreateEnrollmentRequest {
@@ -42,11 +48,11 @@ export interface PublicCreateEnrollmentRequest {
   pincode: string;
   dateOfBirth: string;
   emergencyNumber: string;
-  occupation: string;
   sportsId: number;
   periodId: number;
   categoryId?: number | null;
   slotId: number;
+  renewEnrollmentId?: number;
   adminDiscountAmount?: number;
 }
 
@@ -73,7 +79,42 @@ export interface StudentEnrollmentRecord {
   registrationDate: string;
   startDate: string;
   endDate: string;
+  paymentExpiryDate?: string;
+  paymentDueStatus?:
+    | 'inactive'
+    | 'not_applicable'
+    | 'ok'
+    | 'due_soon'
+    | 'overdue';
+  canRenew?: boolean;
   isActive: number;
+  renewalAnchoredToPaymentDate?: boolean;
+  roleNames?: string[];
+  roleLabels?: string[];
+}
+
+export interface MyPaymentHistoryEntry {
+  ledgerId: number;
+  enrollmentId: number;
+  transactionId: number | null;
+  amount: string;
+  paidAt: string;
+  coverageStart: string;
+  coverageEnd: string;
+  studentName: string;
+  sportsName: string | null;
+  sportsId: number | null;
+  periodName: string | null;
+}
+
+export interface EnrollmentPaymentLedgerEntry {
+  ledgerId: number;
+  enrollmentId: number;
+  transactionId: number | null;
+  amount: string;
+  paidAt: string;
+  coverageStart: string;
+  coverageEnd: string;
 }
 
 export interface EnrollmentPaymentInfo {
@@ -111,11 +152,21 @@ export interface InitiateEnrollmentCheckoutResponse {
 export interface CheckEnrollmentEligibilityRequest {
   aadharNo: string;
   sportsId: number;
+  verificationToken?: string;
 }
 
 export interface CheckEnrollmentEligibilityResponse {
   alreadyEnrolled: boolean;
+  canRenew: boolean;
+  renewEnrollmentId: number | null;
   message: string | null;
+}
+
+export interface RenewEnrollmentCheckoutRequest {
+  enrollmentId: number;
+  periodId: number;
+  slotId: number;
+  categoryId?: number | null;
 }
 
 export interface InitiateEnrollmentVerificationRequest {
@@ -182,7 +233,7 @@ export function initiateEnrollmentCheckout(
 
 export function completeEnrollmentAfterPayment(payload: {
   orderId: string;
-  checkoutToken?: string;
+  checkoutToken: string;
 }) {
   return apiFetch<PublicEnrollmentResponse>('/enrollments/public/complete', {
     method: 'POST',
@@ -192,6 +243,20 @@ export function completeEnrollmentAfterPayment(payload: {
 
 export function getMyEnrollments() {
   return apiFetch<StudentEnrollmentRecord[]>('/enrollments/my');
+}
+
+export function getMyPaymentHistory() {
+  return apiFetch<MyPaymentHistoryEntry[]>('/enrollments/my/payment-history');
+}
+
+export function initiateRenewalCheckout(payload: RenewEnrollmentCheckoutRequest) {
+  return apiFetch<InitiateEnrollmentCheckoutResponse>(
+    '/enrollments/renew/checkout',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+  );
 }
 
 export interface PaginatedMeta {
@@ -207,6 +272,7 @@ export interface PaginatedResponse<T> {
 }
 
 export type EnrollmentStatusFilter = 'active' | 'inactive' | 'all';
+export type EnrollmentPaymentDueFilter = 'overdue' | 'due_soon';
 
 export interface AdminEnrollmentsQuery {
   name?: string;
@@ -217,12 +283,14 @@ export interface AdminEnrollmentsQuery {
   endDateFrom?: string;
   endDateTo?: string;
   status?: EnrollmentStatusFilter;
+  paymentDue?: EnrollmentPaymentDueFilter;
   page?: number;
   limit?: number;
 }
 
 export interface ExtendEnrollmentEndDateRequest {
-  endDate: string;
+  endDate?: string;
+  extendDays?: number;
   reason: string;
 }
 
@@ -297,6 +365,7 @@ export async function getAdminEnrollments(query: AdminEnrollmentsQuery = {}) {
   if (query.endDateFrom) params.set('endDateFrom', query.endDateFrom);
   if (query.endDateTo) params.set('endDateTo', query.endDateTo);
   if (query.status) params.set('status', query.status);
+  if (query.paymentDue) params.set('paymentDue', query.paymentDue);
   if (query.page) params.set('page', String(query.page));
   if (query.limit) params.set('limit', String(query.limit));
 
@@ -305,6 +374,12 @@ export async function getAdminEnrollments(query: AdminEnrollmentsQuery = {}) {
 
   const response = await apiFetch<unknown>(path);
   return normalizeAdminEnrollmentsResponse(response, query);
+}
+
+export function getEnrollmentPaymentHistory(enrollmentId: number) {
+  return apiFetch<EnrollmentPaymentLedgerEntry[]>(
+    `/enrollments/${enrollmentId}/payment-history`,
+  );
 }
 
 export function extendEnrollmentEndDate(

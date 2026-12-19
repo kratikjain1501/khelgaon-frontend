@@ -5,6 +5,7 @@ import {
   getAccountPortalLabel,
   getPostLoginRoute,
 } from '@/lib/auth/permissions';
+import { logoutSession } from '@/lib/api/auth';
 import { useAuthStore } from '@/stores/auth.store';
 import { cn } from '@/lib/utils';
 
@@ -26,6 +27,7 @@ export function PublicHeaderAuth({
 
   const handleLogout = () => {
     logout();
+    void logoutSession().catch(() => undefined);
     onNavigate?.();
     void navigate({ to: '/' });
   };

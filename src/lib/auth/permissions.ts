@@ -129,6 +129,23 @@ export function isStudent(user: AuthUser | null | undefined) {
   return hasRole(user, STUDENT_ROLE);
 }
 
+export function isMember(user: AuthUser | null | undefined) {
+  return hasRole(user, MEMBER_ROLE);
+}
+
+/** Parent portal: add linked family students (same mobile household). */
+export function canManageHouseholdFamily(user: AuthUser | null | undefined) {
+  if (!user) {
+    return false;
+  }
+
+  if (canManageUsers(user)) {
+    return false;
+  }
+
+  return canAccessMemberPortal(user);
+}
+
 export function getPostLoginRoute(user: AuthUser) {
   if (canManageMasterData(user)) {
     return '/dashboard';

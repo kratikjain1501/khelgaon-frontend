@@ -455,8 +455,8 @@ export function BookingPage() {
 
       const saved = await submitPublicBooking(bookingPayload);
 
-      if (saved.accessToken && saved.user) {
-        login(saved.accessToken, saved.user);
+      if (saved.user) {
+        login(saved.user);
       }
 
       await navigate({ to: '/my-bookings' });

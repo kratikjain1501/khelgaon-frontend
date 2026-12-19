@@ -44,7 +44,6 @@ export function EnrollmentFilters({
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <FilterField label="Student Name">
           <Input
-            placeholder="Search by name"
             value={filters.name ?? ''}
             onChange={(event) => updateFilter('name', event.target.value)}
           />
@@ -52,7 +51,6 @@ export function EnrollmentFilters({
 
         <FilterField label="Aadhar Number">
           <Input
-            placeholder="897610770215"
             inputMode="numeric"
             maxLength={12}
             value={filters.aadharNo ?? ''}
@@ -96,6 +94,24 @@ export function EnrollmentFilters({
             <option value="active">Active only</option>
             <option value="inactive">Inactive only</option>
             <option value="all">All enrollments</option>
+          </select>
+        </FilterField>
+
+        <FilterField label="Payment validity">
+          <select
+            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+            value={filters.paymentDue ?? ''}
+            onChange={(event) =>
+              updateFilter(
+                'paymentDue',
+                (event.target.value ||
+                  undefined) as EnrollmentFiltersState['paymentDue'],
+              )
+            }
+          >
+            <option value="">All (no payment filter)</option>
+            <option value="overdue">Expired / overdue (renewal due)</option>
+            <option value="due_soon">Due in next 30 days</option>
           </select>
         </FilterField>
 

@@ -38,7 +38,6 @@ export function ExistingUserDetailsPanel({
           label="Emergency Number"
           value={profile.emergencyNumber}
         />
-        <ReadOnlyField label="Occupation" value={profile.occupation} />
       </div>
       <ReadOnlyField label="Address" value={profile.address} />
     </div>

@@ -3,10 +3,9 @@ import { persist } from 'zustand/middleware';
 import type { AuthUser } from '@/lib/auth/permissions';
 
 interface AuthState {
-  token: string | null;
   user: AuthUser | null;
   isAuthenticated: boolean;
-  login: (token: string, user: AuthUser) => void;
+  login: (user: AuthUser) => void;
   setUser: (user: AuthUser) => void;
   logout: () => void;
 }
@@ -14,30 +13,26 @@ interface AuthState {
 export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
-      token: null,
       user: null,
       isAuthenticated: false,
-      login: (token, user) => {
-        localStorage.setItem('khelgaon_token', token);
-        set({ token, user, isAuthenticated: true });
+      login: (user) => {
+        set({ user, isAuthenticated: true });
       },
       setUser: (user) => {
         set({ user });
       },
       logout: () => {
-        localStorage.removeItem('khelgaon_token');
-        set({ token: null, user: null, isAuthenticated: false });
+        set({ user: null, isAuthenticated: false });
       },
     }),
     {
       name: 'khelgaon-auth',
       partialize: (state) => ({
-        token: state.token,
         user: state.user,
         isAuthenticated: state.isAuthenticated,
       }),
       onRehydrateStorage: () => (state) => {
-        if (state?.token && state.user && !state.isAuthenticated) {
+        if (state?.user && !state.isAuthenticated) {
           state.isAuthenticated = true;
         }
       },

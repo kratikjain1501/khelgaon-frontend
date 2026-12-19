@@ -7,7 +7,7 @@ export interface LoginRequest {
 }
 
 export interface LoginResponse {
-  accessToken: string;
+  accessToken?: string;
   user: AuthUser;
 }
 
@@ -31,4 +31,11 @@ export function loginWithOtp(payload: LoginWithOtpRequest) {
 
 export function getCurrentUser() {
   return apiFetch<AuthUser>('/auth/me');
+}
+
+export function logoutSession() {
+  return apiFetch<{ message: string }>('/auth/logout', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
 }

@@ -37,3 +37,10 @@ export function confirmHdfcPayment(params: {
     `/payments/hdfc/confirm?${search.toString()}`,
   );
 }
+
+/** Authenticated poll — owner mobile or payments admin. */
+export function fetchHdfcOrderStatus(orderId: string) {
+  return apiFetch<ConfirmHdfcPaymentResponse>(
+    `/payments/hdfc/orders/${encodeURIComponent(orderId)}/status`,
+  );
+}

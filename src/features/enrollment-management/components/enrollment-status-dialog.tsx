@@ -73,10 +73,30 @@ export function EnrollmentStatusDialog({
           <DialogTitle>
             {isDeactivate ? 'Deactivate Enrollment' : 'Activate Enrollment'}
           </DialogTitle>
-          <DialogDescription>
-            {enrollment
-              ? `${isDeactivate ? 'Deactivate' : 'Activate'} enrollment for ${enrollment.studentName} (${enrollment.sportsName ?? 'Sport'}). A reason is required.`
-              : 'Select an enrollment to update status.'}
+          <DialogDescription className="space-y-2 text-left">
+            {enrollment ? (
+              <>
+                <span>
+                  {isDeactivate ? 'Deactivate' : 'Activate'} enrollment for{' '}
+                  {enrollment.studentName} ({enrollment.sportsName ?? 'Sport'}).
+                  A reason is required.
+                </span>
+                {isDeactivate ? (
+                  <span className="block text-xs text-muted-foreground">
+                    Only this sport&apos;s enrollment is affected. Other sports
+                    for the same student stay as they are.
+                  </span>
+                ) : (
+                  <span className="block text-xs text-muted-foreground">
+                    Re-activation sets this sport enrollment&apos;s start date to
+                    today and marks the next paid period to begin on the payment
+                    date. Other sports for this student are unchanged.
+                  </span>
+                )}
+              </>
+            ) : (
+              'Select an enrollment to update status.'
+            )}
           </DialogDescription>
         </DialogHeader>
 
