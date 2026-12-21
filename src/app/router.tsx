@@ -12,6 +12,7 @@ import { MyEnrollmentsPage } from '@/features/enrollments/pages/my-enrollments-p
 import { RenewEnrollmentPage } from '@/features/enrollments/pages/renew-enrollment-page';
 import { EnrollmentsManagementPage } from '@/features/enrollment-management/pages/enrollments-management-page';
 import { UsersManagementPage } from '@/features/user-management/pages/users-management-page';
+import { CoachDashboardPage } from '@/features/dashboard/pages/coach-dashboard-page';
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page';
 import { RolesPage } from '@/features/roles/pages/roles-page';
 import { SportsManagementPage } from '@/features/sports-management/pages/sports-management-page';
@@ -21,6 +22,7 @@ import { FeePeriodManagementPage } from '@/features/fee-period-management/pages/
 import { FeesManagementPage } from '@/features/fees-management/pages/fees-management-page';
 import { ProfilePage } from '@/features/users/pages/profile-page';
 import { AboutPage } from '@/features/public/pages/about-page';
+import { AchievementsPage } from '@/features/public/pages/achievements-page';
 import { ContactPage } from '@/features/public/pages/contact-page';
 import { EnquiryPage } from '@/features/public/pages/enquiry-page';
 import { EnrollmentPage } from '@/features/public/pages/enrollment-page';
@@ -46,18 +48,26 @@ import { BookingSlotsManagementPage } from '@/features/booking/management/bookin
 import { BookingFeesManagementPage } from '@/features/booking/management/booking-fees/pages/booking-fees-management-page';
 import { BookingsManagementPage } from '@/features/booking/management/bookings-list/pages/bookings-management-page';
 import { WorkflowActionsPage } from '@/features/workflow-actions/pages/workflow-actions-page';
+import {
+  AchievementsManagementPage,
+  GalleryManagementPage,
+} from '@/features/site-content-management/pages/site-content-management-page';
 import { PublicLayout } from '@/features/public/layout/public-layout';
 import {
   canManageMasterData,
+  canManageWebsiteContent,
+  canManageMembersAndFamily,
   canManageRoles,
   canManageUsers,
   canAccessMemberPortal,
   canViewAssignedSportEnrollments,
+  canViewDashboard,
   getPostLoginRoute,
   hasPermission,
   canManageHouseholdFamily,
   PERMISSIONS,
 } from '@/lib/auth/permissions';
+import type { EnrollmentPaymentDueFilter } from '@/lib/api/enrollment';
 import { useAuthStore } from '@/stores/auth.store';
 
 const rootRoute = createRootRoute({
@@ -180,6 +190,12 @@ const galleryRoute = createRoute({
   component: GalleryPage,
 });
 
+const achievementsRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/achievements',
+  component: AchievementsPage,
+});
+
 const aboutRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/about',
@@ -237,17 +253,23 @@ const authenticatedRoute = createRoute({
   component: AppLayout,
 });
 
+function DashboardRoutePage() {
+  const user = useAuthStore((state) => state.user);
+
+  return canManageMasterData(user) ? <DashboardPage /> : <CoachDashboardPage />;
+}
+
 const dashboardRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/dashboard',
   beforeLoad: () => {
     const { user } = useAuthStore.getState();
 
-    if (!canManageMasterData(user)) {
+    if (!canViewDashboard(user)) {
       throw redirect({ to: getPostLoginRoute(user!) });
     }
   },
-  component: DashboardPage,
+  component: DashboardRoutePage,
 });
 
 const myEnrollmentsRoute = createRoute({
@@ -337,6 +359,12 @@ const rolesRoute = createRoute({
 const manageEnrollmentsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/manage/enrollments',
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { paymentDue?: EnrollmentPaymentDueFilter } =>
+    search.paymentDue === 'overdue' || search.paymentDue === 'due_soon'
+      ? { paymentDue: search.paymentDue }
+      : {},
   beforeLoad: () => {
     const { user } = useAuthStore.getState();
 
@@ -369,7 +397,7 @@ const manageMembersRoute = createRoute({
   beforeLoad: () => {
     const { user } = useAuthStore.getState();
 
-    if (!canManageUsers(user)) {
+    if (!canManageMembersAndFamily(user)) {
       throw redirect({ to: getPostLoginRoute(user!) });
     }
   },
@@ -506,6 +534,32 @@ const manageWorkflowActionsRoute = createRoute({
   component: WorkflowActionsPage,
 });
 
+const manageAchievementsRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/manage/achievements',
+  beforeLoad: () => {
+    const { user } = useAuthStore.getState();
+
+    if (!canManageWebsiteContent(user)) {
+      throw redirect({ to: getPostLoginRoute(user!) });
+    }
+  },
+  component: AchievementsManagementPage,
+});
+
+const manageGalleryRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/manage/gallery',
+  beforeLoad: () => {
+    const { user } = useAuthStore.getState();
+
+    if (!canManageWebsiteContent(user)) {
+      throw redirect({ to: getPostLoginRoute(user!) });
+    }
+  },
+  component: GalleryManagementPage,
+});
+
 const manageBookingsRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/manage/bookings',
@@ -535,6 +589,7 @@ const routeTree = rootRoute.addChildren([
     pressNoteRoute,
     pressNoteDetailRoute,
     galleryRoute,
+    achievementsRoute,
     aboutRoute,
     contactRoute,
   ]),
@@ -563,6 +618,8 @@ const routeTree = rootRoute.addChildren([
     manageBookingSlotsRoute,
     manageBookingFeesRoute,
     manageWorkflowActionsRoute,
+    manageAchievementsRoute,
+    manageGalleryRoute,
     manageBookingsRoute,
   ]),
 ]);

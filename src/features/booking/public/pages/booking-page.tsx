@@ -26,6 +26,14 @@ import {
 } from '@/lib/auth/permissions';
 import { format12HourTimeRange } from '@/lib/format/booking-time';
 import { useAadharUserLookup } from '@/lib/hooks/use-aadhar-user-lookup';
+import {
+  AADHAR_NO_LENGTH,
+  aadharNoField,
+  digitsOnlyField,
+  isValidAadharNo,
+  MOBILE_NO_LENGTH,
+  mobileNoField,
+} from '@/lib/validation/identity';
 import { useAuthStore } from '@/stores/auth.store';
 
 function formatDateInputValue(date: Date) {
@@ -36,19 +44,13 @@ function formatDateInputValue(date: Date) {
 }
 
 const bookingSchema = z.object({
-  aadharNo: z
-    .string()
-    .trim()
-    .regex(/^\d{12}$/, 'Aadhar number must be 12 digits'),
+  aadharNo: aadharNoField,
   name: z
     .string()
     .trim()
     .min(2, 'Name must be at least 2 characters')
     .max(80, 'Name must be at most 80 characters'),
-  mobileNo: z
-    .string()
-    .trim()
-    .regex(/^\d{10}$/, 'Phone number must be 10 digits'),
+  mobileNo: mobileNoField,
   sportsId: z.string().min(1, 'Please select a sport'),
   categoryId: z.string(),
   slotId: z.string(),
@@ -134,7 +136,7 @@ export function BookingPage() {
   const selectedBookingDate = watch('bookingDate');
   const aadharNo = watch('aadharNo');
   const mobileNo = watch('mobileNo');
-  const isValidAadhar = /^\d{12}$/.test(aadharNo.trim());
+  const isValidAadhar = isValidAadharNo(aadharNo);
   const hasAppliedAadharLookup = useRef(false);
 
   const aadharLookupQuery = useAadharUserLookup(
@@ -484,7 +486,7 @@ export function BookingPage() {
       <PageContainer width="prose">
         <form
           onSubmit={onSubmit}
-          className="space-y-8 rounded-xl border border-neutral-200 bg-white p-8 shadow-sm"
+          className="space-y-8 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-8"
         >
           {step === 'mobile' || step === 'otp' ? (
             <>
@@ -500,12 +502,10 @@ export function BookingPage() {
               <Field label="Phone Number" error={errors.mobileNo?.message}>
                 <Input
                   id="mobileNo"
-                  inputMode="numeric"
-                  placeholder="8302207268"
-                  maxLength={10}
+                  placeholder="10-digit mobile number"
                   disabled={isMobileFieldDisabled}
                   readOnly={isLoggedInBooking && !canEditMobile}
-                  {...register('mobileNo')}
+                  {...digitsOnlyField(register('mobileNo'), MOBILE_NO_LENGTH)}
                 />
               </Field>
 
@@ -561,7 +561,7 @@ export function BookingPage() {
 
           {step === 'details' ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-3 alert-success flex flex-wrap items-center justify-between gap-3">
+              <div className="alert-success flex flex-wrap items-center justify-between gap-3">
                 <span>
                   Mobile <span className="font-semibold">{verifiedMobile}</span> verified.
                 </span>
@@ -588,15 +588,16 @@ export function BookingPage() {
               <Field label="Aadhar Number" error={errors.aadharNo?.message}>
                 <Input
                   id="aadharNo"
-                  inputMode="numeric"
-                  placeholder="897610770215"
-                  maxLength={12}
+                  placeholder="12-digit Aadhar number"
                   onKeyDown={(event) => {
                     if (event.key === 'Tab') {
                       triggerAadharLookup();
                     }
                   }}
-                  {...register('aadharNo', { onBlur: triggerAadharLookup })}
+                  {...digitsOnlyField(
+                    register('aadharNo', { onBlur: triggerAadharLookup }),
+                    AADHAR_NO_LENGTH,
+                  )}
                 />
                 {aadharLookupQuery.isFetching ? (
                   <p className="text-sm text-neutral-600">Looking up user details...</p>
@@ -618,7 +619,7 @@ export function BookingPage() {
               <Field label="Name" error={errors.name?.message}>
                 <Input
                   id="name"
-                  placeholder="Rahul Sharma"
+                  placeholder="Full name"
                   readOnly={isExistingUser}
                   disabled={isExistingUser}
                   {...register('name')}
@@ -628,12 +629,10 @@ export function BookingPage() {
               <Field label="Mobile Number" error={errors.mobileNo?.message}>
                 <Input
                   id="mobileNo"
-                  inputMode="numeric"
-                  placeholder="8302207268"
-                  maxLength={10}
+                  placeholder="10-digit mobile number"
                   readOnly={isExistingUser || Boolean(verifiedMobile)}
                   disabled={isExistingUser}
-                  {...register('mobileNo')}
+                  {...digitsOnlyField(register('mobileNo'), MOBILE_NO_LENGTH)}
                 />
               </Field>
 

@@ -10,6 +10,9 @@ export const VALIDATION = {
   MONTHS: { MIN: 1, MAX: 12 },
   AMOUNT: { MIN: 0.01, MAX: 99999999.99 },
   REGISTRATION_FEE: { MIN: 0, MAX: 99999999.99 },
+  CONTENT_TITLE: { MIN: 2, MAX: 120 },
+  CONTENT_DESCRIPTION: { MIN: 2, MAX: 1000 },
+  IMAGE_URL: { MAX: 2048 },
 } as const;
 
 export const roleNameField = z
@@ -133,3 +136,42 @@ export const monthsField = z
   );
 
 export const isActiveField = z.enum(['1', '0']);
+
+export const contentTitleField = z
+  .string()
+  .trim()
+  .min(
+    VALIDATION.CONTENT_TITLE.MIN,
+    `Title must be at least ${VALIDATION.CONTENT_TITLE.MIN} characters`,
+  )
+  .max(
+    VALIDATION.CONTENT_TITLE.MAX,
+    `Title must be at most ${VALIDATION.CONTENT_TITLE.MAX} characters`,
+  );
+
+export const contentDescriptionField = z
+  .string()
+  .trim()
+  .min(
+    VALIDATION.CONTENT_DESCRIPTION.MIN,
+    `Description must be at least ${VALIDATION.CONTENT_DESCRIPTION.MIN} characters`,
+  )
+  .max(
+    VALIDATION.CONTENT_DESCRIPTION.MAX,
+    `Description must be at most ${VALIDATION.CONTENT_DESCRIPTION.MAX} characters`,
+  );
+
+export const IMAGE_URL_REGEX = /^https?:\/\/\S+$/i;
+
+/** Optional image link: empty, or a public http(s) URL. */
+export const imageUrlField = z
+  .string()
+  .trim()
+  .max(
+    VALIDATION.IMAGE_URL.MAX,
+    `Image link must be at most ${VALIDATION.IMAGE_URL.MAX} characters`,
+  )
+  .refine(
+    (value) => value === '' || IMAGE_URL_REGEX.test(value),
+    'Image link must start with http:// or https://',
+  );

@@ -3,6 +3,7 @@ import {
   AlertCircle,
   BookOpen,
   CalendarCheck,
+  CalendarClock,
   ClipboardList,
   Clock3,
   Dumbbell,
@@ -11,7 +12,10 @@ import {
   Server,
   Ticket,
   TrendingUp,
+  UserCheck,
   Users,
+  Trophy,
+  Images,
 } from 'lucide-react';
 import { DashboardSkeleton } from '@/components/dashboard/dashboard-skeleton';
 import { StatCard } from '@/components/dashboard/stat-card';
@@ -25,47 +29,89 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { useDashboardStats } from '@/features/dashboard/hooks/use-dashboard-stats';
+import { useAdminEnrollments } from '@/features/enrollment-management/hooks/use-admin-enrollments';
 import { ApiError } from '@/lib/api/client';
 import { resolveBookingStatusClassName } from '@/lib/booking/booking-status';
+import { formatDate } from '@/lib/format/date';
 import { themeClasses } from '@/lib/theme-classes';
+import {
+  canManageMembersAndFamily,
+  canManageWebsiteContent,
+} from '@/lib/auth/permissions';
 import { useAuthStore } from '@/stores/auth.store';
 
 const quickLinks = [
   {
     to: '/manage/bookings',
     label: 'Review Bookings',
-    description: 'Approve, reject, or reschedule',
+    description: 'Approve, reject, or reschedule booking requests',
     icon: BookOpen,
   },
   {
     to: '/manage/enrollments',
-    label: 'Manage Enrollments',
-    description: 'View and update student records',
+    label: 'Students & Enrollments',
+    description: 'See every student and whose fees are pending',
     icon: ClipboardList,
   },
   {
+    to: '/manage/members',
+    label: 'Members & Family',
+    description: 'Register members and add their family members',
+    icon: UserCheck,
+  },
+  {
     to: '/manage/users',
-    label: 'User Directory',
-    description: 'Registered members and staff',
+    label: 'Users & Coaches',
+    description: 'Add coaches, assign sports, and manage accounts',
     icon: Users,
   },
   {
     to: '/manage/booking-slots',
-    label: 'Slot Configuration',
-    description: 'Timings and availability',
+    label: 'Booking Slots',
+    description: 'Set booking timings and availability',
     icon: Clock3,
+  },
+] as const;
+
+const websiteQuickLinks = [
+  {
+    to: '/manage/achievements',
+    label: 'Achievements',
+    description: 'Add medals and milestones for the public website',
+    icon: Trophy,
+  },
+  {
+    to: '/manage/gallery',
+    label: 'Gallery',
+    description: 'Add campus activities and events with photos',
+    icon: Images,
   },
 ] as const;
 
 function formatAmount(amount: string | number | null) {
   if (amount === null || amount === undefined) {
-    return '-';
+    return '—';
   }
 
   const numericAmount = Number(amount);
   return Number.isNaN(numericAmount)
     ? String(amount)
     : `Rs ${numericAmount.toLocaleString('en-IN')}`;
+}
+
+function SectionHeading({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return (
+    <div>
+      <h2 className="text-foreground text-lg font-semibold">{title}</h2>
+      <p className="text-muted-foreground text-sm">{description}</p>
+    </div>
+  );
 }
 
 function getGreeting() {
@@ -87,7 +133,18 @@ export function DashboardPage() {
   const { data, isLoading, isError, error, refetch, isFetching } =
     useDashboardStats();
 
+  const overdueQuery = useAdminEnrollments({ paymentDue: 'overdue', limit: 1 });
+  const dueSoonQuery = useAdminEnrollments({ paymentDue: 'due_soon', limit: 1 });
+
   const totals = data?.totals;
+  const overdueTotal = overdueQuery.data?.meta.total ?? 0;
+  const visibleQuickLinks = [
+    ...quickLinks.filter(
+      (link) =>
+        link.to !== '/manage/members' || canManageMembersAndFamily(user),
+    ),
+    ...(canManageWebsiteContent(user) ? websiteQuickLinks : []),
+  ];
 
   return (
     <div className="dashboard-fade-in space-y-8">
@@ -102,8 +159,8 @@ export function DashboardPage() {
               Operations Dashboard
             </h1>
             <p className="text-muted-foreground mt-2 max-w-2xl text-sm">
-              Real-time overview of enrollments, bookings, revenue, and system
-              health across Khelgaon.
+              Students, pending fees, facility bookings, and revenue across all
+              sports at Khelgaon.
             </p>
           </div>
           <Button
@@ -149,69 +206,134 @@ export function DashboardPage() {
             </div>
           ) : null}
 
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              title="Total Enrollments"
-              value={totals.enrollments}
-              subtitle={`${totals.activeEnrollments} active · ${totals.inactiveEnrollments} inactive`}
-              icon={ClipboardList}
-              gradientClass="stat-card-gradient-blue"
+          {overdueTotal > 0 ? (
+            <div className="alert-banner-warning flex flex-wrap items-center justify-between gap-3 shadow-sm">
+              <div className="flex items-center gap-2 text-sm font-medium">
+                <AlertCircle className="size-4 shrink-0" />
+                {overdueTotal} student{overdueTotal === 1 ? ' has' : 's have'}{' '}
+                fees overdue
+              </div>
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  to="/manage/enrollments"
+                  search={{ paymentDue: 'overdue' }}
+                >
+                  View overdue fees
+                </Link>
+              </Button>
+            </div>
+          ) : null}
+
+          <section className="space-y-3">
+            <SectionHeading
+              title="Students & Fees"
+              description="Sport enrollments and their fee status"
             />
-            <StatCard
-              title="Total Bookings"
-              value={totals.bookings}
-              subtitle={`${totals.approvedBookings} approved`}
-              icon={CalendarCheck}
-              gradientClass="stat-card-gradient-teal"
-            />
-            <StatCard
-              title="Pending Approval"
-              value={totals.pendingBookings}
-              subtitle="Needs admin action"
-              icon={Clock3}
-              gradientClass="stat-card-gradient-amber"
-            />
-            <StatCard
-              title="Approved Revenue"
-              value={formatAmount(totals.approvedRevenue)}
-              subtitle="From confirmed bookings"
-              icon={IndianRupee}
-              gradientClass="stat-card-gradient-indigo"
-            />
-            <StatCard
-              title="Registered Users"
-              value={totals.users}
-              subtitle="Active accounts"
-              icon={Users}
-              gradientClass="stat-card-gradient-violet"
-            />
-            <StatCard
-              title="Rejected Bookings"
-              value={totals.rejectedBookings}
-              subtitle="Declined requests"
-              icon={TrendingUp}
-              gradientClass="stat-card-gradient-rose"
-            />
-            <StatCard
-              title="Enrollment Sports"
-              value={totals.sports}
-              icon={Dumbbell}
-              gradientClass="stat-card-gradient-slate"
-            />
-            <StatCard
-              title="Booking Sports"
-              value={totals.bookingSports}
-              icon={Ticket}
-              gradientClass="stat-card-gradient-teal"
-            />
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard
+                title="Total Enrollments"
+                value={totals.enrollments}
+                subtitle={`${totals.inactiveEnrollments} inactive`}
+                icon={ClipboardList}
+                gradientClass="stat-card-gradient-blue"
+              />
+              <StatCard
+                title="Active Students"
+                value={totals.activeEnrollments}
+                subtitle="Currently enrolled"
+                icon={UserCheck}
+                gradientClass="stat-card-gradient-teal"
+              />
+              <StatCard
+                title="Fees Overdue"
+                value={overdueQuery.data?.meta.total ?? '—'}
+                subtitle="Fee period ended, renewal pending"
+                icon={AlertCircle}
+                gradientClass="stat-card-gradient-rose"
+              />
+              <StatCard
+                title="Fees Due Soon"
+                value={dueSoonQuery.data?.meta.total ?? '—'}
+                subtitle="Fee period ends within 30 days"
+                icon={CalendarClock}
+                gradientClass="stat-card-gradient-amber"
+              />
+            </div>
           </section>
 
-          <section className="grid gap-6 xl:grid-cols-3">
+          <section className="space-y-3">
+            <SectionHeading
+              title="Facility Bookings"
+              description="Slot booking requests and their revenue"
+            />
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <StatCard
+                title="Total Bookings"
+                value={totals.bookings}
+                subtitle={`${totals.approvedBookings} approved`}
+                icon={CalendarCheck}
+                gradientClass="stat-card-gradient-teal"
+              />
+              <StatCard
+                title="Waiting for Approval"
+                value={totals.pendingBookings}
+                subtitle="Needs your action"
+                icon={Clock3}
+                gradientClass="stat-card-gradient-amber"
+              />
+              <StatCard
+                title="Rejected Bookings"
+                value={totals.rejectedBookings}
+                subtitle="Requests that were declined"
+                icon={TrendingUp}
+                gradientClass="stat-card-gradient-rose"
+              />
+              <StatCard
+                title="Booking Revenue"
+                value={formatAmount(totals.approvedRevenue)}
+                subtitle="From approved bookings"
+                icon={IndianRupee}
+                gradientClass="stat-card-gradient-indigo"
+              />
+            </div>
+          </section>
+
+          <section className="space-y-3">
+            <SectionHeading
+              title="Setup"
+              description="Accounts and sports configured in the system"
+            />
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <StatCard
+                title="Registered Users"
+                value={totals.users}
+                subtitle="Active accounts"
+                icon={Users}
+                gradientClass="stat-card-gradient-violet"
+              />
+              <StatCard
+                title="Sports for Enrollment"
+                value={totals.sports}
+                subtitle="Coaching sports"
+                icon={Dumbbell}
+                gradientClass="stat-card-gradient-slate"
+              />
+              <StatCard
+                title="Sports for Booking"
+                value={totals.bookingSports}
+                subtitle="Facilities that can be booked"
+                icon={Ticket}
+                gradientClass="stat-card-gradient-teal"
+              />
+            </div>
+          </section>
+
+          <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
             <Card className="border-border/70 bg-card/90 shadow-md backdrop-blur-sm xl:col-span-2">
               <CardHeader>
                 <CardTitle>Recent Bookings</CardTitle>
                 <CardDescription>
-                  Latest requests and confirmations
+                  The latest facility booking requests
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -224,10 +346,10 @@ export function DashboardPage() {
                     <table className="w-full min-w-[640px] text-sm">
                       <thead className="bg-muted/50 border-b">
                         <tr>
-                          <th className="px-4 py-3 text-left font-medium">Student</th>
+                          <th className="px-4 py-3 text-left font-medium">Name</th>
                           <th className="px-4 py-3 text-left font-medium">Sport</th>
-                          <th className="px-4 py-3 text-left font-medium">Date</th>
-                          <th className="px-4 py-3 text-left font-medium">Fee</th>
+                          <th className="px-4 py-3 text-left font-medium">Booking Date</th>
+                          <th className="px-4 py-3 text-left font-medium">Amount</th>
                           <th className="px-4 py-3 text-left font-medium">Status</th>
                         </tr>
                       </thead>
@@ -244,9 +366,11 @@ export function DashboardPage() {
                               </p>
                             </td>
                             <td className="px-4 py-3">
-                              {booking.sportsName ?? '-'}
+                              {booking.sportsName ?? '—'}
                             </td>
-                            <td className="px-4 py-3">{booking.bookingDate}</td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              {formatDate(booking.bookingDate)}
+                            </td>
                             <td className="px-4 py-3 font-medium">
                               {formatAmount(booking.totalFee)}
                             </td>
@@ -277,7 +401,9 @@ export function DashboardPage() {
               <Card className="border-border/70 bg-card/90 shadow-md backdrop-blur-sm">
                 <CardHeader>
                   <CardTitle>Booking Status</CardTitle>
-                  <CardDescription>Distribution across workflow</CardDescription>
+                  <CardDescription>
+                    How many bookings are pending, approved, or rejected
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <StatusBreakdown items={data.bookingStatusBreakdown} />
@@ -327,7 +453,9 @@ export function DashboardPage() {
             <Card className="border-border/70 bg-card/90 shadow-md backdrop-blur-sm">
               <CardHeader>
                 <CardTitle>Recent Enrollments</CardTitle>
-                <CardDescription>Latest student registrations</CardDescription>
+                <CardDescription>
+                  The latest students enrolled in a sport
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 {data.recentEnrollments.length === 0 ? (
@@ -345,8 +473,11 @@ export function DashboardPage() {
                           <p className="font-medium">{enrollment.studentName}</p>
                           <p className="text-muted-foreground text-xs">
                             {enrollment.sportsName ?? 'Sport'} ·{' '}
-                            {enrollment.periodName ?? 'Period'} ·{' '}
-                            {enrollment.startDate} → {enrollment.endDate}
+                            {enrollment.periodName ?? 'Period'}
+                          </p>
+                          <p className="text-muted-foreground text-xs">
+                            Valid from {formatDate(enrollment.startDate)} to{' '}
+                            {formatDate(enrollment.endDate)}
                           </p>
                         </div>
                         <div className="flex items-center gap-2">
@@ -378,10 +509,10 @@ export function DashboardPage() {
             <Card className="border-border/70 bg-card/90 shadow-md backdrop-blur-sm">
               <CardHeader>
                 <CardTitle>Quick Actions</CardTitle>
-                <CardDescription>Frequent admin workflows</CardDescription>
+                <CardDescription>Shortcuts to everyday admin tasks</CardDescription>
               </CardHeader>
               <CardContent className="grid gap-2">
-                {quickLinks.map(({ to, label, description, icon: Icon }) => (
+                {visibleQuickLinks.map(({ to, label, description, icon: Icon }) => (
                   <Link
                     key={to}
                     to={to}

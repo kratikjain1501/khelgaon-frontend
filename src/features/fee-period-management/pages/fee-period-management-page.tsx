@@ -108,7 +108,7 @@ export function FeePeriodManagementPage() {
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
         <FeePeriodFormPanel
           mode={isEditMode ? 'edit' : 'create'}
           editingFeePeriod={editingFeePeriod}

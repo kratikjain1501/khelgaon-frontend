@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { BookingRecord } from '@/lib/api/booking/bookings';
+import { formatDate } from '@/lib/format/date';
 
 const bookingRemarksBaseSchema = z.object({
   remarks: z
@@ -100,7 +101,7 @@ export function BookingRemarksDialog({
           </DialogTitle>
           <DialogDescription>
             {booking
-              ? `${isReject ? 'Reject' : 'Approve'} request for ${booking.studentName} on ${booking.bookingDate}.`
+              ? `${isReject ? 'Reject' : 'Approve'} request for ${booking.studentName} on ${formatDate(booking.bookingDate)}.`
               : 'Select a booking to continue.'}
           </DialogDescription>
         </DialogHeader>
@@ -112,7 +113,7 @@ export function BookingRemarksDialog({
               <Input
                 id="booking-total-fee"
                 inputMode="decimal"
-                placeholder="1500"
+                placeholder="e.g. 1500"
                 {...register('totalFee')}
               />
               {errors.totalFee ? (

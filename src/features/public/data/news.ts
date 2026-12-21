@@ -12,7 +12,7 @@ export type NewsItem = {
 export const NEWS_ITEMS: NewsItem[] = [
   {
     id: 'indoor-hall-foundation',
-    date: '15 March 2023',
+    date: '15/03/2023',
     category: 'Infrastructure',
     title: 'Foundation Stone Laid for Rajasthan\'s Largest Indoor Multipurpose Hall',
     shortDescription:
@@ -28,7 +28,7 @@ export const NEWS_ITEMS: NewsItem[] = [
   },
   {
     id: 'archery-academy-training',
-    date: '8 August 2024',
+    date: '08/08/2024',
     category: 'Training',
     title: 'Archery Academy Nurtures National-Level Talent',
     shortDescription:
@@ -44,7 +44,7 @@ export const NEWS_ITEMS: NewsItem[] = [
   },
   {
     id: 'roll-ball-competition',
-    date: '22 January 2024',
+    date: '22/01/2024',
     category: 'Events',
     title: 'Roll Ball Competition Successfully Organized at MPKG',
     shortDescription:
@@ -60,7 +60,7 @@ export const NEWS_ITEMS: NewsItem[] = [
   },
   {
     id: 'solar-power-campus',
-    date: '5 June 2024',
+    date: '05/06/2024',
     category: 'Sustainability',
     title: '20 KV Solar Installation Powers Khelgaon Campus',
     shortDescription:
@@ -76,7 +76,7 @@ export const NEWS_ITEMS: NewsItem[] = [
   },
   {
     id: 'swimming-pool-membership',
-    date: '12 November 2024',
+    date: '12/11/2024',
     category: 'Membership',
     title: 'Olympic-Standard Swimming Pool Sessions Open for Enrollment',
     shortDescription:

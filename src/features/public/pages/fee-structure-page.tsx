@@ -46,7 +46,7 @@ export function FeeStructurePage() {
         ) : null}
 
         {!isLoading && !isError && (!chart || chart.rows.length === 0) ? (
-          <p className="rounded-xl border border-border bg-muted p-8 text-center text-muted-foreground">
+          <p className="rounded-xl border border-border bg-muted p-5 text-center text-muted-foreground sm:p-8">
             Fee details will be published here soon. Please contact the office
             or submit an enquiry for the latest rates.
           </p>
@@ -87,7 +87,7 @@ export function FeeStructurePage() {
               />
             </div>
 
-            <div className="mt-12 rounded-xl bg-muted p-8">
+            <div className="mt-12 rounded-xl bg-muted p-5 sm:p-8">
               <h3 className="text-xl font-bold text-foreground">
                 Pool Rules
               </h3>
@@ -114,7 +114,7 @@ export function FeeStructurePage() {
           </>
         ) : null}
 
-        <div className="mt-12 rounded-xl surface-highlight border p-8">
+        <div className="mt-12 rounded-xl surface-highlight border p-5 sm:p-8">
           <h3 className="text-xl font-bold text-foreground">
             Admission &amp; Form Fees
           </h3>

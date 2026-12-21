@@ -82,6 +82,15 @@ export function canManageMasterData(user: AuthUser | null | undefined) {
   return hasPermission(user, PERMISSIONS.MASTER_DATA_MANAGE);
 }
 
+/** Achievements and gallery on the public website (super admin / master-data or enrollments admin). */
+export function canManageWebsiteContent(user: AuthUser | null | undefined) {
+  return (
+    canManageMasterData(user) ||
+    hasPermission(user, PERMISSIONS.ENROLLMENTS_MANAGE) ||
+    isSuperAdmin(user)
+  );
+}
+
 export function canManageRoles(user: AuthUser | null | undefined) {
   return hasPermission(user, PERMISSIONS.ROLES_MANAGE);
 }
@@ -133,7 +142,30 @@ export function isMember(user: AuthUser | null | undefined) {
   return hasRole(user, MEMBER_ROLE);
 }
 
-/** Parent portal: add linked family students (same mobile household). */
+function isStaffAdminPortalUser(user: AuthUser) {
+  return (
+    canManageUsers(user) ||
+    canManageMasterData(user) ||
+    canManageEnrollments(user) ||
+    canViewAssignedSportEnrollments(user) ||
+    isSuperAdmin(user)
+  );
+}
+
+/** Register members and manage their family (admin screens). */
+export function canManageMembersAndFamily(user: AuthUser | null | undefined) {
+  return (
+    canManageUsers(user) ||
+    isSuperAdmin(user) ||
+    canManageEnrollments(user)
+  );
+}
+
+/**
+ * Member portal: add family under the household mobile. Backend still requires a
+ * Member account on that mobile — students logging in on the same number can open
+ * the page; the API rejects if no member exists.
+ */
 export function canManageHouseholdFamily(user: AuthUser | null | undefined) {
   if (!user) {
     return false;
@@ -143,19 +175,29 @@ export function canManageHouseholdFamily(user: AuthUser | null | undefined) {
     return false;
   }
 
-  return canAccessMemberPortal(user);
+  if (isMember(user)) {
+    return true;
+  }
+
+  return (
+    user.authType === 'otp' &&
+    canViewOwnEnrollments(user) &&
+    !isStaffAdminPortalUser(user)
+  );
+}
+
+/** Coach without global enrollment access: everything they see is limited to their assigned sport. */
+export function isSportScopedCoach(user: AuthUser | null | undefined) {
+  return canViewAssignedSportEnrollments(user) && !canManageEnrollments(user);
+}
+
+export function canViewDashboard(user: AuthUser | null | undefined) {
+  return canManageMasterData(user) || isSportScopedCoach(user);
 }
 
 export function getPostLoginRoute(user: AuthUser) {
-  if (canManageMasterData(user)) {
+  if (canViewDashboard(user)) {
     return '/dashboard';
-  }
-
-  if (
-    canViewAssignedSportEnrollments(user) &&
-    !canManageEnrollments(user)
-  ) {
-    return '/manage/enrollments';
   }
 
   if (canAccessMemberPortal(user)) {
@@ -174,10 +216,6 @@ export function getAccountPortalLabel(user: AuthUser) {
 
   if (route === '/my-enrollments') {
     return 'My enrollments';
-  }
-
-  if (route === '/manage/enrollments') {
-    return 'Manage enrollments';
   }
 
   return 'My account';

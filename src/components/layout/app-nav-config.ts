@@ -7,22 +7,26 @@ import {
   CreditCard,
   Dumbbell,
   GitBranch,
+  Images,
   IndianRupee,
   Layers,
   LayoutDashboard,
   Shield,
   Ticket,
+  Trophy,
   User,
   UserPlus,
   Users,
 } from 'lucide-react';
 import {
-  canManageMasterData,
+  canManageWebsiteContent,
+  canManageMembersAndFamily,
   canManageRoles,
   canManageUsers,
   canAccessMemberPortal,
   canManageHouseholdFamily,
   canViewAssignedSportEnrollments,
+  canViewDashboard,
   hasPermission,
   PERMISSIONS,
 } from '@/lib/auth/permissions';
@@ -74,7 +78,12 @@ const operationsNavItems: AppNavItem[] = [
   { to: '/manage/enrollments', label: 'Enrollments', icon: ClipboardList },
   { to: '/manage/bookings', label: 'Bookings', icon: BookOpen },
   { to: '/manage/users', label: 'Users', icon: Users },
-  { to: '/manage/members', label: 'Members & family', icon: Users },
+  { to: '/manage/members', label: 'Members & Family', icon: Users },
+];
+
+const websiteNavItems: AppNavItem[] = [
+  { to: '/manage/achievements', label: 'Achievements', icon: Trophy },
+  { to: '/manage/gallery', label: 'Gallery', icon: Images },
 ];
 
 const masterDataNavItems: AppNavItem[] = [
@@ -116,7 +125,7 @@ export function buildAppNavSections(user: AuthUser | null) {
     sections.push({ title: 'Member Portal', items: portalItems });
   }
 
-  if (canManageMasterData(user)) {
+  if (canViewDashboard(user)) {
     sections.push({ title: 'Overview', items: [dashboardNavItem] });
   }
 
@@ -135,11 +144,18 @@ export function buildAppNavSections(user: AuthUser | null) {
 
   if (canManageUsers(user)) {
     operations.push(operationsNavItems[2]);
+  }
+
+  if (canManageMembersAndFamily(user)) {
     operations.push(operationsNavItems[3]);
   }
 
   if (operations.length > 0) {
     sections.push({ title: 'Operations', items: operations });
+  }
+
+  if (canManageWebsiteContent(user)) {
+    sections.push({ title: 'Website', items: websiteNavItems });
   }
 
   if (canManageRoles(user)) {

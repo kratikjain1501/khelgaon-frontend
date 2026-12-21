@@ -7,6 +7,7 @@ import {
 import { ApiError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { MemberPageHero } from '@/features/member-portal/components/member-page-hero';
+import { formatDate, formatDateTime } from '@/lib/format/date';
 import { formatAadharDisplay } from '@/lib/id-card/format-aadhar';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -22,18 +23,6 @@ function formatAmount(amount: string | null) {
         minimumFractionDigits: 0,
         maximumFractionDigits: 2,
       });
-}
-
-function formatDateTime(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return date.toLocaleString('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
 }
 
 function DueBadge({
@@ -61,8 +50,8 @@ function DueBadge({
   const labels = {
     inactive: 'Inactive',
     ok: 'Active',
-    due_soon: 'Due soon',
-    overdue: 'Overdue',
+    due_soon: 'Fees due soon',
+    overdue: 'Fees overdue',
   } as const;
 
   return (
@@ -146,7 +135,7 @@ export function MyEnrollmentsPage() {
               >
                 <span>
                   <strong>{row.studentName}</strong> · {row.sportsName} — valid
-                  until <strong>{row.endDate}</strong>
+                  until <strong>{formatDate(row.endDate)}</strong>
                 </span>
                 {row.canRenew ? (
                   <Link
@@ -201,7 +190,7 @@ export function MyEnrollmentsPage() {
               key={record.enrollmentId}
               className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-sm ring-1 ring-neutral-100 transition-shadow hover:shadow-md"
             >
-              <div className="border-b border-neutral-100 bg-gradient-to-r from-neutral-50 to-white px-6 py-4">
+              <div className="border-b border-neutral-100 bg-gradient-to-r from-neutral-50 to-white px-4 py-4 sm:px-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -250,11 +239,11 @@ export function MyEnrollmentsPage() {
                 </div>
               </div>
 
-              <dl className="grid gap-4 px-6 py-5 text-sm sm:grid-cols-2 lg:grid-cols-4">
+              <dl className="grid gap-4 px-4 py-5 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
                 <div>
                   <dt className="text-neutral-500">Valid until</dt>
                   <dd className="text-lg font-semibold text-neutral-900">
-                    {record.endDate}
+                    {formatDate(record.endDate)}
                   </dd>
                 </div>
                 <div>
@@ -263,7 +252,7 @@ export function MyEnrollmentsPage() {
                 </div>
                 <div>
                   <dt className="text-neutral-500">Started</dt>
-                  <dd>{record.startDate}</dd>
+                  <dd>{formatDate(record.startDate)}</dd>
                 </div>
                 <div>
                   <dt className="text-neutral-500">Account status</dt>
@@ -287,7 +276,7 @@ export function MyEnrollmentsPage() {
         </div>
       ) : null}
 
-      <section className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
+      <section className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6">
         <div>
           <h2 className="text-lg font-bold text-neutral-900">Payment history</h2>
           <p className="text-muted-foreground mt-1 text-sm">
@@ -327,8 +316,9 @@ export function MyEnrollmentsPage() {
                     <td className="px-4 py-3 font-semibold">
                       Rs {formatAmount(row.amount)}
                     </td>
-                    <td className="px-4 py-3 text-neutral-600">
-                      {row.coverageStart} → {row.coverageEnd}
+                    <td className="px-4 py-3 whitespace-nowrap text-neutral-600">
+                      {formatDate(row.coverageStart)} –{' '}
+                      {formatDate(row.coverageEnd)}
                     </td>
                   </tr>
                 ))}

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { getPublicProfile } from '@/lib/api/public-profile';
+import { formatDate } from '@/lib/format/date';
 import { formatAadharDisplay } from '@/lib/id-card/format-aadhar';
 import { ApiError } from '@/lib/api/client';
 import { AppLogo } from '@/components/brand/app-logo';
@@ -138,7 +139,9 @@ export function PublicUserProfilePage({
                 {profile.dateOfBirth ? (
                   <div>
                     <dt className="text-neutral-500">Date of birth</dt>
-                    <dd className="font-medium">{profile.dateOfBirth}</dd>
+                    <dd className="font-medium">
+                      {formatDate(profile.dateOfBirth)}
+                    </dd>
                   </div>
                 ) : null}
                 {profile.bloodGroup ? (

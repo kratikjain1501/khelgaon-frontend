@@ -125,6 +125,7 @@ export function SportFormPanel({
             <Input
               id="capacity"
               type="number"
+              placeholder="e.g. 50"
               min={VALIDATION.CAPACITY.MIN}
               max={VALIDATION.CAPACITY.MAX}
               {...register('capacity', { valueAsNumber: true })}
@@ -159,6 +160,7 @@ export function SportFormPanel({
             <Input
               id="imageUrl"
               type="url"
+              placeholder="https://example.com/sport.jpg"
               {...register('imageUrl')}
             />
             <p className="text-muted-foreground text-xs">

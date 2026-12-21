@@ -31,7 +31,6 @@ type PaymentReturnSearch = {
   orderId?: string;
   order_id?: string;
   mobileNo?: string;
-  paymentError?: string;
 };
 
 export type PaymentUiStatus =
@@ -80,16 +79,6 @@ export function PaymentReturnPage() {
 
   const verify = useCallback(async () => {
     if (verifyInFlightRef.current) {
-      return;
-    }
-
-    const paymentError = searchRef.current.paymentError?.trim();
-
-    if (paymentError === 'signature') {
-      setStatus('error');
-      setMessage(
-        'Payment return could not be verified (invalid signature). Contact support with your order reference if money was debited.',
-      );
       return;
     }
 
@@ -234,10 +223,18 @@ export function PaymentReturnPage() {
           setMessage(successMessage('enrollment', enrollmentRefId));
         }
 
-        if (!enrollmentCheckoutToken) {
-          throw new Error(
-            'Enrollment checkout session expired. Open My Enrollments or contact support with your payment reference.',
+        if (serverFulfilled && enrollmentRefId != null && !enrollmentCheckoutToken) {
+          clearPaymentSession();
+          clearPaymentReturnSnapshot();
+          return;
+        }
+
+        if (!enrollmentCheckoutToken?.trim()) {
+          setStatus('error');
+          setMessage(
+            'Payment succeeded but the enrollment session expired. Contact support with your order reference.',
           );
+          return;
         }
 
         try {
@@ -294,16 +291,12 @@ export function PaymentReturnPage() {
           setMessage(successMessage('booking', bookingRefId));
         }
 
-        if (!bookingCheckoutToken) {
-          throw new Error(
-            'Booking checkout session expired. Open My Bookings or contact support with your payment reference.',
-          );
-        }
-
         try {
           const completed = await completeBookingAfterPayment({
             orderId: resolvedOrderId,
-            checkoutToken: bookingCheckoutToken,
+            ...(bookingCheckoutToken
+              ? { checkoutToken: bookingCheckoutToken }
+              : {}),
           });
 
           if (isStale()) {
@@ -392,7 +385,7 @@ export function PaymentReturnPage() {
         subtitle="We verify your payment securely with HDFC before saving enrollment or booking."
       />
       <PageContainer width="prose" className="py-10">
-        <div className="rounded-xl border border-neutral-200 bg-white p-8 shadow-sm">
+        <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-8">
           <StatusHeader status={status} />
 
           {status === 'loading' ? (

@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label';
 import type { BookingSport } from '@/lib/api/booking/booking-sports';
 import type { AdminBookingsQuery } from '@/lib/api/booking/bookings';
 import type { WorkflowAction } from '@/lib/api/workflow-actions';
+import { digitsOnly, MOBILE_NO_LENGTH } from '@/lib/validation/identity';
 
 export type BookingFiltersState = AdminBookingsQuery;
 
@@ -51,11 +52,16 @@ export function BookingFilters({
 
         <FilterField label="Mobile Number">
           <Input
-            placeholder="9876543210"
+            placeholder="10-digit mobile number"
             inputMode="numeric"
-            maxLength={10}
+            maxLength={MOBILE_NO_LENGTH}
             value={filters.mobileNo ?? ''}
-            onChange={(event) => updateFilter('mobileNo', event.target.value)}
+            onChange={(event) =>
+              updateFilter(
+                'mobileNo',
+                digitsOnly(event.target.value, MOBILE_NO_LENGTH),
+              )
+            }
           />
         </FilterField>
 

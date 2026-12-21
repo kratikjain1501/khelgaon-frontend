@@ -95,7 +95,7 @@ export function BookingSportsManagementPage() {
         </p>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
         <BookingSportFormPanel
           mode={isEditMode ? 'edit' : 'create'}
           editingSport={editingSport}

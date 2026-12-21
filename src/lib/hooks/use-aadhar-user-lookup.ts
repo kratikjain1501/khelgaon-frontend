@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { lookupUserByAadhar } from '@/lib/api/public-user';
+import { isValidAadharNo } from '@/lib/validation/identity';
 
 export function useAadharUserLookup(
   aadharNo: string,
@@ -9,7 +10,7 @@ export function useAadharUserLookup(
   options?: { manual?: boolean },
 ) {
   const trimmedAadhar = aadharNo.trim();
-  const isValidAadhar = /^\d{12}$/.test(trimmedAadhar);
+  const isValidAadhar = isValidAadharNo(trimmedAadhar);
   const hasToken = Boolean(verificationToken?.trim());
   const shouldAutoFetch =
     options?.manual === true

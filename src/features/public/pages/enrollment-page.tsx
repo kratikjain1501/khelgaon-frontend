@@ -16,34 +16,45 @@ import { getFeePeriods } from '@/lib/api/fee-periods';
 import {
   calculateEnrollmentFees,
   checkEnrollmentEligibility,
+  getHouseholdEnrollmentOptions,
   initiateEnrollmentVerification,
   initiateEnrollmentCheckout,
   submitPublicEnrollment,
+  type HouseholdEnrollmentOption,
 } from '@/lib/api/enrollment';
 import { getPublicSlots } from '@/lib/api/slots';
 import { getSportsSubCategories } from '@/lib/api/sports-sub-categories';
 import { OtpVerification } from '@/features/auth/components/otp-verification';
-import { canEditEnrollmentMobile, isSuperAdmin } from '@/lib/auth/permissions';
+import {
+  canEditEnrollmentMobile,
+  canManageHouseholdFamily,
+  isSuperAdmin,
+} from '@/lib/auth/permissions';
 import { useAadharUserLookup } from '@/lib/hooks/use-aadhar-user-lookup';
 import { applyEnrollmentUserLookup } from '@/lib/user/apply-user-lookup';
 import { getHdfcPaymentStatus } from '@/lib/api/payments';
 import { startHdfcCheckout } from '@/lib/payment/start-hdfc-checkout';
+import {
+  AADHAR_NO_LENGTH,
+  aadharNoField,
+  digitsOnlyField,
+  emergencyNumberField,
+  isValidAadharNo,
+  MOBILE_NO_LENGTH,
+  mobileNoField,
+  PINCODE_LENGTH,
+  pincodeField,
+} from '@/lib/validation/identity';
 import { useAuthStore } from '@/stores/auth.store';
 
 const enrollmentSchema = z.object({
-  aadharNo: z
-    .string()
-    .trim()
-    .regex(/^\d{12}$/, 'Aadhar number must be 12 digits'),
+  aadharNo: aadharNoField,
   name: z
     .string()
     .trim()
     .min(2, 'Student name must be at least 2 characters')
     .max(80, 'Student name must be at most 80 characters'),
-  mobileNo: z
-    .string()
-    .trim()
-    .regex(/^\d{10}$/, 'Phone number must be 10 digits'),
+  mobileNo: mobileNoField,
   fatherName: z
     .string()
     .trim()
@@ -59,22 +70,16 @@ const enrollmentSchema = z.object({
     .trim()
     .min(1, 'Blood group is required')
     .max(10, 'Blood group must be at most 10 characters'),
-  pincode: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, 'Pincode must be 6 digits'),
+  pincode: pincodeField,
   dateOfBirth: z
     .string()
     .trim()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date of birth must be in YYYY-MM-DD format')
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Please select the date of birth')
     .refine(
       (value) => value <= new Date().toISOString().slice(0, 10),
       'Date of birth cannot be in the future',
     ),
-  emergencyNumber: z
-    .string()
-    .trim()
-    .regex(/^\d{10}$/, 'Emergency number must be 10 digits'),
+  emergencyNumber: emergencyNumberField,
   sportsId: z.string().min(1, 'Please select a sport'),
   categoryId: z.string(),
   slotId: z.string(),
@@ -84,6 +89,47 @@ const enrollmentSchema = z.object({
 type EnrollmentFormValues = z.infer<typeof enrollmentSchema>;
 
 type EnrollmentStep = 'mobile' | 'otp' | 'details';
+
+const PROFILE_FIELDS = [
+  'name',
+  'fatherName',
+  'address',
+  'bloodGroup',
+  'pincode',
+  'dateOfBirth',
+  'emergencyNumber',
+] as const;
+
+type ProfileField = (typeof PROFILE_FIELDS)[number];
+type ProfileValues = Record<ProfileField, string>;
+
+/** Stored in place of a father's name when the account was created without one. */
+const MISSING_FATHER_NAME = '—';
+
+function profileFromHouseholdOption(
+  option: HouseholdEnrollmentOption,
+): ProfileValues {
+  return {
+    name: option.name,
+    fatherName: option.fatherName,
+    address: option.address ?? '',
+    bloodGroup: option.bloodGroup ?? '',
+    pincode: option.pincode ?? '',
+    dateOfBirth: option.dateOfBirth?.slice(0, 10) ?? '',
+    emergencyNumber: option.emergencyNumber ?? '',
+  };
+}
+
+/** A saved detail is locked only when it is complete and valid, so missing details can still be filled in. */
+function isSavedValueComplete(field: ProfileField, value: string) {
+  return enrollmentSchema.shape[field].safeParse(value).success;
+}
+
+function toFormValue(field: ProfileField, value: string) {
+  return field === 'fatherName' && value.trim() === MISSING_FATHER_NAME
+    ? ''
+    : value;
+}
 
 function formatAmount(amount: string) {
   const numericAmount = Number(amount);
@@ -120,6 +166,9 @@ export function EnrollmentPage() {
   );
   const [verifiedMobile, setVerifiedMobile] = useState<string | null>(null);
   const [adminDiscountAmount, setAdminDiscountAmount] = useState('');
+  const [selectedFamilyUserId, setSelectedFamilyUserId] = useState<
+    number | null
+  >(null);
 
   const {
     register,
@@ -128,6 +177,7 @@ export function EnrollmentPage() {
     reset,
     setValue,
     trigger,
+    clearErrors,
     formState: { errors },
   } = useForm<EnrollmentFormValues>({
     resolver: zodResolver(enrollmentSchema),
@@ -155,8 +205,28 @@ export function EnrollmentPage() {
   const aadharNo = watch('aadharNo');
   const mobileNo = watch('mobileNo');
 
-  const isValidAadhar = /^\d{12}$/.test(aadharNo.trim());
+  const isValidAadhar = isValidAadharNo(aadharNo);
   const hasAppliedAadharLookup = useRef(false);
+
+  const householdOptionsQuery = useQuery({
+    queryKey: ['enrollment-household-options', verificationToken],
+    queryFn: () => getHouseholdEnrollmentOptions(verificationToken!),
+    enabled: step === 'details' && Boolean(verificationToken),
+    staleTime: 60_000,
+  });
+  const householdOptions = useMemo(
+    () => householdOptionsQuery.data ?? [],
+    [householdOptionsQuery.data],
+  );
+  const selectedHouseholdOption =
+    householdOptions.find((option) => option.userId === selectedFamilyUserId) ??
+    null;
+  const typedAadharHouseholdOption = selectedHouseholdOption
+    ? null
+    : (householdOptions.find(
+        (option) =>
+          option.canEnrollOnThisMobile && option.aadharNo === aadharNo.trim(),
+      ) ?? null);
   const aadharLookupQuery = useAadharUserLookup(
     aadharNo,
     verificationToken,
@@ -175,12 +245,62 @@ export function EnrollmentPage() {
   const isExistingUser =
     !aadharLookupErrorMessage && Boolean(aadharLookupQuery.data?.found);
 
+  const savedProfile: ProfileValues | null = selectedHouseholdOption
+    ? profileFromHouseholdOption(selectedHouseholdOption)
+    : isExistingUser && aadharLookupQuery.data?.user
+      ? applyEnrollmentUserLookup(aadharLookupQuery.data.user)
+      : null;
+  const isProfileFieldLocked = (field: ProfileField) =>
+    savedProfile !== null && isSavedValueComplete(field, savedProfile[field]);
+  const hasMissingSavedDetails =
+    savedProfile !== null &&
+    PROFILE_FIELDS.some((field) => !isProfileFieldLocked(field));
+
   const triggerAadharLookup = () => {
-    if (!isValidAadhar || step !== 'details' || !verificationToken) {
+    if (
+      !isValidAadhar ||
+      step !== 'details' ||
+      !verificationToken ||
+      selectedHouseholdOption
+    ) {
       return;
     }
 
     void aadharLookupQuery.refetch();
+  };
+
+  const applyProfileToForm = (profile: ProfileValues) => {
+    for (const field of PROFILE_FIELDS) {
+      setValue(field, toFormValue(field, profile[field]));
+    }
+
+    clearErrors([...PROFILE_FIELDS]);
+  };
+
+  const handleHouseholdSelection = (value: string) => {
+    const option =
+      householdOptions.find(
+        (candidate) =>
+          candidate.canEnrollOnThisMobile && String(candidate.userId) === value,
+      ) ?? null;
+
+    setSelectedFamilyUserId(option?.userId ?? null);
+    setSubmitError(null);
+    setValue('aadharNo', option?.aadharNo ?? '');
+    clearErrors('aadharNo');
+    applyProfileToForm(
+      option
+        ? profileFromHouseholdOption(option)
+        : {
+            name: '',
+            fatherName: '',
+            address: '',
+            bloodGroup: '',
+            pincode: '',
+            dateOfBirth: '',
+            emergencyNumber: '',
+          },
+    );
   };
 
   const isLoggedInEnrollment = isAuthenticated && Boolean(authUser?.mobileNo);
@@ -226,6 +346,7 @@ export function EnrollmentPage() {
   useEffect(() => {
     if (
       step !== 'details' ||
+      selectedFamilyUserId !== null ||
       !aadharLookupQuery.data?.found ||
       !aadharLookupQuery.data.user ||
       hasAppliedAadharLookup.current
@@ -235,15 +356,12 @@ export function EnrollmentPage() {
 
     const profile = applyEnrollmentUserLookup(aadharLookupQuery.data.user);
 
-    setValue('name', profile.name);
-    setValue('fatherName', profile.fatherName);
-    setValue('address', profile.address);
-    setValue('bloodGroup', profile.bloodGroup);
-    setValue('pincode', profile.pincode);
-    setValue('dateOfBirth', profile.dateOfBirth);
-    setValue('emergencyNumber', profile.emergencyNumber);
+    for (const field of PROFILE_FIELDS) {
+      setValue(field, toFormValue(field, profile[field]));
+    }
+
     hasAppliedAadharLookup.current = true;
-  }, [aadharLookupQuery.data, setValue, step]);
+  }, [aadharLookupQuery.data, selectedFamilyUserId, setValue, step]);
 
   const eligibilityQuery = useQuery({
     queryKey: [
@@ -365,6 +483,7 @@ export function EnrollmentPage() {
       requiresSubCategory ? selectedCategoryId : 'none',
       canRenewEnrollment ? renewEnrollmentIdFromEligibility : null,
       aadharNo.trim(),
+      selectedHouseholdOption?.userId ?? null,
     ],
     queryFn: () =>
       calculateEnrollmentFees({
@@ -376,6 +495,12 @@ export function EnrollmentPage() {
           ? {
               renewEnrollmentId: renewEnrollmentIdFromEligibility,
               aadharNo: aadharNo.trim(),
+            }
+          : {}),
+        ...(selectedHouseholdOption
+          ? {
+              selectedFamilyUserId: selectedHouseholdOption.userId,
+              aadharNo: selectedHouseholdOption.aadharNo,
             }
           : {}),
       }),
@@ -402,6 +527,7 @@ export function EnrollmentPage() {
     setVerificationToken(null);
     setVerifiedMobile(null);
     setAdminDiscountAmount('');
+    setSelectedFamilyUserId(null);
     setStep('mobile');
     setMobileStepError(null);
     setMobileStepInfo(null);
@@ -525,6 +651,9 @@ export function EnrollmentPage() {
       ...(isSuperAdminEnrollment
         ? { adminDiscountAmount: adminDiscountValue }
         : {}),
+      ...(selectedHouseholdOption
+        ? { selectedFamilyUserId: selectedHouseholdOption.userId }
+        : {}),
     };
 
     const quoteForPay = feeQuoteQuery.data;
@@ -608,7 +737,7 @@ export function EnrollmentPage() {
       <PageContainer width="prose">
         <form
           onSubmit={onSubmit}
-          className="space-y-8 rounded-xl border border-border bg-card p-8 shadow-sm"
+          className="space-y-8 rounded-xl border border-border bg-card p-5 shadow-sm sm:p-8"
         >
           {step === 'mobile' || step === 'otp' ? (
             <>
@@ -628,11 +757,10 @@ export function EnrollmentPage() {
               <Field label="Phone Number" error={errors.mobileNo?.message}>
                 <Input
                   id="mobileNo"
-                  inputMode="numeric"
-                  maxLength={10}
+                  placeholder="10-digit mobile number"
                   disabled={isMobileFieldDisabled}
                   readOnly={isLoggedInEnrollment && !canEditMobile}
-                  {...register('mobileNo')}
+                  {...digitsOnlyField(register('mobileNo'), MOBILE_NO_LENGTH)}
                 />
               </Field>
 
@@ -683,7 +811,7 @@ export function EnrollmentPage() {
 
           {step === 'details' ? (
             <>
-              <div className="flex flex-wrap items-center justify-between gap-3 alert-success flex flex-wrap items-center justify-between gap-3">
+              <div className="alert-success flex flex-wrap items-center justify-between gap-3">
                 <span>
                   Mobile <span className="font-semibold">{verifiedMobile}</span>{' '}
                   verified.
@@ -700,6 +828,76 @@ export function EnrollmentPage() {
                 ) : null}
               </div>
 
+              {householdOptions.length > 0 ? (
+                <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:p-5">
+                  <div className="space-y-2">
+                    <Label htmlFor="enrollFor">
+                      Who is this enrollment for?
+                    </Label>
+                    <select
+                      id="enrollFor"
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
+                      value={selectedHouseholdOption?.userId ?? ''}
+                      onChange={(event) =>
+                        handleHouseholdSelection(event.target.value)
+                      }
+                    >
+                      <option value="">
+                        Someone else (enter details manually)
+                      </option>
+                      {householdOptions.map((option) => (
+                        <option
+                          key={option.userId}
+                          value={option.userId}
+                          disabled={!option.canEnrollOnThisMobile}
+                        >
+                          {option.name} ({option.relationship})
+                          {option.canEnrollOnThisMobile
+                            ? ''
+                            : ' (registered on another mobile number)'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {isSuperAdminEnrollment ? null : (
+                    <p className="text-sm text-muted-foreground">
+                      The member discount applies only when you select yourself
+                      or a family member from this list. Details entered
+                      manually are charged the regular fee.
+                    </p>
+                  )}
+                  {canManageHouseholdFamily(authUser) ? (
+                    <p className="text-sm text-muted-foreground">
+                      Family member not in the list?{' '}
+                      <Link to="/my-family" className="text-link font-medium">
+                        Add them under My Family
+                      </Link>{' '}
+                      first.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              {householdOptionsQuery.isSuccess &&
+              householdOptions.length === 0 &&
+              !isSuperAdminEnrollment ? (
+                <p className="alert-info text-sm">
+                  Member discount ke liye pehle admin{' '}
+                  <strong>Members & Family</strong> se aapko Member register
+                  kare, phir <strong>My Family</strong> se family add karein.
+                  Enrollment par list se select karne par hi 50% discount
+                  lagega.
+                </p>
+              ) : null}
+
+              {householdOptionsQuery.isError ? (
+                <p className="alert-warning text-sm">
+                  Your family list could not be loaded, so the member discount
+                  cannot be applied right now. Refresh the page and verify your
+                  mobile number again to retry.
+                </p>
+              ) : null}
+
               <div>
                 <h2 className="text-xl font-bold text-foreground">
                   Student Details
@@ -713,28 +911,55 @@ export function EnrollmentPage() {
               <Field label="Aadhar Number" error={errors.aadharNo?.message}>
                 <Input
                   id="aadharNo"
-                  inputMode="numeric"
-                  maxLength={12}
+                  placeholder="12-digit Aadhar number"
+                  readOnly={Boolean(selectedHouseholdOption)}
+                  disabled={Boolean(selectedHouseholdOption)}
                   onKeyDown={(event) => {
                     if (event.key === 'Tab') {
                       triggerAadharLookup();
                     }
                   }}
-                  {...register('aadharNo', { onBlur: triggerAadharLookup })}
+                  {...digitsOnlyField(
+                    register('aadharNo', { onBlur: triggerAadharLookup }),
+                    AADHAR_NO_LENGTH,
+                  )}
                 />
                 {aadharLookupQuery.isFetching ? (
                   <p className="text-sm text-muted-foreground">
                     Looking up user details...
                   </p>
                 ) : null}
-                {aadharLookupErrorMessage ? (
+                {aadharLookupErrorMessage && !selectedHouseholdOption ? (
                   <p className="text-destructive text-sm" role="alert">
                     {aadharLookupErrorMessage}
                   </p>
                 ) : null}
-                {isExistingUser ? (
+                {typedAadharHouseholdOption && !isSuperAdminEnrollment ? (
+                  <p className="text-sm text-amber-800">
+                    This Aadhar belongs to {typedAadharHouseholdOption.name} in
+                    your family list.{' '}
+                    <button
+                      type="button"
+                      className="text-link font-medium"
+                      onClick={() =>
+                        handleHouseholdSelection(
+                          String(typedAadharHouseholdOption.userId),
+                        )
+                      }
+                    >
+                      Select {typedAadharHouseholdOption.name}
+                    </button>{' '}
+                    to get the member discount.
+                  </p>
+                ) : null}
+                {savedProfile ? (
                   <p className="text-sm text-green-700">
-                    Existing user found. Details below are read only.
+                    {selectedHouseholdOption
+                      ? `Details filled from ${selectedHouseholdOption.name}'s profile.`
+                      : 'Existing student found.'}{' '}
+                    {hasMissingSavedDetails
+                      ? 'Saved details are locked. Please fill in the missing ones.'
+                      : 'Saved details are locked.'}
                   </p>
                 ) : null}
               </Field>
@@ -744,8 +969,9 @@ export function EnrollmentPage() {
               <Field label="Student Name" error={errors.name?.message}>
                 <Input
                   id="name"
-                  readOnly={isExistingUser}
-                  disabled={isExistingUser}
+                  placeholder="Student's full name"
+                  readOnly={isProfileFieldLocked('name')}
+                  disabled={isProfileFieldLocked('name')}
                   {...register('name')}
                 />
               </Field>
@@ -753,8 +979,9 @@ export function EnrollmentPage() {
               <Field label="Father's Name" error={errors.fatherName?.message}>
                 <Input
                   id="fatherName"
-                  readOnly={isExistingUser}
-                  disabled={isExistingUser}
+                  placeholder="Father's full name"
+                  readOnly={isProfileFieldLocked('fatherName')}
+                  disabled={isProfileFieldLocked('fatherName')}
                   {...register('fatherName')}
                 />
               </Field>
@@ -763,8 +990,9 @@ export function EnrollmentPage() {
                 <Textarea
                   id="address"
                   rows={3}
-                  readOnly={isExistingUser}
-                  disabled={isExistingUser}
+                  placeholder="House no., street, area, city"
+                  readOnly={isProfileFieldLocked('address')}
+                  disabled={isProfileFieldLocked('address')}
                   {...register('address')}
                 />
               </Field>
@@ -774,8 +1002,9 @@ export function EnrollmentPage() {
                   <Input
                     id="bloodGroup"
                     maxLength={10}
-                    readOnly={isExistingUser}
-                    disabled={isExistingUser}
+                    placeholder="e.g. B+"
+                    readOnly={isProfileFieldLocked('bloodGroup')}
+                    disabled={isProfileFieldLocked('bloodGroup')}
                     {...register('bloodGroup')}
                   />
                 </Field>
@@ -783,11 +1012,10 @@ export function EnrollmentPage() {
                 <Field label="Pincode" error={errors.pincode?.message}>
                   <Input
                     id="pincode"
-                    inputMode="numeric"
-                    maxLength={6}
-                    readOnly={isExistingUser}
-                    disabled={isExistingUser}
-                    {...register('pincode')}
+                    placeholder="6-digit pincode"
+                    readOnly={isProfileFieldLocked('pincode')}
+                    disabled={isProfileFieldLocked('pincode')}
+                    {...digitsOnlyField(register('pincode'), PINCODE_LENGTH)}
                   />
                 </Field>
               </div>
@@ -801,8 +1029,8 @@ export function EnrollmentPage() {
                     id="dateOfBirth"
                     type="date"
                     max={new Date().toISOString().slice(0, 10)}
-                    readOnly={isExistingUser}
-                    disabled={isExistingUser}
+                    readOnly={isProfileFieldLocked('dateOfBirth')}
+                    disabled={isProfileFieldLocked('dateOfBirth')}
                     {...register('dateOfBirth')}
                   />
                 </Field>
@@ -813,11 +1041,13 @@ export function EnrollmentPage() {
                 >
                   <Input
                     id="emergencyNumber"
-                    inputMode="numeric"
-                    maxLength={10}
-                    readOnly={isExistingUser}
-                    disabled={isExistingUser}
-                    {...register('emergencyNumber')}
+                    placeholder="10-digit contact number"
+                    readOnly={isProfileFieldLocked('emergencyNumber')}
+                    disabled={isProfileFieldLocked('emergencyNumber')}
+                    {...digitsOnlyField(
+                      register('emergencyNumber'),
+                      MOBILE_NO_LENGTH,
+                    )}
                   />
                 </Field>
               </div>
@@ -984,7 +1214,7 @@ export function EnrollmentPage() {
                           <Input
                             id="adminDiscountAmount"
                             inputMode="decimal"
-                            placeholder="0"
+                            placeholder="e.g. 200"
                             value={adminDiscountAmount}
                             onChange={(event) =>
                               setAdminDiscountAmount(
@@ -1152,6 +1382,7 @@ export function EnrollmentPage() {
                     <Input
                       id="enrollmentPayAmount"
                       readOnly
+                      placeholder="Select a fee plan to see the amount"
                       value={
                         feeQuote
                           ? `Rs ${formatAmount(String(displayPayableAmount))}`

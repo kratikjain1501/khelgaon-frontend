@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router';
-import { CalendarCheck, Menu, Phone, X } from 'lucide-react';
+import { CalendarCheck, ClipboardList, Menu, Phone, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AppLogo } from '@/components/brand/app-logo';
 import { PageInner } from '@/components/layout/page-container';
@@ -7,6 +7,8 @@ import { pageContainerClasses } from '@/styles/ui-config';
 import { PublicHeaderAuth } from '@/features/public/components/public-header-auth';
 import { CONTACT_INFO, MAIN_NAV } from '@/features/public/data/navigation';
 import { cn } from '@/lib/utils';
+
+const NO_SPORT_SEARCH = { sportId: undefined } as const;
 
 function navIsActive(pathname: string, to: string) {
   if (to === '/') {
@@ -25,7 +27,6 @@ function PublicNavLink({
   onClick?: () => void;
 }) {
   const isActive = navIsActive(pathname, item.to);
-  const accent = 'accent' in item && item.accent;
 
   return (
     <Link
@@ -35,9 +36,7 @@ function PublicNavLink({
         'inline-flex items-center justify-center rounded-full px-3.5 py-2 text-[11px] font-bold tracking-wide uppercase transition-all xl:text-xs',
         isActive
           ? 'bg-primary text-primary-foreground shadow-sm'
-          : accent
-            ? 'text-primary hover:bg-primary/10'
-            : 'text-muted-foreground hover:bg-card hover:text-foreground',
+          : 'text-muted-foreground hover:bg-card hover:text-foreground',
       )}
     >
       <span className="xl:hidden">{item.shortLabel}</span>
@@ -91,12 +90,21 @@ export function PublicSiteHeader() {
 
         <div className="flex shrink-0 items-center gap-2">
           <Link
+            to="/enroll"
+            search={NO_SPORT_SEARCH}
+            className="text-primary hidden h-9 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-4 text-xs font-bold transition hover:bg-primary/10 md:inline-flex"
+          >
+            <ClipboardList className="size-3.5" />
+            Enroll
+          </Link>
+
+          <Link
             to="/bookings"
-            search={{ sportId: undefined }}
+            search={NO_SPORT_SEARCH}
             className="bg-primary text-primary-foreground hidden h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold shadow-sm transition hover:brightness-110 md:inline-flex"
           >
             <CalendarCheck className="size-3.5" />
-            Book
+            Book a slot
           </Link>
 
           <a
@@ -145,28 +153,22 @@ export function PublicSiteHeader() {
           >
             <div className="grid grid-cols-2 gap-2">
               <Link
+                to="/enroll"
+                search={NO_SPORT_SEARCH}
+                className="text-primary flex h-12 items-center justify-center gap-2 rounded-xl border-2 border-primary/25 bg-primary/5 text-sm font-bold"
+                onClick={() => setMobileOpen(false)}
+              >
+                <ClipboardList className="size-4" />
+                Enroll
+              </Link>
+              <Link
                 to="/bookings"
-                search={{ sportId: undefined }}
-                className="bg-primary text-primary-foreground col-span-2 flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold"
+                search={NO_SPORT_SEARCH}
+                className="bg-primary text-primary-foreground flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold"
                 onClick={() => setMobileOpen(false)}
               >
                 <CalendarCheck className="size-4" />
                 Book a slot
-              </Link>
-              <Link
-                to="/enroll"
-                search={{ sportId: undefined }}
-                className="text-primary flex h-11 items-center justify-center rounded-xl border-2 border-primary/25 bg-primary/5 text-sm font-bold"
-                onClick={() => setMobileOpen(false)}
-              >
-                Enroll
-              </Link>
-              <Link
-                to="/sports"
-                className="flex h-11 items-center justify-center rounded-xl border border-border text-sm font-bold"
-                onClick={() => setMobileOpen(false)}
-              >
-                Sports
               </Link>
             </div>
 

@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiError } from '@/lib/api/client';
 import { sendOtp, verifyOtp, type OtpPurpose } from '@/lib/api/otp';
+import { isValidMobileNo } from '@/lib/validation/identity';
 
 const OTP_LENGTH = 4;
 
@@ -46,7 +47,7 @@ export function OtpVerification({
   const [hasSentOtp, setHasSentOtp] = useState(otpAlreadySent);
   const autoVerifyAttemptedRef = useRef<string | null>(null);
 
-  const isValidMobile = /^\d{10}$/.test(mobileNo.trim());
+  const isValidMobile = isValidMobileNo(mobileNo);
 
   useEffect(() => {
     setOtp('');
@@ -186,6 +187,7 @@ export function OtpVerification({
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={OTP_LENGTH}
+            placeholder={`${OTP_LENGTH}-digit OTP`}
             value={otp}
             disabled={disabled || !isValidMobile || isVerified || !hasSentOtp}
             onChange={(event) =>

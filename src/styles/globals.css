@@ -36,6 +36,7 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-active: var(--sidebar-active);
   --color-brand-accent: var(--brand-accent);
+  --color-brand-secondary: var(--brand-secondary);
   --color-brand-success: var(--brand-success);
   --color-brand-warning: var(--brand-warning);
   --color-brand-danger: var(--brand-danger);
@@ -322,13 +323,6 @@
     }
   }
 
-  .ui-marquee-band {
-    border-block: 1px solid var(--theme-border);
-    background: var(--theme-primary);
-    color: var(--theme-primary-foreground);
-    padding-block: 0.875rem;
-  }
-
   .ui-page-title {
     font-size: 1.5rem;
     line-height: 2rem;
@@ -371,16 +365,6 @@
     );
   }
 
-  .home-step-rail {
-    background: linear-gradient(
-      90deg,
-      transparent,
-      color-mix(in srgb, var(--theme-primary) 35%, transparent) 15%,
-      color-mix(in srgb, var(--theme-primary) 35%, transparent) 85%,
-      transparent
-    );
-  }
-
   .home-facility-card {
     position: relative;
     overflow: hidden;
@@ -419,13 +403,6 @@
     border-bottom-left-radius: 100%;
   }
 
-  .home-logo-float {
-    animation: home-logo-float 5s ease-in-out infinite;
-  }
-
-  .home-marquee-track {
-    animation: home-marquee 35s linear infinite;
-  }
 
   .home-stagger-1 {
     animation: dashboard-fade-in 0.5s ease-out 0.05s both;
@@ -521,16 +498,6 @@
 
   50% {
     transform: translateY(-10px);
-  }
-}
-
-@keyframes home-marquee {
-  from {
-    transform: translateX(0);
-  }
-
-  to {
-    transform: translateX(-50%);
   }
 }
 

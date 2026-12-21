@@ -17,13 +17,15 @@ import { Label } from '@/components/ui/label';
 import { loginWithOtp } from '@/lib/api/auth';
 import { ApiError } from '@/lib/api/client';
 import { getPostLoginRoute } from '@/lib/auth/permissions';
+import {
+  digitsOnlyField,
+  MOBILE_NO_LENGTH,
+  mobileNoField,
+} from '@/lib/validation/identity';
 import { useAuthStore } from '@/stores/auth.store';
 
 const otpLoginSchema = z.object({
-  mobileNo: z
-    .string()
-    .trim()
-    .regex(/^\d{10}$/, 'Phone number must be 10 digits'),
+  mobileNo: mobileNoField,
 });
 
 type OtpLoginFormValues = z.infer<typeof otpLoginSchema>;
@@ -109,9 +111,9 @@ export function OtpLoginForm({
           <Label htmlFor="mobileNo">Mobile Number</Label>
           <Input
             id="mobileNo"
-            inputMode="numeric"
-            maxLength={10}
-            {...register('mobileNo')}
+            placeholder="10-digit mobile number"
+            autoComplete="tel-national"
+            {...digitsOnlyField(register('mobileNo'), MOBILE_NO_LENGTH)}
           />
           {errors.mobileNo ? (
             <p className="text-destructive text-sm">{errors.mobileNo.message}</p>

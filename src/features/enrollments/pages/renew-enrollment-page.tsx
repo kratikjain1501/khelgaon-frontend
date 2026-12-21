@@ -14,6 +14,7 @@ import { startHdfcCheckout } from '@/lib/payment/start-hdfc-checkout';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { getHdfcPaymentStatus } from '@/lib/api/payments';
+import { formatDate } from '@/lib/format/date';
 
 function formatAmount(amount: string) {
   const n = Number(amount);
@@ -30,18 +31,18 @@ function paymentDueLabel(
   endDate: string,
 ) {
   if (status === 'overdue') {
-    return `Payment was due after ${endDate}`;
+    return `Fees overdue since ${formatDate(endDate)}`;
   }
 
   if (status === 'due_soon') {
-    return `Payment due by ${endDate}`;
+    return `Fees due by ${formatDate(endDate)}`;
   }
 
   if (status === 'inactive') {
     return 'Enrollment inactive — renew to continue';
   }
 
-  return `Valid until ${endDate}`;
+  return `Valid until ${formatDate(endDate)}`;
 }
 
 export function RenewEnrollmentPage() {
@@ -225,7 +226,7 @@ export function RenewEnrollmentPage() {
         </p>
       </div>
 
-      <div className="space-y-5 rounded-xl border bg-white p-6 shadow-sm">
+      <div className="space-y-5 rounded-xl border bg-white p-4 shadow-sm sm:p-6">
         <p className="text-sm text-neutral-700">
           Choose a <strong>new payment period</strong> (e.g. switch from monthly
           to yearly). One-time registration fee is not charged again on renewal.
@@ -240,7 +241,7 @@ export function RenewEnrollmentPage() {
           <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
             Even if you pay after a long gap, validity continues from{' '}
             <strong>the day after your previous end date</strong> (
-            {enrollment.endDate}). To start fresh from the payment day instead,
+            {formatDate(enrollment.endDate)}). To start fresh from the payment day instead,
             ask coach/admin to deactivate and re-activate this{' '}
             <strong>sport only</strong> (other sports are not affected).
           </p>
@@ -296,6 +297,12 @@ export function RenewEnrollmentPage() {
               <dt className="text-neutral-600">Period fee</dt>
               <dd>Rs {formatAmount(feeQuote.enrollmentFee)}</dd>
             </div>
+            {feeQuote.memberDiscountApplied ? (
+              <div className="flex justify-between text-green-700">
+                <dt>Member discount ({feeQuote.memberDiscountPercent}%)</dt>
+                <dd>− Rs {formatAmount(feeQuote.memberDiscountAmount)}</dd>
+              </div>
+            ) : null}
             <div className="flex justify-between font-semibold">
               <dt>Total to pay</dt>
               <dd>Rs {formatAmount(feeQuote.totalFee)}</dd>
@@ -304,8 +311,8 @@ export function RenewEnrollmentPage() {
             feeQuote.projectedCoverageEnd ? (
               <p className="text-xs text-neutral-600">
                 New validity:{' '}
-                <strong>{feeQuote.projectedCoverageStart}</strong> to{' '}
-                <strong>{feeQuote.projectedCoverageEnd}</strong> (
+                <strong>{formatDate(feeQuote.projectedCoverageStart)}</strong> to{' '}
+                <strong>{formatDate(feeQuote.projectedCoverageEnd)}</strong> (
                 {feeQuote.periodName}).
                 {feeQuote.renewalAnchoredToPaymentDate
                   ? ' Period starts on payment date (admin re-activation).'

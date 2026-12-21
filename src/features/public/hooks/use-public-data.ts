@@ -1,6 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { getFeePeriods } from '@/lib/api/fee-periods';
 import { getFees } from '@/lib/api/fees';
+import {
+  getPublishedSiteContent,
+  siteContentQueryKeys,
+  type SiteContentType,
+} from '@/lib/api/site-content';
 import { getSports } from '@/lib/api/sports';
 
 export const publicSportsQueryKey = ['sports'] as const;
@@ -10,6 +15,14 @@ export function usePublicSports() {
   return useQuery({
     queryKey: publicSportsQueryKey,
     queryFn: getSports,
+  });
+}
+
+/** Achievements or gallery activities that admins have published on the website. */
+export function usePublicSiteContent(type: SiteContentType) {
+  return useQuery({
+    queryKey: siteContentQueryKeys.published(type),
+    queryFn: () => getPublishedSiteContent(type),
   });
 }
 

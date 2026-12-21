@@ -85,7 +85,7 @@ export function BookingFeeDialog({
             <Input
               id="booking-total-fee"
               inputMode="decimal"
-              placeholder="500"
+              placeholder="e.g. 500"
               {...register('totalFee')}
             />
             {errors.totalFee ? (

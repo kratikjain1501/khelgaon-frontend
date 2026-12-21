@@ -49,8 +49,8 @@ export function BookingSlotsTable({
   onDelete,
 }: BookingSlotsTableProps) {
   return (
-    <div className="overflow-hidden rounded-lg border">
-      <table className="w-full text-sm">
+    <div className="overflow-x-auto rounded-lg border">
+      <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-muted/50 border-b">
           <tr>
             <th className="px-4 py-3 text-left font-medium">#</th>

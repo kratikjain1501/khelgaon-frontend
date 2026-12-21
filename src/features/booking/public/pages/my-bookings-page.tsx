@@ -17,6 +17,7 @@ import {
   resolveBookingStatusClassName,
 } from '@/lib/booking/booking-status';
 import { format12HourTimeRange } from '@/lib/format/booking-time';
+import { formatDate } from '@/lib/format/date';
 import { startHdfcCheckout } from '@/lib/payment/start-hdfc-checkout';
 import { Button } from '@/components/ui/button';
 import { MemberPageHero } from '@/features/member-portal/components/member-page-hero';
@@ -245,7 +246,7 @@ export function MyBookingsPage() {
                   <div>
                     <dt className="text-neutral-500">Booking Date</dt>
                     <dd className="font-medium text-neutral-900">
-                      {getEffectiveBookingDate(record)}
+                      {formatDate(getEffectiveBookingDate(record))}
                       {hasBeenRescheduled(record) ? (
                         <span className="ml-2 text-xs font-normal text-amber-700">
                           (Rescheduled)

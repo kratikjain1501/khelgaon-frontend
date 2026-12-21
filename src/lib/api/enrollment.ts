@@ -35,6 +35,24 @@ export interface CalculateEnrollmentFeesRequest {
   verificationToken?: string;
   renewEnrollmentId?: number;
   aadharNo?: string;
+  /** Member or family member picked from the household list; required for the member rate. */
+  selectedFamilyUserId?: number;
+}
+
+/** A person the member household can enroll at the member rate. */
+export interface HouseholdEnrollmentOption {
+  userId: number;
+  name: string;
+  aadharNo: string;
+  relationship: string;
+  isSelf: boolean;
+  canEnrollOnThisMobile: boolean;
+  fatherName: string;
+  address: string | null;
+  bloodGroup: string | null;
+  pincode: string | null;
+  dateOfBirth: string | null;
+  emergencyNumber: string | null;
 }
 
 export interface PublicCreateEnrollmentRequest {
@@ -54,6 +72,7 @@ export interface PublicCreateEnrollmentRequest {
   slotId: number;
   renewEnrollmentId?: number;
   adminDiscountAmount?: number;
+  selectedFamilyUserId?: number;
 }
 
 export interface StudentEnrollmentRecord {
@@ -191,6 +210,13 @@ export function initiateEnrollmentVerification(
       body: JSON.stringify(payload),
     },
   );
+}
+
+export function getHouseholdEnrollmentOptions(verificationToken: string) {
+  return apiFetch<HouseholdEnrollmentOption[]>('/enrollments/household-options', {
+    method: 'POST',
+    body: JSON.stringify({ verificationToken }),
+  });
 }
 
 export function calculateEnrollmentFees(payload: CalculateEnrollmentFeesRequest) {

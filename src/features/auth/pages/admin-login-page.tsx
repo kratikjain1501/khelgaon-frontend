@@ -77,7 +77,7 @@ export function AdminLoginPage() {
               <Input
                 id="username"
                 autoComplete="username"
-                placeholder="superAdmin"
+                placeholder="Enter your username"
                 {...register('username')}
               />
               {errors.username ? (
@@ -91,7 +91,7 @@ export function AdminLoginPage() {
                 id="password"
                 type="password"
                 autoComplete="current-password"
-                placeholder="••••••••"
+                placeholder="Enter your password"
                 {...register('password')}
               />
               {errors.password ? (

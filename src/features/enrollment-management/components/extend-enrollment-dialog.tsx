@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { StudentEnrollmentRecord } from '@/lib/api/enrollment';
+import { formatDate } from '@/lib/format/date';
 
 const reasonSchema = z
   .string()
@@ -137,7 +138,7 @@ export function ExtendEnrollmentDialog({
           <DialogTitle>Extend payment validity</DialogTitle>
           <DialogDescription>
             {enrollment
-              ? `Extend validity for ${enrollment.studentName} (${enrollment.sportsName ?? 'Sport'}). Current expiry: ${enrollment.endDate}.`
+              ? `Extend validity for ${enrollment.studentName} (${enrollment.sportsName ?? 'Sport'}). Currently valid till ${formatDate(enrollment.endDate)}.`
               : 'Select an enrollment to extend.'}
           </DialogDescription>
         </DialogHeader>
@@ -147,6 +148,7 @@ export function ExtendEnrollmentDialog({
             <Label htmlFor="extend-days">Extend by (days)</Label>
             <Input
               id="extend-days"
+              placeholder="e.g. 10"
               inputMode="numeric"
               {...register('extendDays')}
             />
@@ -173,7 +175,12 @@ export function ExtendEnrollmentDialog({
 
           <div className="space-y-2">
             <Label htmlFor="extend-reason">Reason</Label>
-            <Textarea id="extend-reason" rows={3} {...register('reason')} />
+            <Textarea
+              id="extend-reason"
+              rows={3}
+              placeholder="Explain why this enrollment is being extended"
+              {...register('reason')}
+            />
             {errors.reason ? (
               <p className="text-destructive text-sm">{errors.reason.message}</p>
             ) : null}

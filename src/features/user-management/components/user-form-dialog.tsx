@@ -20,16 +20,17 @@ import {
 import type { Role } from '@/lib/api/roles';
 import type { Sport } from '@/lib/api/sports';
 import type { AdminUserRecord } from '@/lib/api/users';
+import {
+  AADHAR_NO_LENGTH,
+  aadharNoField,
+  digitsOnlyField,
+  MOBILE_NO_LENGTH,
+  mobileNoField,
+} from '@/lib/validation/identity';
 
 const userFormSchema = z.object({
-  aadharNo: z
-    .string()
-    .trim()
-    .regex(/^\d{12}$/, 'Aadhar number must be 12 digits'),
-  mobileNo: z
-    .string()
-    .trim()
-    .regex(/^\d{10}$/, 'Mobile number must be 10 digits'),
+  aadharNo: aadharNoField,
+  mobileNo: mobileNoField,
   name: z.string().trim().min(2, 'Name must be at least 2 characters'),
   roleId: z.string().min(1, 'Please select a role'),
   sportsId: z.string().optional(),
@@ -130,24 +131,20 @@ export function UserFormDialog({
         <form className="space-y-4" onSubmit={handleFormSubmit}>
           <Field label="Aadhar Number" error={errors.aadharNo?.message}>
             <Input
-              inputMode="numeric"
-              maxLength={12}
-              placeholder="897610770215"
-              {...register('aadharNo')}
+              placeholder="12-digit Aadhar number"
+              {...digitsOnlyField(register('aadharNo'), AADHAR_NO_LENGTH)}
             />
           </Field>
 
           <Field label="Mobile Number" error={errors.mobileNo?.message}>
             <Input
-              inputMode="numeric"
-              maxLength={10}
-              placeholder="8302207268"
-              {...register('mobileNo')}
+              placeholder="10-digit mobile number"
+              {...digitsOnlyField(register('mobileNo'), MOBILE_NO_LENGTH)}
             />
           </Field>
 
           <Field label="Name" error={errors.name?.message}>
-            <Input placeholder="Rahul Sharma" {...register('name')} />
+            <Input placeholder="Full name" {...register('name')} />
           </Field>
 
           <Field label="Role" error={errors.roleId?.message}>

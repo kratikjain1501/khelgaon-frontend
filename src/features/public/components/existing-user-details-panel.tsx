@@ -1,4 +1,5 @@
 import type { PublicUserProfile } from '@/lib/api/public-user';
+import { formatDate } from '@/lib/format/date';
 
 function ReadOnlyField({
   label,
@@ -32,8 +33,10 @@ export function ExistingUserDetailsPanel({
         <ReadOnlyField label="Mobile Number" value={profile.mobileNo} />
         <ReadOnlyField label="Father's Name" value={profile.fatherName} />
         <ReadOnlyField label="Blood Group" value={profile.bloodGroup} />
-        <ReadOnlyField label="Pincode" value={profile.pincode} />
-        <ReadOnlyField label="Date of Birth" value={profile.dateOfBirth} />
+        <ReadOnlyField
+          label="Date of Birth"
+          value={formatDate(profile.dateOfBirth)}
+        />
         <ReadOnlyField
           label="Emergency Number"
           value={profile.emergencyNumber}

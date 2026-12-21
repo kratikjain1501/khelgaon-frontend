@@ -116,6 +116,7 @@ export function FeePeriodFormPanel({
             <Input
               id="months"
               type="number"
+              placeholder="e.g. 3"
               min={VALIDATION.MONTHS.MIN}
               max={VALIDATION.MONTHS.MAX}
               {...register('months', { valueAsNumber: true })}

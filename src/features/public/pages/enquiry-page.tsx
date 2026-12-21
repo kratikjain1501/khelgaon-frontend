@@ -57,12 +57,12 @@ export function EnquiryPage() {
         >
           <div className="grid gap-6 sm:grid-cols-2">
             <Field label="Full Name" error={errors.name?.message}>
-              <Input id="name" placeholder="Your name" {...register('name')} />
+              <Input id="name" placeholder="Your full name" {...register('name')} />
             </Field>
             <Field label="Phone" error={errors.phone?.message}>
               <Input
                 id="phone"
-                placeholder="9509999677"
+                placeholder="10-digit mobile number"
                 {...register('phone')}
               />
             </Field>

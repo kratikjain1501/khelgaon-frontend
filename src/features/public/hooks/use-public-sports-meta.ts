@@ -30,8 +30,6 @@ export function usePublicSportsMeta() {
       countWithPlus,
 
       hasSports: count > 0,
-
-      sportNamesForMarquee: names.length > 0 ? names : [],
     };
   }, [
     query.data,

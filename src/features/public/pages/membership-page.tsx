@@ -13,9 +13,9 @@ export function MembershipPage() {
       />
 
       <PageContainer width="narrow" className="text-center">
-        <div className="rounded-2xl border border-dashed border-border bg-muted px-8 py-16">
+        <div className="rounded-2xl border border-dashed border-border bg-muted px-5 py-12 sm:px-8 sm:py-16">
           <Clock className="mx-auto size-12 text-primary" />
-          <h2 className="mt-6 text-4xl font-bold tracking-wider text-foreground uppercase">
+          <h2 className="mt-6 text-3xl font-bold tracking-wider text-foreground uppercase sm:text-4xl">
             Coming Soon
           </h2>
           <p className="mx-auto mt-4 max-w-md text-muted-foreground">

@@ -2,18 +2,7 @@ import { Pencil, Trash2, UserCheck, UserX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { PROTECTED_ROLE_NAME } from '@/lib/api/roles';
 import type { AdminUserRecord } from '@/lib/api/users';
-
-function formatDate(value: string | null) {
-  if (!value) {
-    return '—';
-  }
-
-  return new Date(value).toLocaleDateString('en-IN', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
-}
+import { formatDate } from '@/lib/format/date';
 
 type UsersTableProps = {
   users: AdminUserRecord[];

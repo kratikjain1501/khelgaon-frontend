@@ -10,6 +10,7 @@ import {
   resolveBookingStatusClassName,
 } from '@/lib/booking/booking-status';
 import { format12HourTimeRange } from '@/lib/format/booking-time';
+import { formatDate } from '@/lib/format/date';
 
 function formatAmount(amount: string | null) {
   if (!amount) {
@@ -69,7 +70,7 @@ export function BookingsTable({
             <th className="px-4 py-3 text-left font-medium">Student</th>
             <th className="px-4 py-3 text-left font-medium">Mobile</th>
             <th className="px-4 py-3 text-left font-medium">Sport</th>
-            <th className="px-4 py-3 text-left font-medium">Date</th>
+            <th className="px-4 py-3 text-left font-medium">Booking Date</th>
             <th className="px-4 py-3 text-left font-medium">Slot</th>
             <th className="px-4 py-3 text-left font-medium">Total Fee</th>
             <th className="px-4 py-3 text-left font-medium">Status</th>
@@ -97,8 +98,8 @@ export function BookingsTable({
                 <td className="px-4 py-3 font-medium">{booking.studentName}</td>
                 <td className="px-4 py-3">{booking.mobileNo}</td>
                 <td className="px-4 py-3">{booking.sportsName ?? '—'}</td>
-                <td className="px-4 py-3">
-                  {getEffectiveBookingDate(booking)}
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {formatDate(getEffectiveBookingDate(booking))}
                 </td>
                 <td className="max-w-[220px] px-4 py-3">{formatSlotLabel(booking)}</td>
                 <td className="px-4 py-3 font-medium">

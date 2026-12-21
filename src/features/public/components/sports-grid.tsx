@@ -12,9 +12,6 @@ type SportsGridProps = {
   limit?: number;
 
   variant?: 'card' | 'compact' | 'showcase';
-
-  /** Showcase tiles link to enroll for that sport */
-  linkable?: boolean;
 };
 
 const CARD_GRADIENTS = [
@@ -22,7 +19,7 @@ const CARD_GRADIENTS = [
 
   'from-brand-accent/25 via-brand-accent/5 to-transparent',
 
-  'from-secondary/20 via-secondary/5 to-transparent',
+  'from-brand-secondary/20 via-brand-secondary/5 to-transparent',
 
   'from-violet-500/15 via-violet-500/5 to-transparent',
 
@@ -36,7 +33,7 @@ const BADGE_COLORS = [
 
   'bg-brand-accent text-slate-900',
 
-  'bg-secondary text-secondary-foreground',
+  'bg-brand-secondary text-white',
 
   'bg-violet-600 text-white',
 
@@ -122,8 +119,6 @@ export function SportsGrid({
   limit,
 
   variant = 'card',
-
-  linkable = false,
 }: SportsGridProps) {
   const items = limit ? sports.slice(0, limit) : sports;
 
@@ -137,45 +132,15 @@ export function SportsGrid({
 
   if (variant === 'showcase') {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {items.map((sport, index) => {
-          const className = cn(
-            'group relative flex min-h-[7.25rem] flex-col overflow-hidden rounded-2xl border border-border bg-card p-5 shadow-sm transition duration-300',
-            linkable &&
-              'hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-md',
-          );
-
-          const inner = (
-            <SportCardContent
-              sport={sport}
-              index={index}
-              footer={
-                linkable ? (
-                  <ArrowUpRight className="text-muted-foreground size-4 shrink-0 opacity-0 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100" />
-                ) : undefined
-              }
-            />
-          );
-
-          if (linkable) {
-            return (
-              <Link
-                key={sport.sportsId}
-                to="/enroll"
-                search={{ sportId: sport.sportsId }}
-                className={className}
-              >
-                {inner}
-              </Link>
-            );
-          }
-
-          return (
-            <article key={sport.sportsId} className={className}>
-              {inner}
-            </article>
-          );
-        })}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {items.map((sport, index) => (
+          <article
+            key={sport.sportsId}
+            className="relative flex min-h-[7.25rem] flex-col overflow-hidden rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5"
+          >
+            <SportCardContent sport={sport} index={index} />
+          </article>
+        ))}
       </div>
     );
   }

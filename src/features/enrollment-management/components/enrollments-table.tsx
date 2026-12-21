@@ -1,6 +1,7 @@
 import { CalendarPlus, UserCheck, UserX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { StudentEnrollmentRecord } from '@/lib/api/enrollment';
+import { formatDate } from '@/lib/format/date';
 
 function PaymentDueBadge({
   status,
@@ -13,9 +14,9 @@ function PaymentDueBadge({
 
   const labels = {
     inactive: { text: 'Inactive', className: 'bg-neutral-100 text-neutral-700' },
-    ok: { text: 'OK', className: 'bg-green-100 text-green-800' },
+    ok: { text: 'Paid', className: 'bg-green-100 text-green-800' },
     due_soon: { text: 'Due soon', className: 'bg-amber-100 text-amber-900' },
-    overdue: { text: 'Overdue', className: 'bg-red-100 text-red-800' },
+    overdue: { text: 'Fees overdue', className: 'bg-red-100 text-red-800' },
   } as const;
 
   const item = labels[status];
@@ -77,11 +78,11 @@ export function EnrollmentsTable({
             <th className="px-4 py-3 text-left font-medium">Mobile</th>
             <th className="px-4 py-3 text-left font-medium">Sport</th>
             <th className="px-4 py-3 text-left font-medium">Sub-Category</th>
-            <th className="px-4 py-3 text-left font-medium">Period</th>
-            <th className="px-4 py-3 text-left font-medium">Start</th>
-            <th className="px-4 py-3 text-left font-medium">End / due</th>
-            <th className="px-4 py-3 text-left font-medium">Payment due</th>
-            <th className="px-4 py-3 text-left font-medium">Total Fee</th>
+            <th className="px-4 py-3 text-left font-medium">Fee Period</th>
+            <th className="px-4 py-3 text-left font-medium">Start Date</th>
+            <th className="px-4 py-3 text-left font-medium">Valid Till</th>
+            <th className="px-4 py-3 text-left font-medium">Fee Status</th>
+            <th className="px-4 py-3 text-left font-medium">Fee Paid</th>
             <th className="px-4 py-3 text-left font-medium">Payment</th>
             <th className="px-4 py-3 text-left font-medium">Remarks</th>
             <th className="px-4 py-3 text-left font-medium">Status</th>
@@ -114,8 +115,12 @@ export function EnrollmentsTable({
                 <td className="px-4 py-3">{enrollment.sportsName ?? '—'}</td>
                 <td className="px-4 py-3">{enrollment.categoryName ?? '—'}</td>
                 <td className="px-4 py-3">{enrollment.periodName ?? '—'}</td>
-                <td className="px-4 py-3">{enrollment.startDate}</td>
-                <td className="px-4 py-3">{enrollment.endDate}</td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {formatDate(enrollment.startDate)}
+                </td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  {formatDate(enrollment.endDate)}
+                </td>
                 <td className="px-4 py-3">
                   <PaymentDueBadge status={enrollment.paymentDueStatus} />
                 </td>

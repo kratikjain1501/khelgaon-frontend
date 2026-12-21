@@ -1,3 +1,4 @@
+import { useSearch } from '@tanstack/react-router';
 import { useMemo, useState } from 'react';
 import {
   Card,
@@ -64,10 +65,17 @@ export function EnrollmentsManagementPage() {
     sports.find((sport) => sport.sportsId === coachSportsId)?.sportsName ?? null;
   const canManageEnrollmentActions =
     canManageEnrollments(authUser) || isCoach(authUser);
-  const [draftFilters, setDraftFilters] =
-    useState<EnrollmentFiltersState>(emptyFilters);
-  const [appliedFilters, setAppliedFilters] =
-    useState<EnrollmentFiltersState>(emptyFilters);
+  const { paymentDue: initialPaymentDue } = useSearch({
+    from: '/authenticated/manage/enrollments',
+  });
+  const [draftFilters, setDraftFilters] = useState<EnrollmentFiltersState>({
+    ...emptyFilters,
+    paymentDue: initialPaymentDue,
+  });
+  const [appliedFilters, setAppliedFilters] = useState<EnrollmentFiltersState>({
+    ...emptyFilters,
+    paymentDue: initialPaymentDue,
+  });
   const [selectedEnrollment, setSelectedEnrollment] =
     useState<StudentEnrollmentRecord | null>(null);
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
@@ -186,11 +194,15 @@ export function EnrollmentsManagementPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="ui-page-title">Enrollments</h1>
-        <p className="text-muted-foreground text-sm">
+        <h1 className="ui-page-title">
           {isCoachView && coachSportName
-            ? `Viewing enrollments for ${coachSportName} only.`
-            : 'View all student enrollments by sport, Aadhar, and enrollment dates.'}
+            ? `${coachSportName} Students`
+            : 'Enrollments'}
+        </h1>
+        <p className="text-muted-foreground text-sm">
+          {isCoachView
+            ? `All students enrolled in ${coachSportName ?? 'your sport'}, with their fee status. You can extend, activate, or deactivate an enrollment.`
+            : 'All student enrollments with their sport, dates, and fee status.'}
         </p>
       </div>
 

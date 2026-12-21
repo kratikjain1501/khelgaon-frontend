@@ -50,7 +50,7 @@ export function PaymentCheckoutPage() {
         subtitle="No active payment session was found."
       />
       <PageContainer width="prose" className="py-12">
-        <div className="rounded-xl border border-neutral-200 bg-white p-8 shadow-sm">
+        <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-8">
           <p className="text-neutral-700">
             Start again from enrollment or booking to pay securely.
           </p>

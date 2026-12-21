@@ -3,6 +3,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Sport } from '@/lib/api/sports';
 import type { AdminEnrollmentsQuery } from '@/lib/api/enrollment';
+import { AADHAR_NO_LENGTH, digitsOnly } from '@/lib/validation/identity';
 
 export type EnrollmentFiltersState = AdminEnrollmentsQuery;
 
@@ -44,6 +45,7 @@ export function EnrollmentFilters({
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <FilterField label="Student Name">
           <Input
+            placeholder="Search by name"
             value={filters.name ?? ''}
             onChange={(event) => updateFilter('name', event.target.value)}
           />
@@ -52,9 +54,15 @@ export function EnrollmentFilters({
         <FilterField label="Aadhar Number">
           <Input
             inputMode="numeric"
-            maxLength={12}
+            maxLength={AADHAR_NO_LENGTH}
+            placeholder="12-digit Aadhar number"
             value={filters.aadharNo ?? ''}
-            onChange={(event) => updateFilter('aadharNo', event.target.value)}
+            onChange={(event) =>
+              updateFilter(
+                'aadharNo',
+                digitsOnly(event.target.value, AADHAR_NO_LENGTH),
+              )
+            }
           />
         </FilterField>
 
@@ -97,7 +105,7 @@ export function EnrollmentFilters({
           </select>
         </FilterField>
 
-        <FilterField label="Payment validity">
+        <FilterField label="Fee Status">
           <select
             className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
             value={filters.paymentDue ?? ''}
@@ -109,9 +117,9 @@ export function EnrollmentFilters({
               )
             }
           >
-            <option value="">All (no payment filter)</option>
-            <option value="overdue">Expired / overdue (renewal due)</option>
-            <option value="due_soon">Due in next 30 days</option>
+            <option value="">All students</option>
+            <option value="overdue">Fees overdue (renewal pending)</option>
+            <option value="due_soon">Fees due in the next 30 days</option>
           </select>
         </FilterField>
 

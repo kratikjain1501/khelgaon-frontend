@@ -8,51 +8,25 @@ import {
   Phone,
   Star,
   Target,
-  Trophy,
   Waves,
-  Zap,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { AppLogo } from '@/components/brand/app-logo';
 import { PageContainer } from '@/components/layout/page-container';
 import { SectionHeader } from '@/components/layout/section-header';
 import { Button } from '@/components/ui/button';
+import { SiteContentGrid } from '@/features/public/components/site-content-grid';
 import { SportsGrid } from '@/features/public/components/sports-grid';
-import { SportsMarquee } from '@/features/public/components/sports-marquee';
 import { CONTACT_INFO } from '@/features/public/data/navigation';
+import { usePublicSiteContent } from '@/features/public/hooks/use-public-data';
 import { usePublicSportsMeta } from '@/features/public/hooks/use-public-sports-meta';
 import { pageSectionClasses, uiConfig } from '@/styles/ui-config';
 import { cn } from '@/lib/utils';
 
-const SPORT_SEARCH = { sportId: undefined } as const;
+const NO_SPORT_SEARCH = { sportId: undefined } as const;
 
-const STEPS = [
-  {
-    step: '01',
-    title: 'Choose your sport',
-    description: 'Browse disciplines and facilities on campus.',
-    icon: Trophy,
-  },
-  {
-    step: '02',
-    title: 'Check fees & plans',
-    description: 'Membership and coaching fee structure online.',
-    icon: Target,
-  },
-  {
-    step: '03',
-    title: 'Book or enroll',
-    description: 'Reserve a slot or register for a training program.',
-    icon: Zap,
-  },
-] as const;
-
-const QUICK_LINKS = [
-  { to: '/fee-structure' as const, label: 'Fees' },
-  { to: '/membership' as const, label: 'Membership' },
-  { to: '/gallery' as const, label: 'Gallery' },
-  { to: '/about' as const, label: 'About' },
-  { to: '/contact' as const, label: 'Contact' },
-] as const;
+/** Number of achievements / activities previewed on the home page. */
+const HOME_PREVIEW_COUNT = 3;
 
 const FACILITIES = [
   {
@@ -76,12 +50,60 @@ const FACILITIES = [
   },
 ] as const;
 
+function SectionTop({
+  eyebrow,
+  title,
+  subtitle,
+  action,
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  action: ReactNode;
+}) {
+  return (
+    <div className="mb-8 flex flex-col items-start justify-between gap-5 sm:mb-10 lg:flex-row lg:items-end">
+      <SectionHeader
+        eyebrow={eyebrow}
+        title={title}
+        subtitle={subtitle}
+        className="mb-0 max-w-2xl"
+      />
+      {action}
+    </div>
+  );
+}
+
+function ViewAllButton({
+  to,
+  label,
+}: {
+  to: '/sports' | '/achievements' | '/gallery';
+  label: string;
+}) {
+  return (
+    <Button
+      asChild
+      variant="outline"
+      size="lg"
+      className="h-11 shrink-0 rounded-full px-6 font-semibold"
+    >
+      <Link to={to}>
+        {label}
+        <ArrowRight className="size-4" />
+      </Link>
+    </Button>
+  );
+}
+
 export function HomePage() {
   const {
     sports,
     countWithPlus,
     isLoading: sportsLoading,
   } = usePublicSportsMeta();
+  const { data: achievements = [] } = usePublicSiteContent('achievement');
+  const { data: activities = [] } = usePublicSiteContent('activity');
 
   return (
     <div className="bg-background">
@@ -91,15 +113,15 @@ export function HomePage() {
 
         <div className={cn('relative', pageSectionClasses('wide', 'hero'))}>
           <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-            <div className="flex flex-col justify-center">
+            <div className="flex min-w-0 flex-col justify-center">
               <div className="home-stagger-1 inline-flex w-fit items-center gap-2 rounded-full border border-primary/25 bg-card/90 px-4 py-1.5 text-xs font-bold tracking-widest text-primary uppercase backdrop-blur-sm">
                 <Star className="size-4 fill-brand-accent text-brand-accent" />
                 MPKG · Udaipur
               </div>
 
-              <h1 className="home-stagger-2 text-foreground mt-6 max-w-xl text-4xl leading-[1.08] font-extrabold tracking-tight text-balance uppercase sm:text-5xl lg:text-[3.1rem]">
+              <h1 className="home-stagger-2 text-foreground mt-6 max-w-xl text-4xl leading-[1.08] font-extrabold tracking-tight text-balance uppercase sm:text-5xl lg:text-[3.25rem]">
                 Play with{' '}
-                <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+                <span className="from-primary to-brand-secondary bg-gradient-to-r bg-clip-text text-transparent">
                   purpose
                 </span>
               </h1>
@@ -114,36 +136,46 @@ export function HomePage() {
                 Chitrakoot Nagar, Udaipur, Rajasthan
               </p>
 
-              <div className="home-stagger-4 mt-10 grid gap-4 sm:grid-cols-2">
+              <div className="home-stagger-4 mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2">
                 <Link
                   to="/bookings"
-                  search={SPORT_SEARCH}
-                  className="group relative flex min-h-[10.5rem] flex-col overflow-hidden rounded-2xl border-2 border-primary bg-primary p-6 text-primary-foreground shadow-lg transition hover:brightness-105"
+                  search={NO_SPORT_SEARCH}
+                  className="group relative flex flex-col overflow-hidden rounded-2xl border-2 border-primary bg-primary p-5 text-primary-foreground shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl sm:p-6"
                 >
-                  <div className="absolute -right-6 -bottom-6 size-28 rounded-full bg-white/10" />
-                  <CalendarCheck className="relative size-8 stroke-[2.5]" />
-                  <h2 className="relative mt-auto pt-4 text-lg font-bold">
+                  <div
+                    className="absolute -right-6 -bottom-6 size-28 rounded-full bg-white/10"
+                    aria-hidden
+                  />
+                  <span className="relative flex size-11 items-center justify-center rounded-xl bg-white/15">
+                    <CalendarCheck className="size-6" />
+                  </span>
+                  <h2 className="relative mt-5 text-lg font-bold">
                     Book a slot
                   </h2>
-                  <p className="relative text-sm text-white/90">
+                  <p className="relative mt-1 text-sm text-white/90">
                     Courts, grounds & pool timings
                   </p>
-                  <ArrowRight className="relative mt-3 size-5 transition group-hover:translate-x-1" />
+                  <span className="relative mt-4 inline-flex items-center gap-1.5 text-sm font-bold">
+                    Book now
+                    <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+                  </span>
                 </Link>
 
                 <Link
                   to="/enroll"
-                  search={SPORT_SEARCH}
-                  className="group flex min-h-[10.5rem] flex-col rounded-2xl border-2 border-border bg-card p-6 shadow-md transition hover:border-secondary/60 hover:shadow-lg"
+                  search={NO_SPORT_SEARCH}
+                  className="group flex flex-col rounded-2xl border-2 border-primary/25 bg-card p-5 shadow-md transition hover:-translate-y-0.5 hover:border-primary/60 hover:shadow-lg sm:p-6"
                 >
-                  <ClipboardList className="text-secondary size-8 stroke-[2.5]" />
-                  <h2 className="text-foreground mt-auto pt-4 text-lg font-bold">
+                  <span className="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-xl">
+                    <ClipboardList className="size-6" />
+                  </span>
+                  <h2 className="text-foreground mt-5 text-lg font-bold">
                     Enroll for coaching
                   </h2>
-                  <p className="text-muted-foreground text-sm">
+                  <p className="text-muted-foreground mt-1 text-sm">
                     Programs & long-term registration
                   </p>
-                  <span className="text-secondary mt-3 inline-flex items-center gap-1 text-sm font-bold">
+                  <span className="text-primary mt-4 inline-flex items-center gap-1.5 text-sm font-bold">
                     Start now
                     <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
                   </span>
@@ -151,13 +183,13 @@ export function HomePage() {
               </div>
             </div>
 
-            <div className="relative mx-auto flex w-full max-w-md items-center justify-center py-6 lg:max-w-none lg:py-4">
+            <div className="relative mx-auto hidden w-full max-w-md items-center justify-center py-6 md:flex lg:max-w-none lg:py-4">
               <div
                 className="border-primary/20 absolute aspect-square w-[min(100%,20rem)] rounded-full border-2 border-dashed lg:w-[22rem]"
                 aria-hidden
               />
-              <div className="home-logo-float relative z-10 w-full max-w-[18rem] sm:max-w-[20rem]">
-                <div className="rounded-3xl border border-primary/15 bg-card p-8 shadow-[0_24px_50px_-20px_rgba(29,78,216,0.35)] ring-1 ring-black/5 sm:p-10">
+              <div className="home-logo-float relative z-10 w-full max-w-[20rem]">
+                <div className="rounded-3xl border border-primary/15 bg-card p-10 shadow-[0_24px_50px_-20px_rgba(29,78,216,0.35)] ring-1 ring-black/5">
                   <AppLogo
                     showLink={false}
                     size="2xl"
@@ -181,99 +213,63 @@ export function HomePage() {
         </div>
       </section>
 
-      <SportsMarquee />
-
       <PageContainer width="wide">
-        <div className="mb-10 flex flex-col items-stretch justify-between gap-6 lg:flex-row lg:items-end">
-          <SectionHeader
-            eyebrow="Disciplines"
-            title="Pick your game"
-            subtitle={
-              sportsLoading
-                ? 'Loading sports from campus…'
-                : 'Tap a sport to open enrollment with that discipline pre-selected.'
-            }
-            className="mb-0 max-w-2xl"
-          />
-          <Button
-            asChild
-            variant="outline"
-            size="lg"
-            className="h-11 shrink-0 self-start rounded-full px-6 font-semibold lg:self-auto"
-          >
-            <Link to="/sports">
-              All sports
-              <ArrowRight className="size-4" />
-            </Link>
-          </Button>
-        </div>
+        <SectionTop
+          eyebrow="Disciplines"
+          title="Sports we offer"
+          subtitle={
+            sportsLoading
+              ? 'Loading sports from campus…'
+              : 'Coaching and dedicated facilities for every discipline on campus.'
+          }
+          action={<ViewAllButton to="/sports" label="All sports" />}
+        />
 
         {sportsLoading ? (
-          <div className={cn('grid sm:grid-cols-2 lg:grid-cols-4', uiConfig.gap.grid)}>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
               <div
                 key={i}
-                className="h-32 animate-pulse rounded-2xl border border-border bg-muted"
+                className="h-[7.25rem] animate-pulse rounded-2xl border border-border bg-muted"
               />
             ))}
           </div>
         ) : (
-          <SportsGrid
-            sports={sports}
-            limit={8}
-            variant="showcase"
-            linkable
-          />
+          <SportsGrid sports={sports} limit={8} variant="showcase" />
         )}
       </PageContainer>
 
-      <PageContainer width="wide" className="border-y border-border bg-muted/35">
-        <SectionHeader
-          align="center"
-          eyebrow="Your path"
-          title="From first visit to first medal"
-          className="mb-12 max-w-none"
-        />
-        <div className="relative">
-          <div
-            className="home-step-rail absolute top-12 right-[16%] left-[16%] hidden h-0.5 md:block"
-            aria-hidden
-          />
-          <div className={cn('grid md:grid-cols-3', uiConfig.gap.grid)}>
-            {STEPS.map(({ step, title, description, icon: Icon }) => (
-              <article
-                key={step}
-                className="relative flex flex-col rounded-2xl border border-border bg-card p-7 text-center shadow-sm"
-              >
-                <div className="bg-primary text-primary-foreground mx-auto flex size-12 items-center justify-center rounded-2xl shadow-md">
-                  <Icon className="size-5" />
-                </div>
-                <span className="text-brand-accent mt-4 text-[11px] font-black tracking-[0.2em]">
-                  STEP {step}
-                </span>
-                <h3 className="text-foreground mt-2 text-lg font-bold">{title}</h3>
-                <p className="text-muted-foreground mt-2 flex-1 text-sm leading-relaxed">
-                  {description}
-                </p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </PageContainer>
+      {achievements.length > 0 ? (
+        <section className="border-y border-border bg-card/70">
+          <PageContainer as="div" width="wide">
+            <SectionTop
+              eyebrow="Pride of Khelgaon"
+              title="Achievements"
+              subtitle="Medals, records and milestones from our athletes and teams."
+              action={
+                <ViewAllButton to="/achievements" label="All achievements" />
+              }
+            />
+            <SiteContentGrid
+              items={achievements.slice(0, HOME_PREVIEW_COUNT)}
+            />
+          </PageContainer>
+        </section>
+      ) : null}
 
       <PageContainer width="wide">
         <SectionHeader
           eyebrow="Campus"
           title="Built for athletes"
           subtitle="World-class infrastructure in the heart of Udaipur."
-          className="mb-10"
+          className="mb-8 sm:mb-10"
         />
         <div className={cn('grid md:grid-cols-3', uiConfig.gap.grid)}>
           {FACILITIES.map(({ icon: Icon, title, description, featured }) => (
             <article
               key={title}
               className={cn(
-                'home-facility-card flex flex-col rounded-2xl border border-border bg-card p-7 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md',
+                'home-facility-card flex flex-col rounded-2xl border border-border bg-card p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-7',
                 featured &&
                   'border-primary/30 bg-gradient-to-br from-primary/[0.07] to-card md:-mt-1 md:mb-1 md:shadow-md',
               )}
@@ -295,25 +291,24 @@ export function HomePage() {
             </article>
           ))}
         </div>
-
-        <nav
-          className="mt-12 flex flex-wrap items-center justify-center gap-2.5"
-          aria-label="Quick links"
-        >
-          {QUICK_LINKS.map(({ to, label }) => (
-            <Link
-              key={to}
-              to={to}
-              className="rounded-full border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground shadow-sm transition hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
       </PageContainer>
 
+      {activities.length > 0 ? (
+        <section className="border-y border-border bg-card/70">
+          <PageContainer as="div" width="wide">
+            <SectionTop
+              eyebrow="Gallery"
+              title="Life at Khelgaon"
+              subtitle="Events, camps and training sessions on campus."
+              action={<ViewAllButton to="/gallery" label="Open gallery" />}
+            />
+            <SiteContentGrid items={activities.slice(0, HOME_PREVIEW_COUNT)} />
+          </PageContainer>
+        </section>
+      ) : null}
+
       <PageContainer width="wide" spacing="compact">
-        <div className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-14 text-center text-white shadow-xl sm:px-12 sm:py-16">
+        <div className="relative overflow-hidden rounded-3xl bg-slate-900 px-5 py-12 text-center text-white shadow-xl sm:px-12 sm:py-16">
           <div
             className="pointer-events-none absolute inset-0 opacity-35"
             style={{
