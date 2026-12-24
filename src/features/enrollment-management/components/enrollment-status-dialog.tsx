@@ -14,6 +14,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { StudentEnrollmentRecord } from '@/lib/api/enrollment';
+import { formatDate } from '@/lib/format/date';
 
 const statusSchema = z.object({
   reason: z
@@ -73,10 +74,38 @@ export function EnrollmentStatusDialog({
           <DialogTitle>
             {isDeactivate ? 'Deactivate Enrollment' : 'Activate Enrollment'}
           </DialogTitle>
-          <DialogDescription>
-            {enrollment
-              ? `${isDeactivate ? 'Deactivate' : 'Activate'} enrollment for ${enrollment.studentName} (${enrollment.sportsName ?? 'Sport'}). A reason is required.`
-              : 'Select an enrollment to update status.'}
+          <DialogDescription asChild>
+            <div className="space-y-2 text-sm text-muted-foreground">
+              {enrollment ? (
+                <>
+                  <p>
+                    {isDeactivate ? 'Deactivate' : 'Activate'} enrollment for{' '}
+                    <strong className="text-foreground">
+                      {enrollment.studentName}
+                    </strong>{' '}
+                    ({enrollment.sportsName ?? 'Sport'}). A reason is required.
+                  </p>
+                  {isDeactivate ? (
+                    <p>
+                      While deactivated, this enrollment does not count as active.
+                      The student may start a <strong>new</strong> enrollment in the
+                      same sport from today; any remaining days on this record are
+                      lost and do not carry over.
+                    </p>
+                  ) : (
+                    <p>
+                      Re-activating restores this same enrollment with the original
+                      end date (
+                      {enrollment.endDate ? formatDate(enrollment.endDate) : '—'}
+                      ). The student cannot open a duplicate enrollment while this
+                      one is active again.
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p>Select an enrollment to update status.</p>
+              )}
+            </div>
           </DialogDescription>
         </DialogHeader>
 

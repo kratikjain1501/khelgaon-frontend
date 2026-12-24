@@ -14,7 +14,8 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { loginWithOtp } from '@/lib/api/auth';
+import { loginWithMobile, loginWithOtp } from '@/lib/api/auth';
+import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api/client';
 import { getPostLoginRoute } from '@/lib/auth/permissions';
 import {
@@ -46,6 +47,8 @@ export function OtpLoginForm({
   const [verificationToken, setVerificationToken] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uatPassword, setUatPassword] = useState('');
+  const showUatTestLogin = import.meta.env.VITE_UAT_TEST_LOGIN === 'true';
   const loginForTokenRef = useRef<string | null>(null);
 
   const {
@@ -134,6 +137,54 @@ export function OtpLoginForm({
 
         {isSubmitting ? (
           <p className="text-center text-sm text-neutral-600">Signing in…</p>
+        ) : null}
+
+        {showUatTestLogin ? (
+          <div className="space-y-2 rounded-lg border border-dashed border-amber-300 bg-amber-50/80 p-3">
+            <p className="text-xs font-medium text-amber-900">
+              UAT only — skip OTP (Coach / Member mobile + test password)
+            </p>
+            <Label htmlFor="uatPassword" className="sr-only">
+              Test password
+            </Label>
+            <Input
+              id="uatPassword"
+              type="password"
+              autoComplete="current-password"
+              placeholder="Test password"
+              value={uatPassword}
+              onChange={(event) => setUatPassword(event.target.value)}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full"
+              disabled={!mobileNo.trim() || !uatPassword || isSubmitting}
+              onClick={() => {
+                setErrorMessage(null);
+                setIsSubmitting(true);
+                void loginWithMobile({
+                  mobileNo: mobileNo.trim(),
+                  password: uatPassword,
+                })
+                  .then((result) => {
+                    login(result.user);
+                    void navigate({ to: getPostLoginRoute(result.user) });
+                  })
+                  .catch((error) => {
+                    setErrorMessage(
+                      error instanceof ApiError
+                        ? error.message
+                        : 'UAT login failed',
+                    );
+                  })
+                  .finally(() => setIsSubmitting(false));
+              }}
+            >
+              Sign in without OTP (UAT)
+            </Button>
+          </div>
         ) : null}
 
         <div className="space-y-2 text-center text-sm text-neutral-500">

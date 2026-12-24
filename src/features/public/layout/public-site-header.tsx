@@ -99,8 +99,7 @@ export function PublicSiteHeader() {
           </Link>
 
           <Link
-            to="/bookings"
-            search={NO_SPORT_SEARCH}
+            to="/slot-availability"
             className="bg-primary text-primary-foreground hidden h-9 items-center gap-1.5 rounded-full px-4 text-xs font-bold shadow-sm transition hover:brightness-110 md:inline-flex"
           >
             <CalendarCheck className="size-3.5" />
@@ -162,8 +161,7 @@ export function PublicSiteHeader() {
                 Enroll
               </Link>
               <Link
-                to="/bookings"
-                search={NO_SPORT_SEARCH}
+                to="/slot-availability"
                 className="bg-primary text-primary-foreground flex h-12 items-center justify-center gap-2 rounded-xl text-sm font-bold"
                 onClick={() => setMobileOpen(false)}
               >

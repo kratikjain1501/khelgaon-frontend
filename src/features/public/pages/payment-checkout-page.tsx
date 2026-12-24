@@ -61,9 +61,7 @@ export function PaymentCheckoutPage() {
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link to="/bookings" search={{ sportId: undefined }}>
-                Go to booking
-              </Link>
+              <Link to="/slot-availability">Go to booking</Link>
             </Button>
           </div>
         </div>

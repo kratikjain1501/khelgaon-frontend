@@ -148,9 +148,7 @@ export function MyBookingsPage() {
             variant="secondary"
             className="border-0 bg-white/95 text-emerald-900 hover:bg-white"
           >
-            <Link to="/bookings" search={{ sportId: undefined }}>
-              New request
-            </Link>
+            <Link to="/slot-availability">New request</Link>
           </Button>
         }
       />
@@ -180,11 +178,7 @@ export function MyBookingsPage() {
         <div className="alert-warning">
           <p>No booking requests yet.</p>
           <p className="mt-2">
-            <Link
-              to="/bookings"
-              search={{ sportId: undefined }}
-              className="text-link"
-            >
+            <Link to="/slot-availability" className="text-link">
               Request a slot
             </Link>
           </p>

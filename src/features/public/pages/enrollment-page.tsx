@@ -25,6 +25,7 @@ import {
 import { getPublicSlots } from '@/lib/api/slots';
 import { getSportsSubCategories } from '@/lib/api/sports-sub-categories';
 import { OtpVerification } from '@/features/auth/components/otp-verification';
+import { RenewalCoverageNotice } from '@/features/enrollments/components/renewal-coverage-notice';
 import {
   canEditEnrollmentMobile,
   canManageHouseholdFamily,
@@ -169,6 +170,9 @@ export function EnrollmentPage() {
   const [selectedFamilyUserId, setSelectedFamilyUserId] = useState<
     number | null
   >(null);
+  const [selectedFamilyMemberId, setSelectedFamilyMemberId] = useState<
+    number | null
+  >(null);
 
   const {
     register,
@@ -219,8 +223,18 @@ export function EnrollmentPage() {
     [householdOptionsQuery.data],
   );
   const selectedHouseholdOption =
-    householdOptions.find((option) => option.userId === selectedFamilyUserId) ??
-    null;
+    householdOptions.find(
+      (option) =>
+        (selectedFamilyMemberId !== null &&
+          option.familyMemberId === selectedFamilyMemberId) ||
+        (selectedFamilyUserId !== null && option.userId === selectedFamilyUserId),
+    ) ?? null;
+
+  const householdSelectValue = selectedHouseholdOption
+    ? selectedHouseholdOption.familyMemberId
+      ? `f-${selectedHouseholdOption.familyMemberId}`
+      : `u-${selectedHouseholdOption.userId}`
+    : '';
   const typedAadharHouseholdOption = selectedHouseholdOption
     ? null
     : (householdOptions.find(
@@ -278,13 +292,49 @@ export function EnrollmentPage() {
   };
 
   const handleHouseholdSelection = (value: string) => {
+    if (!value) {
+      setSelectedFamilyUserId(null);
+      setSelectedFamilyMemberId(null);
+      setSubmitError(null);
+      setValue('aadharNo', '');
+      clearErrors('aadharNo');
+      applyProfileToForm({
+        name: '',
+        fatherName: '',
+        address: '',
+        bloodGroup: '',
+        pincode: '',
+        dateOfBirth: '',
+        emergencyNumber: '',
+      });
+      return;
+    }
+
     const option =
-      householdOptions.find(
-        (candidate) =>
-          candidate.canEnrollOnThisMobile && String(candidate.userId) === value,
-      ) ?? null;
+      householdOptions.find((candidate) => {
+        if (!candidate.canEnrollOnThisMobile) {
+          return false;
+        }
+
+        if (value.startsWith('f-')) {
+          return (
+            candidate.familyMemberId === Number(value.slice(2)) &&
+            candidate.familyMemberId != null
+          );
+        }
+
+        if (value.startsWith('u-')) {
+          return (
+            candidate.userId === Number(value.slice(2)) &&
+            candidate.userId != null
+          );
+        }
+
+        return false;
+      }) ?? null;
 
     setSelectedFamilyUserId(option?.userId ?? null);
+    setSelectedFamilyMemberId(option?.familyMemberId ?? null);
     setSubmitError(null);
     setValue('aadharNo', option?.aadharNo ?? '');
     clearErrors('aadharNo');
@@ -499,7 +549,15 @@ export function EnrollmentPage() {
           : {}),
         ...(selectedHouseholdOption
           ? {
-              selectedFamilyUserId: selectedHouseholdOption.userId,
+              ...(selectedHouseholdOption.userId
+                ? { selectedFamilyUserId: selectedHouseholdOption.userId }
+                : {}),
+              ...(selectedHouseholdOption.familyMemberId
+                ? {
+                    selectedFamilyMemberId:
+                      selectedHouseholdOption.familyMemberId,
+                  }
+                : {}),
               aadharNo: selectedHouseholdOption.aadharNo,
             }
           : {}),
@@ -651,8 +709,11 @@ export function EnrollmentPage() {
       ...(isSuperAdminEnrollment
         ? { adminDiscountAmount: adminDiscountValue }
         : {}),
-      ...(selectedHouseholdOption
+      ...(selectedHouseholdOption?.userId
         ? { selectedFamilyUserId: selectedHouseholdOption.userId }
+        : {}),
+      ...(selectedHouseholdOption?.familyMemberId
+        ? { selectedFamilyMemberId: selectedHouseholdOption.familyMemberId }
         : {}),
     };
 
@@ -837,7 +898,7 @@ export function EnrollmentPage() {
                     <select
                       id="enrollFor"
                       className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
-                      value={selectedHouseholdOption?.userId ?? ''}
+                      value={householdSelectValue}
                       onChange={(event) =>
                         handleHouseholdSelection(event.target.value)
                       }
@@ -847,8 +908,16 @@ export function EnrollmentPage() {
                       </option>
                       {householdOptions.map((option) => (
                         <option
-                          key={option.userId}
-                          value={option.userId}
+                          key={
+                            option.familyMemberId
+                              ? `f-${option.familyMemberId}`
+                              : `u-${option.userId}`
+                          }
+                          value={
+                            option.familyMemberId
+                              ? `f-${option.familyMemberId}`
+                              : `u-${option.userId}`
+                          }
                           disabled={!option.canEnrollOnThisMobile}
                         >
                           {option.name} ({option.relationship})
@@ -868,11 +937,12 @@ export function EnrollmentPage() {
                   )}
                   {canManageHouseholdFamily(authUser) ? (
                     <p className="text-sm text-muted-foreground">
-                      Family member not in the list?{' '}
+                      Family member not in the list? Ask admin to add them under{' '}
+                      <strong>Members &amp; Family</strong>, then check{' '}
                       <Link to="/my-family" className="text-link font-medium">
-                        Add them under My Family
-                      </Link>{' '}
-                      first.
+                        My Family
+                      </Link>
+                      .
                     </p>
                   ) : null}
                 </div>
@@ -882,11 +952,10 @@ export function EnrollmentPage() {
               householdOptions.length === 0 &&
               !isSuperAdminEnrollment ? (
                 <p className="alert-info text-sm">
-                  Member discount ke liye pehle admin{' '}
-                  <strong>Members & Family</strong> se aapko Member register
-                  kare, phir <strong>My Family</strong> se family add karein.
-                  Enrollment par list se select karne par hi 50% discount
-                  lagega.
+                  Member discount ke liye admin{' '}
+                  <strong>Members &amp; Family</strong> se Member account aur
+                  family list maintain karega. Enrollment par wahi list dikhegi
+                  — select karne par hi 50% discount lagega.
                 </p>
               ) : null}
 
@@ -1318,11 +1387,20 @@ export function EnrollmentPage() {
                         </div>
                       </>
                     )}
+
+                    {canRenewEnrollment ? (
+                      <RenewalCoverageNotice
+                        coverageStart={feeQuote.projectedCoverageStart}
+                        coverageEnd={feeQuote.projectedCoverageEnd}
+                        periodName={feeQuote.periodName}
+                        awaitingPeriodSelection={!feeQuote.projectedCoverageStart}
+                      />
+                    ) : null}
                   </div>
                 ) : null}
               </div>
 
-              {alreadyEnrolled ? (
+              {alreadyEnrolled && !canRenewEnrollment ? (
                 <div className="alert-warning">
                   This <strong>Aadhar</strong> already has an active paid seat in
                   the selected sport. You can still enroll{' '}
@@ -1335,10 +1413,11 @@ export function EnrollmentPage() {
                 </div>
               ) : null}
 
-              {canRenewEnrollment && !alreadyEnrolled ? (
+              {canRenewEnrollment ? (
                 <div className="alert-info text-sm">
-                  Renewal: pick a new payment period below (registration fee
-                  waived).{' '}
+                  {alreadyEnrolled
+                    ? 'Today is the last day of your current period (or it has ended). Renew below — one-time registration fee is not charged again. New validity starts the day after your previous end date, even if you pay later.'
+                    : 'Renewal: pick a new payment period below (registration fee waived). Validity continues from the day after your previous end date, not the payment day.'}{' '}
                   {isLoggedInEnrollment && renewEnrollmentIdFromEligibility ? (
                     <>
                       Or use{' '}
@@ -1367,6 +1446,14 @@ export function EnrollmentPage() {
 
               {paymentRequired ? (
                 <div className="space-y-4 rounded-lg border border-primary/40 bg-primary/5 p-5">
+                  {canRenewEnrollment && feeQuote ? (
+                    <RenewalCoverageNotice
+                      coverageStart={feeQuote.projectedCoverageStart}
+                      coverageEnd={feeQuote.projectedCoverageEnd}
+                      periodName={feeQuote.periodName}
+                      awaitingPeriodSelection={!feeQuote.projectedCoverageStart}
+                    />
+                  ) : null}
                   <div>
                     <h3 className="text-base font-semibold text-foreground">
                       Payment required

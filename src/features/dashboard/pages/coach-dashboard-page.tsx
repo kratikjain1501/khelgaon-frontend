@@ -65,7 +65,7 @@ export function CoachDashboardPage() {
   const overdueTotal = overdueQuery.data?.meta.total ?? 0;
 
   return (
-    <div className="dashboard-fade-in space-y-8">
+    <div className="dashboard-fade-in min-w-0 max-w-full space-y-6 sm:space-y-8">
       <section className="from-primary/8 via-card to-card relative overflow-hidden rounded-2xl border bg-gradient-to-r p-4 shadow-sm sm:p-6 lg:p-8">
         <div className="bg-brand-accent/15 absolute -top-10 -right-10 size-40 rounded-full blur-2xl" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">

@@ -31,7 +31,7 @@ export function confirmDelete(options: {
 export function confirmDeactivate(userName: string): Promise<boolean> {
   return confirmAction({
     title: 'Deactivate user?',
-    description: `Deactivate ${userName}? All of their sport enrollments will be deactivated too. They cannot enroll again until the user account is reactivated.`,
+    description: `Deactivate ${userName}? All sport enrollments for this user will be deactivated immediately. Remaining paid days on those enrollments will not carry over. They will not be able to log in until the account is reactivated.`,
     confirmLabel: 'Deactivate',
     cancelLabel: 'Cancel',
     variant: 'danger',

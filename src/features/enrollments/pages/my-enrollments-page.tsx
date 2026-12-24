@@ -82,6 +82,7 @@ export function MyEnrollmentsPage() {
       row.paymentDueStatus === 'due_soon' || row.paymentDueStatus === 'overdue',
   );
   const canRenewCount = records.filter((row) => row.canRenew).length;
+  const inactiveRecords = records.filter((row) => row.isActive !== 1);
 
   return (
     <div className="space-y-8">
@@ -121,6 +122,28 @@ export function MyEnrollmentsPage() {
             value={String(canRenewCount)}
             tone={canRenewCount > 0 ? 'accent' : 'default'}
           />
+        </div>
+      ) : null}
+
+      {inactiveRecords.length > 0 ? (
+        <div className="rounded-2xl border border-neutral-300/80 bg-neutral-50 p-5 text-sm text-neutral-900 shadow-sm">
+          <p className="font-semibold">Deactivated enrollment</p>
+          <p className="mt-2 text-neutral-700">
+            If coach or admin deactivated an enrollment, it no longer counts as
+            active. Use <strong>Enroll fresh</strong> — period and registration
+            fee start from the payment date; you do not pay for days while
+            deactivated. If admin re-activates without a new payment, the same
+            end date applies until you renew after it ends.
+          </p>
+          <p className="mt-3">
+            <Link
+              to="/enroll"
+              search={{ sportId: undefined }}
+              className="text-link font-semibold"
+            >
+              Start new enrollment
+            </Link>
+          </p>
         </div>
       ) : null}
 
@@ -224,7 +247,13 @@ export function MyEnrollmentsPage() {
                       </div>
                     ) : null}
                   </div>
-                  {record.canRenew ? (
+                  {record.isActive !== 1 ? (
+                    <Button asChild size="sm" variant="secondary" className="shadow-sm">
+                      <Link to="/enroll" search={{ sportId: undefined }}>
+                        Enroll fresh
+                      </Link>
+                    </Button>
+                  ) : record.canRenew ? (
                     <Button asChild size="sm" className="shadow-sm">
                       <Link
                         to="/renew/$enrollmentId"

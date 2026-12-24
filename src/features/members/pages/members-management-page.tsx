@@ -260,14 +260,16 @@ function FamilyMemberSummary({ row }: { row: FamilyMemberRow }) {
       <span className="text-muted-foreground block text-xs">
         {row.roleNames.join(', ')}
       </span>
-      <Link
-        to="/user/$publicProfileId"
-        params={{ publicProfileId: row.publicProfileId }}
-        search={{ role: '' }}
-        className="text-link text-xs"
-      >
-        View profile
-      </Link>
+      {row.publicProfileId ? (
+        <Link
+          to="/user/$publicProfileId"
+          params={{ publicProfileId: row.publicProfileId }}
+          search={{ role: '' }}
+          className="text-link text-xs"
+        >
+          View profile
+        </Link>
+      ) : null}
     </div>
   );
 }

@@ -27,6 +27,7 @@ import { ContactPage } from '@/features/public/pages/contact-page';
 import { EnquiryPage } from '@/features/public/pages/enquiry-page';
 import { EnrollmentPage } from '@/features/public/pages/enrollment-page';
 import { FeeStructurePage } from '@/features/public/pages/fee-structure-page';
+import { SlotAvailabilityPage } from '@/features/public/pages/slot-availability-page';
 import { GalleryPage } from '@/features/public/pages/gallery-page';
 import { HomePage } from '@/features/public/pages/home-page';
 import { MembershipPage } from '@/features/public/pages/membership-page';
@@ -64,7 +65,8 @@ import {
   canViewDashboard,
   getPostLoginRoute,
   hasPermission,
-  canManageHouseholdFamily,
+  canViewHouseholdFamily,
+  canAccessMyBookings,
   PERMISSIONS,
 } from '@/lib/auth/permissions';
 import type { EnrollmentPaymentDueFilter } from '@/lib/api/enrollment';
@@ -98,6 +100,12 @@ const feeStructureRoute = createRoute({
   component: FeeStructurePage,
 });
 
+const slotAvailabilityRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/slot-availability',
+  component: SlotAvailabilityPage,
+});
+
 const enquiryRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/enquiry',
@@ -123,6 +131,21 @@ const bookingsRoute = createRoute({
     sportId:
       typeof search.sportId === 'string' || typeof search.sportId === 'number'
         ? Number(search.sportId) || undefined
+        : undefined,
+    bookingDate:
+      typeof search.bookingDate === 'string' ? search.bookingDate : undefined,
+    slotId:
+      typeof search.slotId === 'string' || typeof search.slotId === 'number'
+        ? Number(search.slotId) || undefined
+        : undefined,
+    categoryId:
+      typeof search.categoryId === 'string' ||
+      typeof search.categoryId === 'number'
+        ? Number(search.categoryId) || undefined
+        : undefined,
+    fromSlots:
+      search.fromSlots === true || search.fromSlots === 'true'
+        ? true
         : undefined,
   }),
   component: BookingPage,
@@ -304,7 +327,7 @@ const myBookingsRoute = createRoute({
   beforeLoad: () => {
     const { user } = useAuthStore.getState();
 
-    if (!canAccessMemberPortal(user)) {
+    if (!canAccessMyBookings(user)) {
       throw redirect({ to: getPostLoginRoute(user!) });
     }
   },
@@ -317,7 +340,7 @@ const myFamilyRoute = createRoute({
   beforeLoad: () => {
     const { user } = useAuthStore.getState();
 
-    if (!user || !canManageHouseholdFamily(user)) {
+    if (!user || !canViewHouseholdFamily(user)) {
       throw redirect({ to: getPostLoginRoute(user!) });
     }
   },
@@ -578,6 +601,7 @@ const routeTree = rootRoute.addChildren([
     homeRoute,
     sportsRoute,
     feeStructureRoute,
+    slotAvailabilityRoute,
     enquiryRoute,
     enrollRoute,
     bookingsRoute,

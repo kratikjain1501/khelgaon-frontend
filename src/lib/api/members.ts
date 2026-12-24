@@ -12,10 +12,11 @@ export interface MemberSummary {
 }
 
 export interface FamilyMemberRow {
+  familyMemberId: number;
   linkId: number;
   relationshipLabel: string | null;
-  familyUserId: number;
-  publicProfileId: string;
+  familyUserId: number | null;
+  publicProfileId: string | null;
   name: string;
   fatherName: string;
   aadharNo: string;

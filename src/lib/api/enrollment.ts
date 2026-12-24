@@ -37,11 +37,13 @@ export interface CalculateEnrollmentFeesRequest {
   aadharNo?: string;
   /** Member or family member picked from the household list; required for the member rate. */
   selectedFamilyUserId?: number;
+  selectedFamilyMemberId?: number;
 }
 
 /** A person the member household can enroll at the member rate. */
 export interface HouseholdEnrollmentOption {
-  userId: number;
+  userId: number | null;
+  familyMemberId: number | null;
   name: string;
   aadharNo: string;
   relationship: string;
@@ -73,6 +75,7 @@ export interface PublicCreateEnrollmentRequest {
   renewEnrollmentId?: number;
   adminDiscountAmount?: number;
   selectedFamilyUserId?: number;
+  selectedFamilyMemberId?: number;
 }
 
 export interface StudentEnrollmentRecord {

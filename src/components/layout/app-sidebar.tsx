@@ -9,7 +9,7 @@ export function AppSidebar() {
   const sections = buildAppNavSections(user);
 
   return (
-    <aside className="sidebar-gradient text-sidebar-foreground flex w-64 shrink-0 flex-col border-r border-sidebar-border shadow-xl">
+    <aside className="sidebar-gradient text-sidebar-foreground hidden w-64 shrink-0 flex-col border-r border-sidebar-border shadow-xl lg:flex">
       <AppNavPanel sections={sections} pathname={pathname} user={user} />
     </aside>
   );

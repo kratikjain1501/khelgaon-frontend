@@ -138,8 +138,7 @@ export function HomePage() {
 
               <div className="home-stagger-4 mt-8 grid gap-4 sm:mt-10 sm:grid-cols-2">
                 <Link
-                  to="/bookings"
-                  search={NO_SPORT_SEARCH}
+                  to="/slot-availability"
                   className="group relative flex flex-col overflow-hidden rounded-2xl border-2 border-primary bg-primary p-5 text-primary-foreground shadow-lg transition hover:-translate-y-0.5 hover:shadow-xl sm:p-6"
                 >
                   <div

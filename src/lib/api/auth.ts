@@ -29,6 +29,18 @@ export function loginWithOtp(payload: LoginWithOtpRequest) {
   });
 }
 
+export interface LoginWithMobileRequest {
+  mobileNo: string;
+  password: string;
+}
+
+export function loginWithMobile(payload: LoginWithMobileRequest) {
+  return apiFetch<LoginResponse>('/auth/login/mobile', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function getCurrentUser() {
   return apiFetch<AuthUser>('/auth/me');
 }

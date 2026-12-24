@@ -147,7 +147,7 @@ export function DashboardPage() {
   ];
 
   return (
-    <div className="dashboard-fade-in space-y-8">
+    <div className="dashboard-fade-in min-w-0 max-w-full space-y-6 sm:space-y-8">
       <section className="from-primary/8 via-card to-card relative overflow-hidden rounded-2xl border bg-gradient-to-r p-4 shadow-sm sm:p-6 lg:p-8">
         <div className="bg-brand-accent/15 absolute -top-10 -right-10 size-40 rounded-full blur-2xl" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
@@ -343,7 +343,7 @@ export function DashboardPage() {
                   </p>
                 ) : (
                   <div className="overflow-x-auto rounded-xl border">
-                    <table className="w-full min-w-[640px] text-sm">
+                    <table className="w-full min-w-[min(100%,36rem)] text-sm sm:min-w-[640px]">
                       <thead className="bg-muted/50 border-b">
                         <tr>
                           <th className="px-4 py-3 text-left font-medium">Name</th>

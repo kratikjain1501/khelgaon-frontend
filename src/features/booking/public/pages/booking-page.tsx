@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,7 +24,6 @@ import {
 import {
   canEditEnrollmentMobile,
 } from '@/lib/auth/permissions';
-import { format12HourTimeRange } from '@/lib/format/booking-time';
 import { useAadharUserLookup } from '@/lib/hooks/use-aadhar-user-lookup';
 import {
   AADHAR_NO_LENGTH,
@@ -35,13 +34,14 @@ import {
   mobileNoField,
 } from '@/lib/validation/identity';
 import { useAuthStore } from '@/stores/auth.store';
-
-function formatDateInputValue(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
+import {
+  BookingSlotAvailabilityPanel,
+  isSlotPickerReadyForBooking,
+} from '@/features/booking/public/components/booking-slot-availability-panel';
+import {
+  formatBookingDateInputValue,
+  formatPublicSlotLabel,
+} from '@/lib/format/booking-slot';
 
 const bookingSchema = z.object({
   aadharNo: aadharNoField,
@@ -59,19 +59,7 @@ const bookingSchema = z.object({
 
 type BookingFormValues = z.infer<typeof bookingSchema>;
 
-type BookingStep = 'mobile' | 'otp' | 'details';
-
-function formatSlotLabel(slot: {
-  description: string;
-  startTime?: string;
-  endTime?: string;
-}) {
-  if (slot.startTime && slot.endTime) {
-    return `${slot.description} (${format12HourTimeRange(slot.startTime, slot.endTime)})`;
-  }
-
-  return slot.description;
-}
+type BookingStep = 'slots' | 'mobile' | 'otp' | 'details';
 
 function formatAmount(amount: string) {
   const numericAmount = Number(amount);
@@ -91,7 +79,7 @@ export function BookingPage() {
   const authUser = useAuthStore((state) => state.user);
   const login = useAuthStore((state) => state.login);
 
-  const { data: sports = [], isLoading: sportsLoading } = useQuery({
+  const { data: sports = [] } = useQuery({
     queryKey: ['public-booking-sports'],
     queryFn: getBookingSports,
   });
@@ -100,7 +88,10 @@ export function BookingPage() {
     queryFn: getBookingSportsSubCategories,
   });
 
-  const [step, setStep] = useState<BookingStep>('mobile');
+  const [step, setStep] = useState<BookingStep>(() =>
+    search.fromSlots && search.slotId ? 'mobile' : 'slots',
+  );
+  const [slotsStepError, setSlotsStepError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -113,7 +104,6 @@ export function BookingPage() {
     register,
     handleSubmit,
     watch,
-    reset,
     setValue,
     trigger,
     formState: { errors },
@@ -126,7 +116,7 @@ export function BookingPage() {
       sportsId: '',
       categoryId: '',
       slotId: '',
-      bookingDate: formatDateInputValue(new Date()),
+      bookingDate: formatBookingDateInputValue(new Date()),
     },
   });
 
@@ -198,17 +188,12 @@ export function BookingPage() {
   const requiresSubCategory = filteredCategories.length > 0;
 
   const canLoadSlots =
-    step === 'details' &&
+    (step === 'slots' || step === 'details') &&
     Boolean(selectedSportsId) &&
     Boolean(selectedBookingDate) &&
     (!requiresSubCategory || Boolean(selectedCategoryId));
 
-  const {
-    data: availableSlots = [],
-    isLoading: slotsLoading,
-    isError: slotsError,
-    error: slotsQueryError,
-  } = useQuery({
+  const { data: availableSlots = [] } = useQuery({
     queryKey: [
       'public-booking-slots',
       selectedSportsId,
@@ -228,6 +213,17 @@ export function BookingPage() {
     refetchOnMount: 'always',
     staleTime: 0,
   });
+
+  const slotsReadyForBooking = isSlotPickerReadyForBooking(
+    {
+      sportsId: selectedSportsId,
+      categoryId: selectedCategoryId,
+      bookingDate: selectedBookingDate,
+      slotId: selectedSlotId,
+    },
+    requiresSubCategory,
+    availableSlots.length,
+  );
 
   const requiresSlot = availableSlots.length > 0;
 
@@ -251,26 +247,46 @@ export function BookingPage() {
   }, [aadharLookupQuery.data, setValue, step]);
 
   useEffect(() => {
-    if (sports.length === 0 || step !== 'details') {
+    if (sports.length === 0) {
       return;
     }
 
-    const defaultSportId =
-      search.sportId && sports.some((sport) => sport.sportsId === search.sportId)
+    const sportFromSearch =
+      search.sportId &&
+      sports.some((sport) => sport.sportsId === search.sportId)
         ? String(search.sportId)
-        : String(sports[0].sportsId);
+        : null;
 
-    reset((current) => ({
-      ...current,
-      sportsId: defaultSportId,
-      categoryId: '',
-      slotId: '',
-      bookingDate: current.bookingDate || formatDateInputValue(new Date()),
-    }));
-  }, [sports, search.sportId, reset, step]);
+    if (sportFromSearch) {
+      setValue('sportsId', sportFromSearch);
+    } else if (!selectedSportsId && step === 'slots') {
+      setValue('sportsId', String(sports[0].sportsId));
+    }
+
+    if (search.bookingDate) {
+      setValue('bookingDate', search.bookingDate);
+    }
+
+    if (search.categoryId) {
+      setValue('categoryId', String(search.categoryId));
+    }
+
+    if (search.slotId) {
+      setValue('slotId', String(search.slotId));
+    }
+  }, [
+    sports,
+    search.sportId,
+    search.bookingDate,
+    search.categoryId,
+    search.slotId,
+    selectedSportsId,
+    setValue,
+    step,
+  ]);
 
   useEffect(() => {
-    if (step !== 'details') {
+    if (step !== 'details' && step !== 'slots') {
       return;
     }
 
@@ -285,7 +301,7 @@ export function BookingPage() {
   }, [filteredCategories, selectedCategoryId, setValue, step]);
 
   useEffect(() => {
-    if (step !== 'details') {
+    if (step !== 'details' && step !== 'slots') {
       return;
     }
 
@@ -341,6 +357,26 @@ export function BookingPage() {
   const handleChangeMobile = () => {
     resetVerification();
   };
+
+  const handleSlotsContinue = () => {
+    setSlotsStepError(null);
+
+    if (!slotsReadyForBooking) {
+      setSlotsStepError(
+        'Choose sport, date, and an available slot before continuing.',
+      );
+      return;
+    }
+
+    setStep('mobile');
+  };
+
+  const selectedSlotLabel = availableSlots.find(
+    (slot) => String(slot.slotId) === selectedSlotId,
+  );
+  const selectedSportName =
+    sports.find((sport) => String(sport.sportsId) === selectedSportsId)
+      ?.sportsName ?? 'Sport';
 
   const handleMobileContinue = async () => {
     setMobileStepError(null);
@@ -483,11 +519,64 @@ export function BookingPage() {
         subtitle="Check slot availability, then send a request for admin approval. Pay only after approval."
       />
 
-      <PageContainer width="prose">
+      <PageContainer width="wide">
         <form
           onSubmit={onSubmit}
-          className="space-y-8 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-8"
+          className="mx-auto max-w-3xl space-y-8 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-8"
         >
+          {step === 'slots' ? (
+            <>
+              <div>
+                <h2 className="text-xl font-bold text-neutral-900">
+                  Check slot availability
+                </h2>
+                <p className="mt-1 text-sm text-neutral-600">
+                  Select sport and date first. You can only continue when a slot
+                  is free.{' '}
+                  <Link to="/slot-availability" className="text-link font-medium">
+                    Open full slot availability page
+                  </Link>
+                </p>
+              </div>
+
+              <BookingSlotAvailabilityPanel
+                layout="compact"
+                value={{
+                  sportsId: selectedSportsId,
+                  categoryId: selectedCategoryId,
+                  bookingDate: selectedBookingDate,
+                  slotId: selectedSlotId,
+                }}
+                onChange={(patch) => {
+                  if (patch.sportsId !== undefined) {
+                    setValue('sportsId', patch.sportsId);
+                  }
+                  if (patch.categoryId !== undefined) {
+                    setValue('categoryId', patch.categoryId);
+                  }
+                  if (patch.bookingDate !== undefined) {
+                    setValue('bookingDate', patch.bookingDate);
+                  }
+                  if (patch.slotId !== undefined) {
+                    setValue('slotId', patch.slotId);
+                  }
+                }}
+              />
+
+              {slotsStepError ? (
+                <p className="alert-error text-sm">{slotsStepError}</p>
+              ) : null}
+
+              <Button
+                type="button"
+                disabled={!slotsReadyForBooking}
+                onClick={handleSlotsContinue}
+              >
+                Continue to mobile verification
+              </Button>
+            </>
+          ) : null}
+
           {step === 'mobile' || step === 'otp' ? (
             <>
               <div>
@@ -508,6 +597,24 @@ export function BookingPage() {
                   {...digitsOnlyField(register('mobileNo'), MOBILE_NO_LENGTH)}
                 />
               </Field>
+
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-sm text-emerald-950">
+                <p className="font-semibold">Selected slot</p>
+                <p className="mt-1">
+                  {selectedSportName} · {selectedBookingDate}
+                  {selectedSlotLabel
+                    ? ` · ${formatPublicSlotLabel(selectedSlotLabel)}`
+                    : ''}
+                </p>
+                <Button
+                  type="button"
+                  variant="link"
+                  className="text-emerald-900 h-auto p-0"
+                  onClick={() => setStep('slots')}
+                >
+                  Change slot
+                </Button>
+              </div>
 
               {step === 'mobile' ? (
                 <div className="space-y-4">
@@ -640,101 +747,16 @@ export function BookingPage() {
                 <ExistingUserDetailsPanel profile={existingUserProfile} />
               ) : null}
 
-              <div className="border-t border-neutral-200 pt-8">
-                <h2 className="text-xl font-bold text-neutral-900">Sport Selection</h2>
-                <p className="mt-1 text-sm text-neutral-600">
-                  Choose your booking sport, date, sub-category if applicable, and time slot.
-                </p>
-              </div>
-
-              <div className="grid gap-6 sm:grid-cols-2">
-                <Field label="Sport" error={errors.sportsId?.message}>
-                  <select
-                    id="sportsId"
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-                    disabled={sportsLoading || sports.length === 0}
-                    {...register('sportsId')}
-                  >
-                    {sports.length === 0 ? (
-                      <option value="">No sports available</option>
-                    ) : (
-                      sports.map((sport) => (
-                        <option key={sport.sportsId} value={sport.sportsId}>
-                          {sport.sportsName}
-                        </option>
-                      ))
-                    )}
-                  </select>
-                </Field>
-
-                <Field label="Booking Date" error={errors.bookingDate?.message}>
-                  <Input
-                    id="bookingDate"
-                    type="date"
-                    min={formatDateInputValue(new Date())}
-                    {...register('bookingDate')}
-                  />
-                </Field>
-              </div>
-
-              {requiresSubCategory ? (
-                <Field label="Sub-Category" error={errors.categoryId?.message}>
-                  <select
-                    id="categoryId"
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-                    {...register('categoryId', {
-                      required: 'Please select a sub-category',
-                    })}
-                  >
-                    <option value="">Select sub-category</option>
-                    {filteredCategories.map((category) => (
-                      <option key={category.categoryId} value={category.categoryId}>
-                        {category.categoryName}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-              ) : null}
-
-              {canLoadSlots ? (
-                <Field label="Available Slots" error={errors.slotId?.message}>
-                  {slotsLoading ? (
-                    <p className="text-sm text-neutral-600">Loading available slots...</p>
-                  ) : slotsError ? (
-                    <p className="text-sm text-red-600">
-                      {slotsQueryError instanceof ApiError
-                        ? slotsQueryError.message
-                        : 'Unable to load available slots. Please try again.'}
-                    </p>
-                  ) : requiresSlot ? (
-                    <select
-                      id="slotId"
-                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-                      {...register('slotId', {
-                        required: 'Please select an available slot',
-                      })}
-                    >
-                      <option value="">Select available slot</option>
-                      {availableSlots.map((slotOption) => (
-                        <option key={slotOption.slotId} value={slotOption.slotId}>
-                          {formatSlotLabel(slotOption)}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <p className="text-sm text-amber-800">
-                      No available slots for the selected sport and date
-                      {requiresSubCategory ? ', and sub-category' : ''}. Booked or
-                      overlapping slots are hidden. Try another date or contact the
-                      administrator.
-                    </p>
-                  )}
-                </Field>
-              ) : requiresSubCategory && selectedSportsId && selectedBookingDate ? (
-                <p className="text-sm text-amber-800">
-                  Please select a sub-category to view available slots.
-                </p>
-              ) : null}
+              <BookingSelectionSummary
+                sportName={selectedSportName}
+                bookingDate={selectedBookingDate}
+                slotLabel={
+                  selectedSlotLabel
+                    ? formatPublicSlotLabel(selectedSlotLabel)
+                    : '—'
+                }
+                onChangeSlot={() => setStep('slots')}
+              />
 
               <div className="rounded-xl surface-highlight border p-6">
                 <h3 className="text-lg font-bold text-neutral-900">Fee Summary</h3>
@@ -834,6 +856,35 @@ export function BookingPage() {
         </form>
       </PageContainer>
     </>
+  );
+}
+
+function BookingSelectionSummary({
+  sportName,
+  bookingDate,
+  slotLabel,
+  onChangeSlot,
+}: {
+  sportName: string;
+  bookingDate: string;
+  slotLabel: string;
+  onChangeSlot: () => void;
+}) {
+  return (
+    <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-4 text-sm">
+      <p className="font-semibold text-neutral-900">Your booking slot</p>
+      <p className="mt-1 text-neutral-700">
+        {sportName} · {bookingDate} · {slotLabel}
+      </p>
+      <Button
+        type="button"
+        variant="link"
+        className="mt-1 h-auto p-0"
+        onClick={onChangeSlot}
+      >
+        Change slot
+      </Button>
+    </div>
   );
 }
 

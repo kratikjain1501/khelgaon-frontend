@@ -14,6 +14,7 @@ export const STUDENT_ROLE = 'Student';
 export const SUPER_ADMIN_ROLE = 'Super Admin';
 export const COACH_ROLE = 'Coach';
 export const MEMBER_ROLE = 'Member';
+export const EXTERNAL_USER_ROLE = 'External User';
 
 export const ADMIN_ASSIGNABLE_ROLE_NAMES = [
   SUPER_ADMIN_ROLE,
@@ -62,6 +63,10 @@ export function canAccessMemberPortal(user: AuthUser | null | undefined) {
     return false;
   }
 
+  if (isExternalBookingOnly(user)) {
+    return false;
+  }
+
   if (
     canManageMasterData(user) ||
     canManageRoles(user) ||
@@ -71,10 +76,15 @@ export function canAccessMemberPortal(user: AuthUser | null | undefined) {
   }
 
   return (
-    canViewOwnEnrollments(user) ||
-    user.authType === 'otp' ||
-    isStudent(user) ||
-    (user.linkedStudentCount ?? 0) > 0
+    (canViewOwnEnrollments(user) &&
+      (user.authType === 'otp' ||
+        isStudent(user) ||
+        isMember(user) ||
+        (user.linkedStudentCount ?? 0) > 0)) ||
+    (isExternalUser(user) &&
+      (isStudent(user) ||
+        isMember(user) ||
+        (user.linkedStudentCount ?? 0) > 0))
   );
 }
 
@@ -142,6 +152,35 @@ export function isMember(user: AuthUser | null | undefined) {
   return hasRole(user, MEMBER_ROLE);
 }
 
+export function isExternalUser(user: AuthUser | null | undefined) {
+  return hasRole(user, EXTERNAL_USER_ROLE);
+}
+
+/** Slot booking only — External User with no Student/Member/linked students on mobile. */
+export function isExternalBookingOnly(user: AuthUser | null | undefined) {
+  if (!user || !isExternalUser(user)) {
+    return false;
+  }
+
+  if (isStudent(user) || isMember(user)) {
+    return false;
+  }
+
+  if ((user.linkedStudentCount ?? 0) > 0) {
+    return false;
+  }
+
+  if (isStaffAdminPortalUser(user)) {
+    return false;
+  }
+
+  return true;
+}
+
+export function canAccessMyBookings(user: AuthUser | null | undefined) {
+  return canAccessMemberPortal(user) || isExternalUser(user);
+}
+
 function isStaffAdminPortalUser(user: AuthUser) {
   return (
     canManageUsers(user) ||
@@ -161,29 +200,22 @@ export function canManageMembersAndFamily(user: AuthUser | null | undefined) {
   );
 }
 
-/**
- * Member portal: add family under the household mobile. Backend still requires a
- * Member account on that mobile — students logging in on the same number can open
- * the page; the API rejects if no member exists.
- */
-export function canManageHouseholdFamily(user: AuthUser | null | undefined) {
+/** My Family page — Member role only (view-only; Super Admin manages family from admin). */
+export function canViewHouseholdFamily(user: AuthUser | null | undefined) {
   if (!user) {
     return false;
   }
 
-  if (canManageUsers(user)) {
+  if (canManageUsers(user) || isSuperAdmin(user)) {
     return false;
   }
 
-  if (isMember(user)) {
-    return true;
-  }
+  return isMember(user);
+}
 
-  return (
-    user.authType === 'otp' &&
-    canViewOwnEnrollments(user) &&
-    !isStaffAdminPortalUser(user)
-  );
+/** @deprecated Use canViewHouseholdFamily — members cannot add/edit family. */
+export function canManageHouseholdFamily(user: AuthUser | null | undefined) {
+  return canViewHouseholdFamily(user);
 }
 
 /** Coach without global enrollment access: everything they see is limited to their assigned sport. */
@@ -204,6 +236,10 @@ export function getPostLoginRoute(user: AuthUser) {
     return '/my-enrollments';
   }
 
+  if (isExternalBookingOnly(user) || isExternalUser(user)) {
+    return '/my-bookings';
+  }
+
   return '/profile';
 }
 
@@ -216,6 +252,10 @@ export function getAccountPortalLabel(user: AuthUser) {
 
   if (route === '/my-enrollments') {
     return 'My enrollments';
+  }
+
+  if (route === '/my-bookings') {
+    return 'My bookings';
   }
 
   return 'My account';

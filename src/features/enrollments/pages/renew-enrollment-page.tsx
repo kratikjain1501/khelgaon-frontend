@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { getHdfcPaymentStatus } from '@/lib/api/payments';
 import { formatDate } from '@/lib/format/date';
+import { RenewalCoverageNotice } from '@/features/enrollments/components/renewal-coverage-notice';
 
 function formatAmount(amount: string) {
   const n = Number(amount);
@@ -229,23 +230,18 @@ export function RenewEnrollmentPage() {
       <div className="space-y-5 rounded-xl border bg-white p-4 shadow-sm sm:p-6">
         <p className="text-sm text-neutral-700">
           Choose a <strong>new payment period</strong> (e.g. switch from monthly
-          to yearly). One-time registration fee is not charged again on renewal.
+          to yearly). One-time registration fee is not charged again while your
+          sport enrollment stays active (not deactivated).
         </p>
-        {enrollment.renewalAnchoredToPaymentDate ? (
-          <p className="rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
-            Coach/admin has re-activated this <strong>sport</strong> enrollment.
-            Your next paid period will start on the{' '}
-            <strong>payment date</strong> (not back-dated to your old end date).
-          </p>
-        ) : (
-          <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-            Even if you pay after a long gap, validity continues from{' '}
-            <strong>the day after your previous end date</strong> (
-            {formatDate(enrollment.endDate)}). To start fresh from the payment day instead,
-            ask coach/admin to deactivate and re-activate this{' '}
-            <strong>sport only</strong> (other sports are not affected).
-          </p>
-        )}
+        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          Even if you pay days later, validity runs from{' '}
+          <strong>the day after your previous end date</strong> (
+          {formatDate(enrollment.endDate)} → next period starts the following
+          day). If you will be away and do not want to pay for those days, ask
+          your coach to <strong>deactivate</strong> this sport enrollment before
+          you leave — after deactivation you must enroll fresh and registration
+          fee applies again from the payment date.
+        </p>
 
         <div className="space-y-2">
           <Label htmlFor="renew-period">Payment period</Label>
@@ -288,6 +284,19 @@ export function RenewEnrollmentPage() {
         ) : null}
 
         {feeQuote ? (
+          <RenewalCoverageNotice
+            coverageStart={feeQuote.projectedCoverageStart}
+            coverageEnd={feeQuote.projectedCoverageEnd}
+            periodName={feeQuote.periodName}
+            awaitingPeriodSelection={
+              Boolean(periodId) && !feeQuote.projectedCoverageStart
+            }
+          />
+        ) : (
+          <RenewalCoverageNotice awaitingPeriodSelection />
+        )}
+
+        {feeQuote ? (
           <dl className="grid gap-2 rounded-lg bg-neutral-50 p-4 text-sm">
             <div className="flex justify-between">
               <dt className="text-neutral-600">Registration (renewal)</dt>
@@ -307,26 +316,16 @@ export function RenewEnrollmentPage() {
               <dt>Total to pay</dt>
               <dd>Rs {formatAmount(feeQuote.totalFee)}</dd>
             </div>
-            {feeQuote.projectedCoverageStart &&
-            feeQuote.projectedCoverageEnd ? (
-              <p className="text-xs text-neutral-600">
-                New validity:{' '}
-                <strong>{formatDate(feeQuote.projectedCoverageStart)}</strong> to{' '}
-                <strong>{formatDate(feeQuote.projectedCoverageEnd)}</strong> (
-                {feeQuote.periodName}).
-                {feeQuote.renewalAnchoredToPaymentDate
-                  ? ' Period starts on payment date (admin re-activation).'
-                  : ' Period continues from your previous end date, not the payment day.'}
-              </p>
-            ) : (
-              <p className="text-xs text-neutral-500">
-                Select a period to preview new start and end dates.
-              </p>
-            )}
           </dl>
         ) : null}
 
         {error ? <p className="alert-error text-sm">{error}</p> : null}
+
+        {feeQuote?.projectedCoverageStart && feeQuote.projectedCoverageEnd ? (
+          <p className="text-center text-xs text-neutral-600">
+            By paying, you agree to the renewal dates shown above.
+          </p>
+        ) : null}
 
         <Button
           type="button"

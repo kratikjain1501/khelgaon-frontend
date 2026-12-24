@@ -24,9 +24,11 @@ import {
   canManageRoles,
   canManageUsers,
   canAccessMemberPortal,
-  canManageHouseholdFamily,
+  canViewHouseholdFamily,
   canViewAssignedSportEnrollments,
   canViewDashboard,
+  canAccessMyBookings,
+  isExternalBookingOnly,
   hasPermission,
   PERMISSIONS,
 } from '@/lib/auth/permissions';
@@ -112,17 +114,25 @@ const masterDataNavItems: AppNavItem[] = [
   },
 ];
 
+const bookingOnlyNavItems: AppNavItem[] = [
+  { to: '/my-bookings', label: 'My Bookings', icon: BookOpen },
+];
+
 export function buildAppNavSections(user: AuthUser | null) {
   const sections: AppNavSection[] = [];
 
-  if (canAccessMemberPortal(user)) {
+  if (isExternalBookingOnly(user)) {
+    sections.push({ title: 'Slot booking', items: bookingOnlyNavItems });
+  } else if (canAccessMemberPortal(user)) {
     const portalItems = [...studentNavItemsBase];
 
-    if (canManageHouseholdFamily(user)) {
+    if (canViewHouseholdFamily(user)) {
       portalItems.splice(1, 0, memberPortalFamilyNavItem);
     }
 
     sections.push({ title: 'Member Portal', items: portalItems });
+  } else if (canAccessMyBookings(user)) {
+    sections.push({ title: 'Bookings', items: bookingOnlyNavItems });
   }
 
   if (canViewDashboard(user)) {
