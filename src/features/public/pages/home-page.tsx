@@ -3,12 +3,9 @@ import {
   ArrowRight,
   CalendarCheck,
   ClipboardList,
-  Dumbbell,
   MapPin,
   Phone,
   Star,
-  Target,
-  Waves,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { AppLogo } from '@/components/brand/app-logo';
@@ -20,35 +17,32 @@ import { SportsGrid } from '@/features/public/components/sports-grid';
 import { CONTACT_INFO } from '@/features/public/data/navigation';
 import { usePublicSiteContent } from '@/features/public/hooks/use-public-data';
 import { usePublicSportsMeta } from '@/features/public/hooks/use-public-sports-meta';
-import { pageSectionClasses, uiConfig } from '@/styles/ui-config';
+import { pageSectionClasses } from '@/styles/ui-config';
 import { cn } from '@/lib/utils';
 
 const NO_SPORT_SEARCH = { sportId: undefined } as const;
 
-/** Number of achievements / activities previewed on the home page. */
-const HOME_PREVIEW_COUNT = 3;
+/** Achievements / gallery items shown on the home page before “view all”. */
+const HOME_PREVIEW_COUNT = 2;
 
-const FACILITIES = [
-  {
-    icon: Dumbbell,
-    title: 'Indoor & outdoor arenas',
-    description:
-      'Multi-sport halls, courts, and grounds built for training and competition.',
-    featured: true,
-  },
-  {
-    icon: Waves,
-    title: 'Olympic-size pool',
-    description: 'Morning and evening swim memberships & coaching.',
-    featured: false,
-  },
-  {
-    icon: Target,
-    title: 'Precision sports',
-    description: 'Archery, rifle range, and dedicated coaching zones.',
-    featured: false,
-  },
-] as const;
+function SiteContentPreviewSkeleton() {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2">
+      {Array.from({ length: HOME_PREVIEW_COUNT }).map((_, index) => (
+        <div
+          key={index}
+          className="overflow-hidden rounded-2xl border border-border bg-card"
+        >
+          <div className="aspect-[4/3] animate-pulse bg-muted" />
+          <div className="space-y-3 p-5">
+            <div className="h-5 w-3/4 animate-pulse rounded bg-muted" />
+            <div className="h-4 w-full animate-pulse rounded bg-muted" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function SectionTop({
   eyebrow,
@@ -102,8 +96,12 @@ export function HomePage() {
     countWithPlus,
     isLoading: sportsLoading,
   } = usePublicSportsMeta();
-  const { data: achievements = [] } = usePublicSiteContent('achievement');
-  const { data: activities = [] } = usePublicSiteContent('activity');
+  const {
+    data: achievements = [],
+    isLoading: achievementsLoading,
+  } = usePublicSiteContent('achievement');
+  const { data: activities = [], isLoading: activitiesLoading } =
+    usePublicSiteContent('activity');
 
   return (
     <div className="bg-background">
@@ -238,73 +236,63 @@ export function HomePage() {
         )}
       </PageContainer>
 
-      {achievements.length > 0 ? (
-        <section className="border-y border-border bg-card/70">
-          <PageContainer as="div" width="wide">
-            <SectionTop
-              eyebrow="Pride of Khelgaon"
-              title="Achievements"
-              subtitle="Medals, records and milestones from our athletes and teams."
-              action={
-                <ViewAllButton to="/achievements" label="All achievements" />
-              }
-            />
+      <section className="border-y border-border bg-card/70">
+        <PageContainer as="div" width="wide">
+          <SectionTop
+            eyebrow="Pride of Khelgaon"
+            title="Achievements"
+            subtitle="Medals, records and milestones from our athletes and teams."
+            action={
+              <ViewAllButton to="/achievements" label="View all achievements" />
+            }
+          />
+          {achievementsLoading ? (
+            <SiteContentPreviewSkeleton />
+          ) : achievements.length > 0 ? (
             <SiteContentGrid
               items={achievements.slice(0, HOME_PREVIEW_COUNT)}
             />
-          </PageContainer>
-        </section>
-      ) : null}
-
-      <PageContainer width="wide">
-        <SectionHeader
-          eyebrow="Campus"
-          title="Built for athletes"
-          subtitle="World-class infrastructure in the heart of Udaipur."
-          className="mb-8 sm:mb-10"
-        />
-        <div className={cn('grid md:grid-cols-3', uiConfig.gap.grid)}>
-          {FACILITIES.map(({ icon: Icon, title, description, featured }) => (
-            <article
-              key={title}
-              className={cn(
-                'home-facility-card flex flex-col rounded-2xl border border-border bg-card p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-7',
-                featured &&
-                  'border-primary/30 bg-gradient-to-br from-primary/[0.07] to-card md:-mt-1 md:mb-1 md:shadow-md',
-              )}
-            >
-              <div
-                className={cn(
-                  'mb-5 flex size-12 items-center justify-center rounded-2xl',
-                  featured
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'bg-primary/10 text-primary',
-                )}
+          ) : (
+            <p className="text-muted-foreground text-sm">
+              Highlights from our athletes will appear here soon.{' '}
+              <Link
+                to="/achievements"
+                className="text-primary font-semibold underline-offset-2 hover:underline"
               >
-                <Icon className="size-6" />
-              </div>
-              <h3 className="text-lg font-bold text-foreground">{title}</h3>
-              <p className="text-muted-foreground mt-2 flex-1 text-sm leading-relaxed">
-                {description}
-              </p>
-            </article>
-          ))}
-        </div>
-      </PageContainer>
+                View achievements page
+              </Link>
+            </p>
+          )}
+        </PageContainer>
+      </section>
 
-      {activities.length > 0 ? (
-        <section className="border-y border-border bg-card/70">
-          <PageContainer as="div" width="wide">
-            <SectionTop
-              eyebrow="Gallery"
-              title="Life at Khelgaon"
-              subtitle="Events, camps and training sessions on campus."
-              action={<ViewAllButton to="/gallery" label="Open gallery" />}
+      <section className="border-b border-border bg-background">
+        <PageContainer as="div" width="wide">
+          <SectionTop
+            eyebrow="Gallery"
+            title="Life at Khelgaon"
+            subtitle="Events, camps and training sessions on campus."
+            action={<ViewAllButton to="/gallery" label="View full gallery" />}
+          />
+          {activitiesLoading ? (
+            <SiteContentPreviewSkeleton />
+          ) : activities.length > 0 ? (
+            <SiteContentGrid
+              items={activities.slice(0, HOME_PREVIEW_COUNT)}
             />
-            <SiteContentGrid items={activities.slice(0, HOME_PREVIEW_COUNT)} />
-          </PageContainer>
-        </section>
-      ) : null}
+          ) : (
+            <p className="text-muted-foreground text-sm">
+              Photos from campus life will appear here soon.{' '}
+              <Link
+                to="/gallery"
+                className="text-primary font-semibold underline-offset-2 hover:underline"
+              >
+                View gallery page
+              </Link>
+            </p>
+          )}
+        </PageContainer>
+      </section>
 
       <PageContainer width="wide" spacing="compact">
         <div className="relative overflow-hidden rounded-3xl bg-slate-900 px-5 py-12 text-center text-white shadow-xl sm:px-12 sm:py-16">
@@ -324,8 +312,8 @@ export function HomePage() {
               Talk to the MPKG team
             </h2>
             <p className="mx-auto mt-4 text-sm leading-relaxed text-slate-300">
-              Submit an enquiry or call us — we will help you choose the right
-              sport and plan.
+              Call us or visit the Contact page — we will help you choose the
+              right sport and plan.
             </p>
             <div className="mt-9 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
               <Button
@@ -333,7 +321,7 @@ export function HomePage() {
                 size="lg"
                 className="h-12 rounded-full bg-brand-accent px-8 font-bold text-slate-900 hover:bg-brand-accent/90"
               >
-                <Link to="/enquiry">Submit enquiry</Link>
+                <Link to="/contact">Contact us</Link>
               </Button>
               <Button
                 asChild

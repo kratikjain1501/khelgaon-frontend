@@ -48,7 +48,7 @@ export function FeeStructurePage() {
         {!isLoading && !isError && (!chart || chart.rows.length === 0) ? (
           <p className="rounded-xl border border-border bg-muted p-5 text-center text-muted-foreground sm:p-8">
             Fee details will be published here soon. Please contact the office
-            or submit an enquiry for the latest rates.
+            for the latest rates.
           </p>
         ) : null}
 
@@ -120,8 +120,8 @@ export function FeeStructurePage() {
           </h3>
           <p className="mt-3 text-foreground">
             Form fees and one-time admission charges may apply separately. For
-            the latest admission details, visit the office or submit an enquiry
-            through our website.
+            the latest admission details, visit the office or see the Contact
+            page on this website.
           </p>
         </div>
       </PageContainer>

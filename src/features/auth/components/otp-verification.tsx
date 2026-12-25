@@ -5,9 +5,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiError } from '@/lib/api/client';
 import { sendOtp, verifyOtp, type OtpPurpose } from '@/lib/api/otp';
+import { getOtpInputLength, getUatFixedOtpHint } from '@/lib/otp/otp-ui-config';
 import { isValidMobileNo } from '@/lib/validation/identity';
 
-const OTP_LENGTH = 4;
+const OTP_LENGTH = getOtpInputLength();
 
 interface OtpVerificationProps {
   mobileNo: string;
@@ -86,7 +87,9 @@ export function OtpVerification({
       setHasSentOtp(true);
       setSuccessMessage(
         sentMessage ||
-          `OTP sent successfully. Use ${response.provider === 'fixed' ? '1234' : 'the SMS code'} to verify.`,
+          response.provider === 'fixed'
+            ? `OTP sent. On UAT enter the fixed code ${getUatFixedOtpHint() ?? 'from your env'} (no real SMS).`
+            : 'OTP sent successfully. Use the SMS code to verify.',
       );
       setCooldownSeconds(30);
       autoVerifyAttemptedRef.current = null;
@@ -133,7 +136,7 @@ export function OtpVerification({
     }
 
     if (!/^\d{4}$/.test(code.trim())) {
-      setErrorMessage('Enter the 4-digit OTP from your SMS.');
+      setErrorMessage('Enter the 4-digit OTP.');
       return;
     }
 

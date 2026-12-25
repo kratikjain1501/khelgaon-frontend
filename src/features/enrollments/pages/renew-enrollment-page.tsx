@@ -16,6 +16,9 @@ import { Label } from '@/components/ui/label';
 import { getHdfcPaymentStatus } from '@/lib/api/payments';
 import { formatDate } from '@/lib/format/date';
 import { RenewalCoverageNotice } from '@/features/enrollments/components/renewal-coverage-notice';
+import { Input } from '@/components/ui/input';
+import { useAuthStore } from '@/stores/auth.store';
+import { isSuperAdmin } from '@/lib/auth/permissions';
 
 function formatAmount(amount: string) {
   const n = Number(amount);
@@ -54,7 +57,10 @@ export function RenewEnrollmentPage() {
   const id = Number(enrollmentId);
   const [periodId, setPeriodId] = useState('');
   const [slotId, setSlotId] = useState('');
+  const [adminDiscountAmount, setAdminDiscountAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const authUser = useAuthStore((state) => state.user);
+  const isSuperAdminRenewal = isSuperAdmin(authUser);
 
   const enrollmentsQuery = useQuery({
     queryKey: ['my-enrollments'],
@@ -125,6 +131,23 @@ export function RenewEnrollmentPage() {
     enabled: canQuote && Boolean(enrollment),
   });
 
+  const feeQuote = feeQuoteQuery.data;
+  const actualTotalFee = feeQuote ? Number(feeQuote.originalTotalFee) : 0;
+  const parsedAdminDiscount = Number(adminDiscountAmount);
+  const adminDiscountValue =
+    isSuperAdminRenewal && !Number.isNaN(parsedAdminDiscount)
+      ? Math.max(0, parsedAdminDiscount)
+      : 0;
+  const finalPayableAmount = Math.max(0, actualTotalFee - adminDiscountValue);
+  const adminDiscountExceedsTotal =
+    isSuperAdminRenewal && adminDiscountValue > actualTotalFee;
+  const displayPayableAmount =
+    isSuperAdminRenewal && feeQuote?.adminDiscountAllowed
+      ? finalPayableAmount
+      : feeQuote
+        ? Number(feeQuote.totalFee)
+        : 0;
+
   const payMutation = useMutation({
     mutationFn: initiateRenewalCheckout,
   });
@@ -142,6 +165,11 @@ export function RenewEnrollmentPage() {
       return;
     }
 
+    if (isSuperAdminRenewal && adminDiscountValue > actualTotalFee) {
+      setError('Discount amount cannot be greater than the total fee.');
+      return;
+    }
+
     setError(null);
 
     try {
@@ -150,6 +178,9 @@ export function RenewEnrollmentPage() {
         periodId: Number(periodId),
         slotId: Number(resolvedSlotId),
         categoryId: enrollment.categoryId,
+        ...(isSuperAdminRenewal && adminDiscountValue > 0
+          ? { adminDiscountAmount: adminDiscountValue }
+          : {}),
       });
 
       if (
@@ -198,9 +229,10 @@ export function RenewEnrollmentPage() {
     return (
       <div className="space-y-4">
         <p className="alert-warning">
-          This enrollment cannot be renewed right now. If your plan is still
-          active, wait until the end date. If you left the sport, ask admin to
-          deactivate before renewing.
+          This enrollment cannot be renewed. You may already have a newer paid
+          enrollment for this sport, your plan may still be active (renew near
+          the end date), or this record was replaced after a fresh enrollment.
+          Use the latest enrollment on My Enrollments.
         </p>
         <Button asChild variant="outline">
           <Link to="/my-enrollments">Back</Link>
@@ -210,7 +242,6 @@ export function RenewEnrollmentPage() {
   }
 
   const hdfcOn = hdfcQuery.data?.enabled ?? false;
-  const feeQuote = feeQuoteQuery.data;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
@@ -298,24 +329,75 @@ export function RenewEnrollmentPage() {
 
         {feeQuote ? (
           <dl className="grid gap-2 rounded-lg bg-neutral-50 p-4 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-neutral-600">Registration (renewal)</dt>
-              <dd>Rs {formatAmount(feeQuote.registrationFee)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-neutral-600">Period fee</dt>
-              <dd>Rs {formatAmount(feeQuote.enrollmentFee)}</dd>
-            </div>
-            {feeQuote.memberDiscountApplied ? (
-              <div className="flex justify-between text-green-700">
-                <dt>Member discount ({feeQuote.memberDiscountPercent}%)</dt>
-                <dd>− Rs {formatAmount(feeQuote.memberDiscountAmount)}</dd>
-              </div>
-            ) : null}
-            <div className="flex justify-between font-semibold">
-              <dt>Total to pay</dt>
-              <dd>Rs {formatAmount(feeQuote.totalFee)}</dd>
-            </div>
+            {isSuperAdminRenewal && feeQuote.adminDiscountAllowed ? (
+              <>
+                <p className="alert-warning-sm mb-1">
+                  Super Admin renewal — enter a manual discount below.
+                </p>
+                <div className="flex justify-between">
+                  <dt className="text-neutral-600">Registration (renewal)</dt>
+                  <dd>Rs {formatAmount(feeQuote.originalRegistrationFee)}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-neutral-600">Period fee (actual)</dt>
+                  <dd>Rs {formatAmount(feeQuote.originalEnrollmentFee)}</dd>
+                </div>
+                <div className="flex justify-between font-semibold">
+                  <dt>Actual total</dt>
+                  <dd>Rs {formatAmount(feeQuote.originalTotalFee)}</dd>
+                </div>
+                <div className="space-y-2 border-t border-neutral-200 pt-3">
+                  <Label htmlFor="renew-admin-discount">
+                    Super Admin discount (Rs)
+                  </Label>
+                  <Input
+                    id="renew-admin-discount"
+                    inputMode="decimal"
+                    placeholder="e.g. 200"
+                    value={adminDiscountAmount}
+                    onChange={(event) =>
+                      setAdminDiscountAmount(
+                        event.target.value.replace(/[^\d.]/g, ''),
+                      )
+                    }
+                  />
+                  {adminDiscountExceedsTotal ? (
+                    <p className="text-destructive text-sm">
+                      Discount cannot exceed actual total fee.
+                    </p>
+                  ) : null}
+                </div>
+                <div className="flex justify-between text-green-800">
+                  <dt>Discount applied</dt>
+                  <dd>Rs {formatAmount(String(adminDiscountValue))}</dd>
+                </div>
+                <div className="flex justify-between text-base font-semibold">
+                  <dt>Final payable</dt>
+                  <dd>Rs {formatAmount(String(displayPayableAmount))}</dd>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex justify-between">
+                  <dt className="text-neutral-600">Registration (renewal)</dt>
+                  <dd>Rs {formatAmount(feeQuote.registrationFee)}</dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt className="text-neutral-600">Period fee</dt>
+                  <dd>Rs {formatAmount(feeQuote.enrollmentFee)}</dd>
+                </div>
+                {feeQuote.memberDiscountApplied ? (
+                  <div className="flex justify-between text-green-700">
+                    <dt>Member discount ({feeQuote.memberDiscountPercent}%)</dt>
+                    <dd>− Rs {formatAmount(feeQuote.memberDiscountAmount)}</dd>
+                  </div>
+                ) : null}
+                <div className="flex justify-between font-semibold">
+                  <dt>Total to pay</dt>
+                  <dd>Rs {formatAmount(feeQuote.totalFee)}</dd>
+                </div>
+              </>
+            )}
           </dl>
         ) : null}
 
@@ -335,6 +417,7 @@ export function RenewEnrollmentPage() {
             !feeQuote ||
             payMutation.isPending ||
             !periodId ||
+            adminDiscountExceedsTotal ||
             (slots.length > 0 && !slotId && slots.length !== 1)
           }
           onClick={() => void handlePay()}
@@ -342,7 +425,7 @@ export function RenewEnrollmentPage() {
           {payMutation.isPending
             ? 'Redirecting to payment…'
             : feeQuote
-              ? `Pay Rs ${formatAmount(feeQuote.totalFee)} & renew`
+              ? `Pay Rs ${formatAmount(String(displayPayableAmount))} & renew`
               : 'Select period to continue'}
         </Button>
       </div>

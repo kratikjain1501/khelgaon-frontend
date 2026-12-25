@@ -189,6 +189,7 @@ export interface RenewEnrollmentCheckoutRequest {
   periodId: number;
   slotId: number;
   categoryId?: number | null;
+  adminDiscountAmount?: number;
 }
 
 export interface InitiateEnrollmentVerificationRequest {

@@ -212,10 +212,37 @@ export function EnrollmentPage() {
   const isValidAadhar = isValidAadharNo(aadharNo);
   const hasAppliedAadharLookup = useRef(false);
 
+  const isLoggedInEnrollment = isAuthenticated && Boolean(authUser?.mobileNo);
+
+  const eligibilityQuery = useQuery({
+    queryKey: [
+      'enrollment-eligibility',
+      aadharNo.trim(),
+      selectedSportsId,
+      verificationToken,
+      isLoggedInEnrollment,
+    ],
+    queryFn: () =>
+      checkEnrollmentEligibility({
+        aadharNo: aadharNo.trim(),
+        sportsId: Number(selectedSportsId),
+        ...(verificationToken ? { verificationToken } : {}),
+      }),
+    enabled: step === 'details' && isValidAadhar && Boolean(selectedSportsId),
+  });
+
+  const alreadyEnrolled = eligibilityQuery.data?.alreadyEnrolled ?? false;
+  const canRenewEnrollment = eligibilityQuery.data?.canRenew ?? false;
+  const renewEnrollmentIdFromEligibility =
+    eligibilityQuery.data?.renewEnrollmentId ?? null;
+
   const householdOptionsQuery = useQuery({
     queryKey: ['enrollment-household-options', verificationToken],
     queryFn: () => getHouseholdEnrollmentOptions(verificationToken!),
-    enabled: step === 'details' && Boolean(verificationToken),
+    enabled:
+      step === 'details' &&
+      Boolean(verificationToken) &&
+      !canRenewEnrollment,
     staleTime: 60_000,
   });
   const householdOptions = useMemo(
@@ -259,11 +286,15 @@ export function EnrollmentPage() {
   const isExistingUser =
     !aadharLookupErrorMessage && Boolean(aadharLookupQuery.data?.found);
 
-  const savedProfile: ProfileValues | null = selectedHouseholdOption
-    ? profileFromHouseholdOption(selectedHouseholdOption)
-    : isExistingUser && aadharLookupQuery.data?.user
+  const savedProfile: ProfileValues | null = canRenewEnrollment
+    ? isExistingUser && aadharLookupQuery.data?.user
       ? applyEnrollmentUserLookup(aadharLookupQuery.data.user)
-      : null;
+      : null
+    : selectedHouseholdOption
+      ? profileFromHouseholdOption(selectedHouseholdOption)
+      : isExistingUser && aadharLookupQuery.data?.user
+        ? applyEnrollmentUserLookup(aadharLookupQuery.data.user)
+        : null;
   const isProfileFieldLocked = (field: ProfileField) =>
     savedProfile !== null && isSavedValueComplete(field, savedProfile[field]);
   const hasMissingSavedDetails =
@@ -353,7 +384,6 @@ export function EnrollmentPage() {
     );
   };
 
-  const isLoggedInEnrollment = isAuthenticated && Boolean(authUser?.mobileNo);
   const canEditMobile = canEditEnrollmentMobile(authUser);
   const isSuperAdminEnrollment = isSuperAdmin(authUser);
   const isMobileFieldDisabled =
@@ -413,27 +443,29 @@ export function EnrollmentPage() {
     hasAppliedAadharLookup.current = true;
   }, [aadharLookupQuery.data, selectedFamilyUserId, setValue, step]);
 
-  const eligibilityQuery = useQuery({
-    queryKey: [
-      'enrollment-eligibility',
-      aadharNo.trim(),
-      selectedSportsId,
-      verificationToken,
-      isLoggedInEnrollment,
-    ],
-    queryFn: () =>
-      checkEnrollmentEligibility({
-        aadharNo: aadharNo.trim(),
-        sportsId: Number(selectedSportsId),
-        ...(verificationToken ? { verificationToken } : {}),
-      }),
-    enabled: step === 'details' && isValidAadhar && Boolean(selectedSportsId),
-  });
+  useEffect(() => {
+    if (!canRenewEnrollment) {
+      return;
+    }
 
-  const alreadyEnrolled = eligibilityQuery.data?.alreadyEnrolled ?? false;
-  const canRenewEnrollment = eligibilityQuery.data?.canRenew ?? false;
-  const renewEnrollmentIdFromEligibility =
-    eligibilityQuery.data?.renewEnrollmentId ?? null;
+    setSelectedFamilyUserId(null);
+    setSelectedFamilyMemberId(null);
+  }, [canRenewEnrollment]);
+
+  useEffect(() => {
+    if (
+      !canRenewEnrollment ||
+      step !== 'details' ||
+      !verificationToken ||
+      !isValidAadhar
+    ) {
+      return;
+    }
+
+    void aadharLookupQuery.refetch();
+    // refetch when renewal mode activates; omit query object from deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- stable refetch
+  }, [canRenewEnrollment, step, verificationToken, isValidAadhar, aadharNo]);
 
   const filteredCategories = useMemo(
     () =>
@@ -709,10 +741,10 @@ export function EnrollmentPage() {
       ...(isSuperAdminEnrollment
         ? { adminDiscountAmount: adminDiscountValue }
         : {}),
-      ...(selectedHouseholdOption?.userId
+      ...(!canRenewEnrollment && selectedHouseholdOption?.userId
         ? { selectedFamilyUserId: selectedHouseholdOption.userId }
         : {}),
-      ...(selectedHouseholdOption?.familyMemberId
+      ...(!canRenewEnrollment && selectedHouseholdOption?.familyMemberId
         ? { selectedFamilyMemberId: selectedHouseholdOption.familyMemberId }
         : {}),
     };
@@ -889,7 +921,17 @@ export function EnrollmentPage() {
                 ) : null}
               </div>
 
-              {householdOptions.length > 0 ? (
+              {canRenewEnrollment ? (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 text-sm text-emerald-950">
+                  <p className="font-semibold">Renewal for this student only</p>
+                  <p className="mt-1">
+                    Details must match the Aadhar on the existing enrollment.
+                    You cannot switch to another household member during renew.
+                  </p>
+                </div>
+              ) : null}
+
+              {!canRenewEnrollment && householdOptions.length > 0 ? (
                 <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:p-5">
                   <div className="space-y-2">
                     <Label htmlFor="enrollFor">
@@ -937,25 +979,26 @@ export function EnrollmentPage() {
                   )}
                   {canManageHouseholdFamily(authUser) ? (
                     <p className="text-sm text-muted-foreground">
-                      Family member not in the list? Ask admin to add them under{' '}
-                      <strong>Members &amp; Family</strong>, then check{' '}
+                      Family member not in the list? Admin will add them on your
+                      household mobile — see{' '}
                       <Link to="/my-family" className="text-link font-medium">
                         My Family
-                      </Link>
-                      .
+                      </Link>{' '}
+                      once updated.
                     </p>
                   ) : null}
                 </div>
               ) : null}
 
-              {householdOptionsQuery.isSuccess &&
+              {!canRenewEnrollment &&
+              householdOptionsQuery.isSuccess &&
               householdOptions.length === 0 &&
               !isSuperAdminEnrollment ? (
                 <p className="alert-info text-sm">
-                  Member discount ke liye admin{' '}
-                  <strong>Members &amp; Family</strong> se Member account aur
-                  family list maintain karega. Enrollment par wahi list dikhegi
-                  — select karne par hi 50% discount lagega.
+                  MPKG member discount is internal: admin registers members at
+                  the office. After your mobile is linked, the household list
+                  appears here — select yourself or family to get the member
+                  rate. You cannot apply for membership online.
                 </p>
               ) : null}
 
@@ -972,8 +1015,9 @@ export function EnrollmentPage() {
                   Student Details
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Each Aadhar is linked to one mobile number only. Use a
-                  different Aadhar for each family member on this mobile.
+                  {canRenewEnrollment
+                    ? 'Renewal uses the enrolled student’s saved profile for this Aadhar.'
+                    : 'Each Aadhar is linked to one mobile number only. Use a different Aadhar for each family member on this mobile.'}
                 </p>
               </div>
 
@@ -981,8 +1025,8 @@ export function EnrollmentPage() {
                 <Input
                   id="aadharNo"
                   placeholder="12-digit Aadhar number"
-                  readOnly={Boolean(selectedHouseholdOption)}
-                  disabled={Boolean(selectedHouseholdOption)}
+                  readOnly={canRenewEnrollment || Boolean(selectedHouseholdOption)}
+                  disabled={canRenewEnrollment || Boolean(selectedHouseholdOption)}
                   onKeyDown={(event) => {
                     if (event.key === 'Tab') {
                       triggerAadharLookup();
@@ -1003,7 +1047,9 @@ export function EnrollmentPage() {
                     {aadharLookupErrorMessage}
                   </p>
                 ) : null}
-                {typedAadharHouseholdOption && !isSuperAdminEnrollment ? (
+                {typedAadharHouseholdOption &&
+                !canRenewEnrollment &&
+                !isSuperAdminEnrollment ? (
                   <p className="text-sm text-amber-800">
                     This Aadhar belongs to {typedAadharHouseholdOption.name} in
                     your family list.{' '}

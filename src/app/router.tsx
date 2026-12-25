@@ -24,15 +24,11 @@ import { ProfilePage } from '@/features/users/pages/profile-page';
 import { AboutPage } from '@/features/public/pages/about-page';
 import { AchievementsPage } from '@/features/public/pages/achievements-page';
 import { ContactPage } from '@/features/public/pages/contact-page';
-import { EnquiryPage } from '@/features/public/pages/enquiry-page';
 import { EnrollmentPage } from '@/features/public/pages/enrollment-page';
 import { FeeStructurePage } from '@/features/public/pages/fee-structure-page';
 import { SlotAvailabilityPage } from '@/features/public/pages/slot-availability-page';
 import { GalleryPage } from '@/features/public/pages/gallery-page';
 import { HomePage } from '@/features/public/pages/home-page';
-import { MembershipPage } from '@/features/public/pages/membership-page';
-import { PressNotePage } from '@/features/public/pages/press-note-page';
-import { PressNoteDetailPage } from '@/features/public/pages/press-note-detail-page';
 import { SportsPage } from '@/features/public/pages/sports-page';
 import { BookingPage } from '@/features/booking/public/pages/booking-page';
 import { PaymentCheckoutPage } from '@/features/public/pages/payment-checkout-page';
@@ -106,12 +102,6 @@ const slotAvailabilityRoute = createRoute({
   component: SlotAvailabilityPage,
 });
 
-const enquiryRoute = createRoute({
-  getParentRoute: () => publicLayoutRoute,
-  path: '/enquiry',
-  component: EnquiryPage,
-});
-
 const enrollRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/enroll',
@@ -171,12 +161,6 @@ const paymentReturnRoute = createRoute({
   component: PaymentReturnPage,
 });
 
-const membershipRoute = createRoute({
-  getParentRoute: () => publicLayoutRoute,
-  path: '/membership',
-  component: MembershipPage,
-});
-
 const idCardVerifyRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/card/verify/$userId',
@@ -193,18 +177,6 @@ const publicUserProfileRoute = createRoute({
     role: typeof search.role === 'string' ? search.role : '',
   }),
   component: PublicUserProfileRoutePage,
-});
-
-const pressNoteRoute = createRoute({
-  getParentRoute: () => publicLayoutRoute,
-  path: '/press-note',
-  component: PressNotePage,
-});
-
-const pressNoteDetailRoute = createRoute({
-  getParentRoute: () => publicLayoutRoute,
-  path: '/press-note/$newsId',
-  component: PressNoteDetailPage,
 });
 
 const galleryRoute = createRoute({
@@ -602,16 +574,12 @@ const routeTree = rootRoute.addChildren([
     sportsRoute,
     feeStructureRoute,
     slotAvailabilityRoute,
-    enquiryRoute,
     enrollRoute,
     bookingsRoute,
     paymentCheckoutRoute,
     paymentReturnRoute,
-    membershipRoute,
     idCardVerifyRoute,
     publicUserProfileRoute,
-    pressNoteRoute,
-    pressNoteDetailRoute,
     galleryRoute,
     achievementsRoute,
     aboutRoute,

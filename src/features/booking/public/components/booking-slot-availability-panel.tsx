@@ -12,6 +12,7 @@ import {
   formatPublicSlotLabel,
 } from '@/lib/format/booking-slot';
 import { cn } from '@/lib/utils';
+import { BookingSlotPricingSummary } from '@/features/booking/public/components/booking-slot-pricing-summary';
 
 export type BookingSlotPickerState = {
   sportsId: string;
@@ -85,6 +86,9 @@ export function BookingSlotAvailabilityPanel({
     layout === 'page'
       ? 'grid gap-5 sm:grid-cols-2'
       : 'grid gap-4 sm:grid-cols-2';
+
+  const selectedSlot =
+    availableSlots.find((slot) => String(slot.slotId) === value.slotId) ?? null;
 
   return (
     <div className="space-y-6">
@@ -221,6 +225,14 @@ export function BookingSlotAvailabilityPanel({
             })}
           </ul>
         ) : null}
+
+        <BookingSlotPricingSummary
+          sportsId={value.sportsId}
+          categoryId={value.categoryId}
+          requiresSubCategory={requiresSubCategory}
+          slotId={value.slotId}
+          selectedSlot={selectedSlot}
+        />
       </div>
     </div>
   );

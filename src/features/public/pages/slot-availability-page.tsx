@@ -68,7 +68,7 @@ export function SlotAvailabilityPage() {
     <>
       <PageBanner
         title="Slot Availability"
-        subtitle="Pick a sport and date to see open facility slots. You can continue to booking only when a slot is available."
+        subtitle="Pick a sport and date to see open slots and booking fees. Continue to booking after you choose an available slot."
       />
 
       <PageContainer width="wide">
@@ -101,9 +101,6 @@ export function SlotAvailabilityPage() {
                 Continue to book
               </Button>
             )}
-            <Button asChild variant="outline">
-              <Link to="/fee-structure">View fee structure</Link>
-            </Button>
           </div>
 
           {!canBook ? (
