@@ -300,8 +300,6 @@ export function EnrollmentPage() {
   const hasUploadedPhotoThisSession = Boolean(profilePhotoUrl?.trim());
   const showProfilePhotoSection =
     step === 'details' && !canRenewEnrollment;
-  const needsPhotoBeforeSubmit =
-    showProfilePhotoSection && isValidAadhar && !photoSavedOnServer;
 
   const savedProfile: ProfileValues | null = canRenewEnrollment
     ? isExistingUser && aadharLookupQuery.data?.user
@@ -1684,16 +1682,21 @@ export function EnrollmentPage() {
 function Field({
   label,
   error,
+  hint,
   children,
 }: {
   label: string;
   error?: string;
+  hint?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="space-y-2">
       <Label>{label}</Label>
       {children}
+      {hint && !error ? (
+        <p className="text-muted-foreground text-xs">{hint}</p>
+      ) : null}
       {error ? <p className="text-destructive text-sm">{error}</p> : null}
     </div>
   );

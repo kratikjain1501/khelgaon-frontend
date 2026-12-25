@@ -594,7 +594,7 @@ function StatusHeader({ status }: { status: PaymentUiStatus }) {
         <h2 className={`text-xl font-semibold ${item.tone}`}>{item.title}</h2>
         {status === 'pending' ? (
           <p className="mt-1 text-xs text-neutral-500">
-            Auto-refresh every {PENDING_POLL_MS / 1000} seconds
+            Checking with the bank every few seconds (up to ~2 minutes)
           </p>
         ) : null}
       </div>
