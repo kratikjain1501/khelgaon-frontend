@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { PhotoUploadField } from '@/components/media/photo-upload-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -23,6 +25,9 @@ import {
   PINCODE_REGEX,
   pincodeField,
 } from '@/lib/validation/identity';
+import { uploadAdminMedia } from '@/lib/api/media';
+import { ApiError } from '@/lib/api/client';
+import { BloodGroupInput } from '@/components/forms/blood-group-input';
 
 const RELATIONSHIPS = [
   'Son',
@@ -34,8 +39,6 @@ const RELATIONSHIPS = [
   'Sister',
   'Other',
 ] as const;
-
-const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as const;
 
 const selectClassName =
   'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs';
@@ -82,7 +85,6 @@ const familyMemberSchema = z.object({
   name: nameField,
   relationshipLabel: z.string().min(1, 'Please select the relation'),
   aadharNo: aadharNoField,
-  mobileNo: mobileNoField,
   fatherName: z
     .string()
     .trim()
@@ -96,7 +98,11 @@ const familyMemberSchema = z.object({
       (value) => value <= new Date().toISOString().slice(0, 10),
       'Date of birth cannot be in the future',
     ),
-  bloodGroup: z.string().min(1, 'Please select the blood group'),
+  bloodGroup: z
+    .string()
+    .trim()
+    .min(1, 'Please enter the blood group')
+    .max(10, 'Blood group must be at most 10 characters'),
   pincode: pincodeField,
   emergencyNumber: optionalEmergencyNumberField,
   address: addressField,
@@ -110,7 +116,7 @@ type FormShellProps = {
 };
 
 type MemberFormProps = FormShellProps & {
-  onSubmit: (payload: CreateMemberPayload) => void;
+  onSubmit: (payload: CreateMemberPayload) => void | Promise<void>;
 };
 
 export function MemberForm({
@@ -118,6 +124,10 @@ export function MemberForm({
   errorMessage,
   onSubmit,
 }: MemberFormProps) {
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
+
   const {
     register,
     handleSubmit,
@@ -139,8 +149,28 @@ export function MemberForm({
     <form
       className="space-y-4"
       noValidate
-      onSubmit={handleSubmit((values) =>
-        onSubmit({
+      onSubmit={handleSubmit(async (values) => {
+        setPhotoError(null);
+        let photoUrl: string | undefined;
+
+        if (photoFile) {
+          setPhotoUploading(true);
+          try {
+            const uploaded = await uploadAdminMedia(photoFile, 'member');
+            photoUrl = uploaded.url;
+          } catch (error) {
+            setPhotoError(
+              error instanceof ApiError
+                ? error.message
+                : 'Unable to upload the photo.',
+            );
+            setPhotoUploading(false);
+            return;
+          }
+          setPhotoUploading(false);
+        }
+
+        await onSubmit({
           name: values.name,
           aadharNo: values.aadharNo,
           mobileNo: values.mobileNo,
@@ -150,8 +180,9 @@ export function MemberForm({
           ...(values.emergencyNumber
             ? { emergencyNumber: values.emergencyNumber }
             : {}),
-        }),
-      )}
+          ...(photoUrl ? { photoUrl } : {}),
+        });
+      })}
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Member Name" error={errors.name?.message}>
@@ -199,11 +230,24 @@ export function MemberForm({
             />
           </Field>
         </div>
+        <div className="sm:col-span-2">
+          <PhotoUploadField
+            id="member-photo"
+            label="Member photo (optional)"
+            isUploading={photoUploading}
+            onFileSelected={async (file) => {
+              setPhotoFile(file);
+            }}
+          />
+          {photoError ? (
+            <p className="text-destructive text-sm">{photoError}</p>
+          ) : null}
+        </div>
       </div>
 
       {errorMessage ? <p className="alert-error-sm">{errorMessage}</p> : null}
 
-      <Button type="submit" disabled={isSubmitting}>
+      <Button type="submit" disabled={isSubmitting || photoUploading}>
         {isSubmitting ? 'Creating member...' : 'Create member'}
       </Button>
     </form>
@@ -211,17 +255,14 @@ export function MemberForm({
 }
 
 type FamilyMemberFormProps = FormShellProps & {
-  /** The member's mobile number, pre-filled so the family member can be enrolled from the member's login. */
+  /** Household mobile — always stored on the family member record (not editable in this form). */
   memberMobileNo: string;
-  /** Members adding their own family always use their own mobile number. */
-  lockMobile?: boolean;
   onSubmit: (payload: CreateFamilyMemberPayload) => void;
   onCancel?: () => void;
 };
 
 export function FamilyMemberForm({
   memberMobileNo,
-  lockMobile = false,
   isSubmitting,
   errorMessage,
   onSubmit,
@@ -237,7 +278,6 @@ export function FamilyMemberForm({
       name: '',
       relationshipLabel: RELATIONSHIPS[0],
       aadharNo: '',
-      mobileNo: memberMobileNo,
       fatherName: '',
       dateOfBirth: '',
       bloodGroup: '',
@@ -256,7 +296,7 @@ export function FamilyMemberForm({
           name: values.name,
           relationshipLabel: values.relationshipLabel,
           aadharNo: values.aadharNo,
-          mobileNo: values.mobileNo,
+          mobileNo: memberMobileNo,
           fatherName: values.fatherName,
           dateOfBirth: values.dateOfBirth,
           bloodGroup: values.bloodGroup,
@@ -290,21 +330,6 @@ export function FamilyMemberForm({
             {...digitsOnlyField(register('aadharNo'), AADHAR_NO_LENGTH)}
           />
         </Field>
-        <Field
-          label="Mobile Number"
-          error={errors.mobileNo?.message}
-          hint={
-            lockMobile
-              ? 'Family members use your mobile number, so you can enroll them from your login.'
-              : "Keep the member's mobile number so the member can enroll this person at the member rate."
-          }
-        >
-          <Input
-            placeholder="10-digit mobile number"
-            readOnly={lockMobile}
-            {...digitsOnlyField(register('mobileNo'), MOBILE_NO_LENGTH)}
-          />
-        </Field>
         <Field label="Father's Name" error={errors.fatherName?.message}>
           <Input placeholder="Father's full name" {...register('fatherName')} />
         </Field>
@@ -315,15 +340,16 @@ export function FamilyMemberForm({
             {...register('dateOfBirth')}
           />
         </Field>
-        <Field label="Blood Group" error={errors.bloodGroup?.message}>
-          <select className={selectClassName} {...register('bloodGroup')}>
-            <option value="">Select blood group</option>
-            {BLOOD_GROUPS.map((bloodGroup) => (
-              <option key={bloodGroup} value={bloodGroup}>
-                {bloodGroup}
-              </option>
-            ))}
-          </select>
+        <Field
+          label="Blood Group"
+          error={errors.bloodGroup?.message}
+          hint="Pick a suggestion or type a custom value"
+        >
+          <BloodGroupInput
+            datalistId="family-blood-group-options"
+            placeholder="e.g. B+"
+            {...register('bloodGroup')}
+          />
         </Field>
         <Field label="Pincode" error={errors.pincode?.message}>
           <Input
@@ -336,10 +362,15 @@ export function FamilyMemberForm({
           error={errors.emergencyNumber?.message}
         >
           <Input
-            placeholder="Defaults to the mobile number"
+            placeholder="Defaults to member's mobile"
             {...digitsOnlyField(register('emergencyNumber'), MOBILE_NO_LENGTH)}
           />
         </Field>
+        <p className="sm:col-span-2 text-muted-foreground text-sm">
+          Uses member mobile{' '}
+          <span className="font-medium text-foreground">{memberMobileNo}</span>{' '}
+          for household login and enrollment.
+        </p>
         <div className="sm:col-span-2">
           <Field label="Address" error={errors.address?.message}>
             <Textarea

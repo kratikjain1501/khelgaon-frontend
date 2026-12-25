@@ -13,7 +13,9 @@ import {
 import {
   SiteContentFormPanel,
   type SiteContentFormValues,
+  type SiteContentMediaFiles,
 } from '@/features/site-content-management/components/site-content-form-panel';
+import { uploadAdminMedia } from '@/lib/api/media';
 import { SiteContentList } from '@/features/site-content-management/components/site-content-list';
 import {
   useCreateSiteContent,
@@ -26,7 +28,9 @@ import type {
   ManagedSiteContentItem,
   SiteContentType,
 } from '@/lib/api/site-content';
+import { ApiError } from '@/lib/api/client';
 import { confirmDelete } from '@/lib/confirm';
+import { notifyError } from '@/lib/toast';
 import { scrollToCrudForm } from '@/lib/crud-form';
 import { uiConfig } from '@/styles/ui-config';
 
@@ -49,30 +53,90 @@ function SiteContentManagementPage({
   const [editingItem, setEditingItem] =
     useState<ManagedSiteContentItem | null>(null);
   const [deletingItemId, setDeletingItemId] = useState<number | null>(null);
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false);
 
-  const handleSubmit = async (values: SiteContentFormValues) => {
-    const isActive = Number(values.isActive);
+  const resolveImagePayload = async (
+    values: SiteContentFormValues,
+    media: SiteContentMediaFiles,
+  ) => {
+    const uploadPurpose =
+      contentType === 'achievement' ? 'achievement' : 'gallery';
 
-    if (!editingItem) {
-      await createMutation.mutateAsync({
-        title: values.title,
-        description: values.description,
-        imageUrl: values.imageUrl || undefined,
-        isActive,
-      });
-      return;
+    let imageUrl = values.imageUrl.trim() || undefined;
+
+    if (media.coverFile) {
+      const uploaded = await uploadAdminMedia(media.coverFile, uploadPurpose);
+      imageUrl = uploaded.url;
     }
 
-    await updateMutation.mutateAsync({
-      id: editingItem.contentId,
-      payload: {
-        title: values.title,
-        description: values.description,
-        imageUrl: values.imageUrl || null,
-        isActive,
-      },
-    });
-    setEditingItem(null);
+    let additionalImageUrls: string[] | undefined;
+
+    if (contentType === 'achievement') {
+      const uploadedExtras = await Promise.all(
+        media.newExtraFiles.map((file) =>
+          uploadAdminMedia(file, 'achievement'),
+        ),
+      );
+      additionalImageUrls = [
+        ...media.keptAdditionalUrls,
+        ...uploadedExtras.map((row) => row.url),
+      ];
+    }
+
+    return { imageUrl, additionalImageUrls };
+  };
+
+  const handleSubmit = async (
+    values: SiteContentFormValues,
+    media: SiteContentMediaFiles,
+  ) => {
+    const isActive = Number(values.isActive);
+
+    setIsUploadingMedia(true);
+    try {
+      const { imageUrl, additionalImageUrls } = await resolveImagePayload(
+        values,
+        media,
+      );
+
+      if (!editingItem) {
+        await createMutation.mutateAsync({
+          title: values.title,
+          description: values.description,
+          imageUrl,
+          ...(contentType === 'achievement' && additionalImageUrls?.length
+            ? { additionalImageUrls }
+            : {}),
+          isActive,
+        });
+        return;
+      }
+
+      await updateMutation.mutateAsync({
+        id: editingItem.contentId,
+        payload: {
+          title: values.title,
+          description: values.description,
+          imageUrl: imageUrl ?? null,
+          ...(contentType === 'achievement'
+            ? { additionalImageUrls: additionalImageUrls ?? [] }
+            : {}),
+          isActive,
+        },
+      });
+      setEditingItem(null);
+    } catch (error) {
+      const message =
+        error instanceof ApiError
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : 'Photo upload or save failed.';
+      notifyError(message);
+      throw error;
+    } finally {
+      setIsUploadingMedia(false);
+    }
   };
 
   const handleEdit = (item: ManagedSiteContentItem) => {
@@ -126,7 +190,11 @@ function SiteContentManagementPage({
           key={editingItem?.contentId ?? 'new'}
           contentType={contentType}
           editingItem={editingItem}
-          isSubmitting={createMutation.isPending || updateMutation.isPending}
+          isSubmitting={
+            isUploadingMedia ||
+            createMutation.isPending ||
+            updateMutation.isPending
+          }
           onSubmit={handleSubmit}
           onCancelEdit={() => setEditingItem(null)}
         />

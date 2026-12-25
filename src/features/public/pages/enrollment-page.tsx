@@ -31,7 +31,10 @@ import {
   canManageHouseholdFamily,
   isSuperAdmin,
 } from '@/lib/auth/permissions';
+import { PhotoUploadField } from '@/components/media/photo-upload-field';
+import { BloodGroupInput } from '@/components/forms/blood-group-input';
 import { useAadharUserLookup } from '@/lib/hooks/use-aadhar-user-lookup';
+import { uploadStudentProfilePhoto } from '@/lib/api/media';
 import { applyEnrollmentUserLookup } from '@/lib/user/apply-user-lookup';
 import { getHdfcPaymentStatus } from '@/lib/api/payments';
 import { startHdfcCheckout } from '@/lib/payment/start-hdfc-checkout';
@@ -173,6 +176,11 @@ export function EnrollmentPage() {
   const [selectedFamilyMemberId, setSelectedFamilyMemberId] = useState<
     number | null
   >(null);
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState<string | null>(null);
+  const [profilePhotoUploading, setProfilePhotoUploading] = useState(false);
+  const [profilePhotoError, setProfilePhotoError] = useState<string | null>(
+    null,
+  );
 
   const {
     register,
@@ -272,8 +280,7 @@ export function EnrollmentPage() {
     aadharNo,
     verificationToken,
     'enrollment',
-    false,
-    { manual: true },
+    step === 'details' && Boolean(verificationToken),
   );
 
   const aadharLookupErrorMessage =
@@ -285,6 +292,16 @@ export function EnrollmentPage() {
 
   const isExistingUser =
     !aadharLookupErrorMessage && Boolean(aadharLookupQuery.data?.found);
+
+  const photoSavedOnServer = Boolean(
+    aadharLookupQuery.data?.user?.hasProfilePhoto ||
+      aadharLookupQuery.data?.user?.photoUrl?.trim(),
+  );
+  const hasUploadedPhotoThisSession = Boolean(profilePhotoUrl?.trim());
+  const showProfilePhotoSection =
+    step === 'details' && !canRenewEnrollment;
+  const needsPhotoBeforeSubmit =
+    showProfilePhotoSection && isValidAadhar && !photoSavedOnServer;
 
   const savedProfile: ProfileValues | null = canRenewEnrollment
     ? isExistingUser && aadharLookupQuery.data?.user
@@ -300,6 +317,40 @@ export function EnrollmentPage() {
   const hasMissingSavedDetails =
     savedProfile !== null &&
     PROFILE_FIELDS.some((field) => !isProfileFieldLocked(field));
+
+  useEffect(() => {
+    setProfilePhotoUrl(null);
+    setProfilePhotoError(null);
+  }, [aadharNo]);
+
+  const handleProfilePhotoSelected = async (file: File) => {
+    if (!verificationToken || !verifiedMobile) {
+      setProfilePhotoError('Verify mobile number before uploading a photo.');
+      throw new Error('missing verification');
+    }
+
+    setProfilePhotoUploading(true);
+    setProfilePhotoError(null);
+
+    try {
+      const uploaded = await uploadStudentProfilePhoto({
+        file,
+        verificationToken,
+        aadharNo: aadharNo.trim(),
+        mobileNo: verifiedMobile,
+      });
+      setProfilePhotoUrl(uploaded.url);
+    } catch (error) {
+      const message =
+        error instanceof ApiError
+          ? error.message
+          : 'Unable to upload the photo. Please try again.';
+      setProfilePhotoError(message);
+      throw error;
+    } finally {
+      setProfilePhotoUploading(false);
+    }
+  };
 
   const triggerAadharLookup = () => {
     if (
@@ -720,6 +771,13 @@ export function EnrollmentPage() {
       return;
     }
 
+    if (!photoSavedOnServer && !profilePhotoUrl?.trim()) {
+      setSubmitError(
+        'Please upload a student photo (max 500 KB) before Pay & Enroll. This is required only once per student.',
+      );
+      return;
+    }
+
     const enrollmentPayload = {
       verificationToken,
       aadharNo: values.aadharNo.trim(),
@@ -747,6 +805,7 @@ export function EnrollmentPage() {
       ...(!canRenewEnrollment && selectedHouseholdOption?.familyMemberId
         ? { selectedFamilyMemberId: selectedHouseholdOption.familyMemberId }
         : {}),
+      ...(profilePhotoUrl?.trim() ? { photoUrl: profilePhotoUrl.trim() } : {}),
     };
 
     const quoteForPay = feeQuoteQuery.data;
@@ -784,6 +843,9 @@ export function EnrollmentPage() {
           mobileNo: values.mobileNo.trim(),
           context: 'enrollment',
           enrollmentCheckoutToken: response.checkoutToken,
+          ...(profilePhotoUrl?.trim()
+            ? { enrollmentPhotoUrl: profilePhotoUrl.trim() }
+            : {}),
         });
         return;
       }
@@ -1021,6 +1083,50 @@ export function EnrollmentPage() {
                 </p>
               </div>
 
+              {showProfilePhotoSection ? (
+                <div className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-4">
+                  <p className="text-sm font-semibold text-foreground">
+                    Student photo
+                  </p>
+                  {!isValidAadhar ? (
+                    <p className="text-muted-foreground text-xs">
+                      Enter a valid 12-digit Aadhar below to upload the student
+                      photo (required once per student, max 500 KB).
+                    </p>
+                  ) : photoSavedOnServer ? (
+                    <p className="text-sm text-emerald-800">
+                      Photo is already saved for this student. You do not need
+                      to upload again for another sport.
+                    </p>
+                  ) : hasUploadedPhotoThisSession ? (
+                    <p className="text-sm text-emerald-800">
+                      Photo uploaded. You can change it before submitting
+                      enrollment.
+                    </p>
+                  ) : null}
+                  {!photoSavedOnServer ? (
+                    <>
+                      <p className="text-muted-foreground text-xs">
+                        Passport-style photo, max 500 KB. Required the first
+                        time this student enrolls.
+                      </p>
+                      <PhotoUploadField
+                        id="enrollment-profile-photo"
+                        remotePreviewUrl={profilePhotoUrl}
+                        isUploading={profilePhotoUploading}
+                        disabled={!isValidAadhar || !verificationToken}
+                        onFileSelected={handleProfilePhotoSelected}
+                      />
+                      {profilePhotoError ? (
+                        <p className="text-destructive text-sm" role="alert">
+                          {profilePhotoError}
+                        </p>
+                      ) : null}
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
+
               <Field label="Aadhar Number" error={errors.aadharNo?.message}>
                 <Input
                   id="aadharNo"
@@ -1113,9 +1219,14 @@ export function EnrollmentPage() {
               </Field>
 
               <div className="grid gap-6 sm:grid-cols-2">
-                <Field label="Blood Group" error={errors.bloodGroup?.message}>
-                  <Input
+                <Field
+                  label="Blood Group"
+                  error={errors.bloodGroup?.message}
+                  hint="Pick a suggestion or type a custom value"
+                >
+                  <BloodGroupInput
                     id="bloodGroup"
+                    datalistId="enrollment-blood-group-options"
                     maxLength={10}
                     placeholder="e.g. B+"
                     readOnly={isProfileFieldLocked('bloodGroup')}

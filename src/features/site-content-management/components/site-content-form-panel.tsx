@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { PencilLine, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { AchievementExtraPhotos } from '@/features/site-content-management/components/achievement-extra-photos';
 import { ImagePicker } from '@/features/site-content-management/components/image-picker';
 import { usePickedImage } from '@/features/site-content-management/hooks/use-picked-image';
 import { SITE_CONTENT_CONFIG } from '@/features/site-content-management/site-content-config';
@@ -28,6 +30,8 @@ import {
   isActiveField,
   VALIDATION,
 } from '@/lib/validation/crud-validation';
+import { notifyError } from '@/lib/toast';
+import { ApiError } from '@/lib/api/client';
 
 const siteContentFormSchema = z.object({
   title: contentTitleField,
@@ -37,6 +41,12 @@ const siteContentFormSchema = z.object({
 });
 
 export type SiteContentFormValues = z.infer<typeof siteContentFormSchema>;
+
+export type SiteContentMediaFiles = {
+  coverFile: File | null;
+  keptAdditionalUrls: string[];
+  newExtraFiles: File[];
+};
 
 const EMPTY_VALUES: SiteContentFormValues = {
   title: '',
@@ -64,7 +74,10 @@ type SiteContentFormPanelProps = {
   contentType: SiteContentType;
   editingItem: ManagedSiteContentItem | null;
   isSubmitting: boolean;
-  onSubmit: (values: SiteContentFormValues) => Promise<void>;
+  onSubmit: (
+    values: SiteContentFormValues,
+    media: SiteContentMediaFiles,
+  ) => Promise<void>;
   onCancelEdit: () => void;
 };
 
@@ -83,6 +96,14 @@ export function SiteContentFormPanel({
   const itemLabel = config.itemLabel.toLowerCase();
   const isEditMode = editingItem !== null;
   const { pickedImage, pickImage } = usePickedImage();
+  const [keptAdditionalUrls, setKeptAdditionalUrls] = useState<string[]>([]);
+  const [newExtraFiles, setNewExtraFiles] = useState<File[]>([]);
+
+  useEffect(() => {
+    setKeptAdditionalUrls(editingItem?.additionalImageUrls ?? []);
+    setNewExtraFiles([]);
+    pickImage(null);
+  }, [editingItem?.contentId]);
 
   const {
     control,
@@ -105,16 +126,39 @@ export function SiteContentFormPanel({
     : null;
 
   const submit = handleSubmit(async (values) => {
+    const hasCover =
+      Boolean(pickedImage?.file) ||
+      IMAGE_URL_REGEX.test(values.imageUrl.trim());
+
+    if (!hasCover) {
+      notifyError(
+        'Please choose a cover photo (upload file or paste an image link).',
+      );
+      return;
+    }
+
     try {
-      await onSubmit(values);
-    } catch {
-      // The mutation already showed the error toast; keep the entered values.
+      await onSubmit(values, {
+        coverFile: pickedImage?.file ?? null,
+        keptAdditionalUrls,
+        newExtraFiles,
+      });
+    } catch (error) {
+      const message =
+        error instanceof ApiError
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : 'Unable to save. Please try again.';
+      notifyError(message);
       return;
     }
 
     if (!isEditMode) {
       reset(EMPTY_VALUES);
       pickImage(null);
+      setKeptAdditionalUrls([]);
+      setNewExtraFiles([]);
     }
   });
 
@@ -180,6 +224,15 @@ export function SiteContentFormPanel({
             linkedImageUrl={linkedImageUrl}
             onPick={pickImage}
           />
+
+          {contentType === 'achievement' ? (
+            <AchievementExtraPhotos
+              keptUrls={keptAdditionalUrls}
+              extraFiles={newExtraFiles}
+              onKeptUrlsChange={setKeptAdditionalUrls}
+              onExtraFilesChange={setNewExtraFiles}
+            />
+          ) : null}
 
           <div className="space-y-2">
             <Label htmlFor="content-image-url">Image link (optional)</Label>

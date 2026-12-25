@@ -76,6 +76,7 @@ export interface PublicCreateEnrollmentRequest {
   adminDiscountAmount?: number;
   selectedFamilyUserId?: number;
   selectedFamilyMemberId?: number;
+  photoUrl?: string;
 }
 
 export interface StudentEnrollmentRecord {
@@ -263,7 +264,9 @@ export function initiateEnrollmentCheckout(
 
 export function completeEnrollmentAfterPayment(payload: {
   orderId: string;
-  checkoutToken: string;
+  checkoutToken?: string;
+  mobileNo?: string;
+  photoUrl?: string;
 }) {
   return apiFetch<PublicEnrollmentResponse>('/enrollments/public/complete', {
     method: 'POST',

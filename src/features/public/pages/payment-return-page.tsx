@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router';
 import {
   AlertCircle,
   CheckCircle2,
@@ -40,7 +40,9 @@ export type PaymentUiStatus =
   | 'failed'
   | 'error';
 
-const PENDING_POLL_MS = 5000;
+const PENDING_POLL_INITIAL_MS = 3000;
+const PENDING_POLL_MAX_MS = 12000;
+const PENDING_POLL_MAX_DURATION_MS = 2 * 60 * 1000;
 const DASHBOARD_REDIRECT_MS = 2500;
 
 const FAILED_GATEWAY_STATUSES = new Set([
@@ -60,11 +62,14 @@ function isFailedGatewayStatus(gatewayStatus: string | null | undefined) {
 }
 
 export function PaymentReturnPage() {
+  const params = useParams({ strict: false }) as { orderId?: string };
   const search = useSearch({ strict: false }) as PaymentReturnSearch;
   const searchRef = useRef(search);
   searchRef.current = search;
   const verifyInFlightRef = useRef(false);
   const verifyGenerationRef = useRef(0);
+  const pendingPollStartedAtRef = useRef<number | null>(null);
+  const pendingPollDelayRef = useRef(PENDING_POLL_INITIAL_MS);
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
   const [status, setStatus] = useState<PaymentUiStatus>('loading');
@@ -92,6 +97,7 @@ export function PaymentReturnPage() {
     const snapshot = readPaymentReturnSnapshot();
 
     const resolvedOrderId = (
+      params.orderId ??
       routeSearch.orderId ??
       routeSearch.order_id ??
       urlParams.orderId ??
@@ -124,6 +130,17 @@ export function PaymentReturnPage() {
     }
     sessionStorage.setItem(PAYMENT_SESSION.orderId, resolvedOrderId);
 
+    if (!mobileNo) {
+      if (!isStale()) {
+        setStatus('error');
+        setMessage(
+          'We need the mobile number used at checkout to verify payment. Open the link from the same browser session, or sign in and try again.',
+        );
+      }
+      verifyInFlightRef.current = false;
+      return;
+    }
+
     try {
       if (!isStale()) {
         setStatus((current) => (current === 'pending' ? 'pending' : 'loading'));
@@ -131,7 +148,7 @@ export function PaymentReturnPage() {
 
       const result = await confirmHdfcPayment({
         orderId: resolvedOrderId,
-        mobileNo: mobileNo || undefined,
+        mobileNo,
       });
 
       if (isStale()) {
@@ -174,19 +191,10 @@ export function PaymentReturnPage() {
       }
 
       if (result.paymentStatus !== 'Paid') {
-        const gateway = result.gatewayStatus?.trim().toUpperCase() ?? '';
-        const unpaidOnGateway =
-          gateway === 'NEW' || gateway === 'CREATED' || gateway === 'STARTED';
-
-        if (unpaidOnGateway) {
-          setStatus('failed');
-          setMessage(
-            'Payment was cancelled or not completed on the bank page. No enrollment or booking was saved. You may try again.',
-          );
-          return;
-        }
-
         setStatus('pending');
+        if (pendingPollStartedAtRef.current == null) {
+          pendingPollStartedAtRef.current = Date.now();
+        }
         setMessage(
           'Payment is still being confirmed by the bank. Do not pay again for the same enrollment or booking — this page will refresh automatically.',
         );
@@ -223,24 +231,45 @@ export function PaymentReturnPage() {
           setMessage(successMessage('enrollment', enrollmentRefId));
         }
 
-        if (serverFulfilled && enrollmentRefId != null && !enrollmentCheckoutToken) {
+        if (serverFulfilled && enrollmentRefId != null) {
           clearPaymentSession();
           clearPaymentReturnSnapshot();
           return;
         }
 
-        if (!enrollmentCheckoutToken?.trim()) {
+        const recoveryMobile =
+          mobileNo ||
+          sessionStorage.getItem(PAYMENT_SESSION.mobile)?.trim() ||
+          snapshot?.mobileNo?.trim();
+
+        if (
+          result.paymentStatus === 'Paid' &&
+          !enrollmentCheckoutToken?.trim() &&
+          !recoveryMobile
+        ) {
           setStatus('error');
           setMessage(
-            'Payment succeeded but the enrollment session expired. Contact support with your order reference.',
+            'Payment succeeded. Use the same browser you paid from, or contact support with your order reference so we can link enrollment without charging again.',
           );
           return;
         }
 
+        if (result.paymentStatus !== 'Paid') {
+          return;
+        }
+
         try {
+          const storedPhotoUrl =
+            sessionStorage.getItem(PAYMENT_SESSION.enrollmentPhotoUrl)?.trim() ||
+            undefined;
+
           const completed = await completeEnrollmentAfterPayment({
             orderId: resolvedOrderId,
-            checkoutToken: enrollmentCheckoutToken,
+            ...(enrollmentCheckoutToken?.trim()
+              ? { checkoutToken: enrollmentCheckoutToken.trim() }
+              : {}),
+            ...(recoveryMobile ? { mobileNo: recoveryMobile } : {}),
+            ...(storedPhotoUrl ? { photoUrl: storedPhotoUrl } : {}),
           });
 
           if (isStale()) {
@@ -268,6 +297,20 @@ export function PaymentReturnPage() {
           if (serverFulfilled && enrollmentRefId != null) {
             clearPaymentSession();
             clearPaymentReturnSnapshot();
+            return;
+          }
+
+          if (result.paymentStatus === 'Paid') {
+            const detail =
+              completeError instanceof ApiError
+                ? completeError.message
+                : null;
+            setStatus('pending');
+            setMessage(
+              detail
+                ? `Payment was successful. Enrollment save will retry automatically (${detail}). Do not pay again — keep this order reference.`
+                : 'Payment was successful. Enrollment save will retry automatically. Do not pay again — keep this order reference.',
+            );
             return;
           }
 
@@ -338,7 +381,7 @@ export function PaymentReturnPage() {
     } finally {
       verifyInFlightRef.current = false;
     }
-  }, [login, navigate]);
+  }, [login, navigate, params.orderId]);
 
   useEffect(() => {
     void verify();
@@ -357,14 +400,32 @@ export function PaymentReturnPage() {
 
   useEffect(() => {
     if (status !== 'pending') {
+      pendingPollStartedAtRef.current = null;
+      pendingPollDelayRef.current = PENDING_POLL_INITIAL_MS;
       return;
     }
 
-    const interval = window.setInterval(() => {
-      void verify();
-    }, PENDING_POLL_MS);
+    if (pendingPollStartedAtRef.current == null) {
+      pendingPollStartedAtRef.current = Date.now();
+    }
 
-    return () => window.clearInterval(interval);
+    const timeout = window.setTimeout(() => {
+      const started = pendingPollStartedAtRef.current ?? Date.now();
+      if (Date.now() - started > PENDING_POLL_MAX_DURATION_MS) {
+        setMessage(
+          'Still processing with the bank. We will update your enrollment or booking when confirmed — check My Enrollments / My Bookings later or contact support with your order reference.',
+        );
+        return;
+      }
+
+      pendingPollDelayRef.current = Math.min(
+        pendingPollDelayRef.current * 1.4,
+        PENDING_POLL_MAX_MS,
+      );
+      void verify();
+    }, pendingPollDelayRef.current);
+
+    return () => window.clearTimeout(timeout);
   }, [status, verify]);
 
   const storedContext = sessionStorage.getItem(
@@ -462,6 +523,7 @@ export function PaymentReturnPage() {
 
 function clearPaymentSession() {
   sessionStorage.removeItem(PAYMENT_SESSION.enrollmentCheckoutToken);
+  sessionStorage.removeItem(PAYMENT_SESSION.enrollmentPhotoUrl);
   sessionStorage.removeItem(PAYMENT_SESSION.bookingCheckoutToken);
   sessionStorage.removeItem(PAYMENT_SESSION.orderId);
   sessionStorage.removeItem(PAYMENT_SESSION.paymentUrl);

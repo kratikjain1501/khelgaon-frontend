@@ -6,8 +6,10 @@ import { Label } from '@/components/ui/label';
 import type { PickedImage } from '@/features/site-content-management/hooks/use-picked-image';
 import type { SiteContentType } from '@/lib/api/site-content';
 
-const MAX_IMAGE_SIZE_MB = 5;
-const MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024;
+import { MEDIA_MAX_UPLOAD_BYTES } from '@/lib/api/media';
+
+const MAX_IMAGE_SIZE_BYTES = MEDIA_MAX_UPLOAD_BYTES;
+const MAX_IMAGE_SIZE_KB = Math.round(MEDIA_MAX_UPLOAD_BYTES / 1024);
 
 type ImagePickerProps = {
   id: string;
@@ -40,13 +42,13 @@ export function ImagePicker({
       return;
     }
 
-    if (!file.type.startsWith('image/')) {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       setError('Please choose an image file (JPG, PNG or WebP).');
       return;
     }
 
     if (file.size > MAX_IMAGE_SIZE_BYTES) {
-      setError(`Photo must be ${MAX_IMAGE_SIZE_MB} MB or smaller.`);
+      setError(`Photo must be ${MAX_IMAGE_SIZE_KB} KB or smaller.`);
       return;
     }
 
@@ -110,7 +112,7 @@ export function ImagePicker({
             Choose a photo
           </span>
           <span className="text-muted-foreground text-xs">
-            JPG, PNG or WebP, up to {MAX_IMAGE_SIZE_MB} MB
+            JPG, PNG or WebP, up to {MAX_IMAGE_SIZE_KB} KB
           </span>
         </button>
       )}
@@ -118,11 +120,11 @@ export function ImagePicker({
       {error ? <p className="text-destructive text-sm">{error}</p> : null}
 
       {pickedImage ? (
-        <p className="alert-warning-sm break-words">
-          <span className="font-semibold">{pickedImage.file.name}</span> is a
-          preview only. Photo upload is not switched on yet, so this file will
-          not be saved. To show a picture on the website now, paste an image
-          link below.
+        <p className="text-muted-foreground text-xs">
+          <span className="font-semibold text-foreground">
+            {pickedImage.file.name}
+          </span>{' '}
+          will upload when you save.
         </p>
       ) : null}
     </div>

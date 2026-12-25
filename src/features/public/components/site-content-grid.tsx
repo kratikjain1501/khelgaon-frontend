@@ -56,6 +56,15 @@ function SiteContentCard({
   );
 }
 
+function resolveGalleryUrls(item: SiteContentItem) {
+  const fromApi = item.imageUrls?.filter(Boolean) ?? [];
+  if (fromApi.length > 0) {
+    return fromApi;
+  }
+
+  return item.imageUrl?.trim() ? [item.imageUrl.trim()] : [];
+}
+
 function SiteContentDialog({
   item,
   onClose,
@@ -63,18 +72,34 @@ function SiteContentDialog({
   item: SiteContentItem | null;
   onClose: () => void;
 }) {
+  const galleryUrls = item ? resolveGalleryUrls(item) : [];
+
   return (
     <Dialog open={item !== null} onOpenChange={(open) => !open && onClose()}>
       {item ? (
         <DialogContent className="bg-card max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl gap-0 overflow-y-auto rounded-2xl p-0 [&>button]:z-10 [&>button]:rounded-full [&>button]:bg-card [&>button]:p-1.5 [&>button]:opacity-100 [&>button]:shadow-md">
-          <div className="relative">
-            <ContentImage
-              src={item.imageUrl}
-              alt={item.title}
-              type={item.contentType}
-              className="aspect-[16/10] w-full"
-            />
-            {item.contentType === 'achievement' ? <AchievementBadge /> : null}
+          <div className="relative space-y-0">
+            {galleryUrls.map((src, index) => (
+              <div key={`${src}-${index}`} className="relative">
+                <ContentImage
+                  src={src}
+                  alt={item.title}
+                  type={item.contentType}
+                  className="aspect-[16/10] w-full"
+                />
+                {item.contentType === 'achievement' && index === 0 ? (
+                  <AchievementBadge />
+                ) : null}
+              </div>
+            ))}
+            {galleryUrls.length === 0 ? (
+              <ContentImage
+                src={item.imageUrl}
+                alt={item.title}
+                type={item.contentType}
+                className="aspect-[16/10] w-full"
+              />
+            ) : null}
           </div>
           <div className="space-y-3 p-5 sm:p-7">
             <DialogTitle className="text-xl leading-snug font-bold break-words">

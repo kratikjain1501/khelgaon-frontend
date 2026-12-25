@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { PhotoUploadField } from '@/components/media/photo-upload-field';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -46,7 +47,7 @@ type UserFormDialogProps = {
   open: boolean;
   isSubmitting: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: UserFormValues) => void;
+  onSubmit: (values: UserFormValues, coachPhotoFile: File | null) => void;
 };
 
 export function UserFormDialog({
@@ -93,6 +94,7 @@ export function UserFormDialog({
   );
   const isCoachRoleSelected = selectedRole?.roleName === COACH_ROLE;
   const coachSportMissing = isCoachRoleSelected && !selectedSportsId;
+  const [coachPhotoFile, setCoachPhotoFile] = useState<File | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -106,6 +108,7 @@ export function UserFormDialog({
       roleId: user?.roleId ? String(user.roleId) : '',
       sportsId: user?.sportsId ? String(user.sportsId) : '',
     });
+    setCoachPhotoFile(null);
   }, [mode, open, reset, user]);
 
   const handleFormSubmit = handleSubmit((values) => {
@@ -113,7 +116,7 @@ export function UserFormDialog({
       return;
     }
 
-    onSubmit(values);
+    onSubmit(values, mode === 'create' && isCoachRoleSelected ? coachPhotoFile : null);
   });
 
   return (
@@ -181,6 +184,16 @@ export function UserFormDialog({
                 ))}
               </select>
             </Field>
+          ) : null}
+
+          {mode === 'create' && isCoachRoleSelected ? (
+            <PhotoUploadField
+              id="coach-photo"
+              label="Coach photo (optional)"
+              onFileSelected={async (file) => {
+                setCoachPhotoFile(file);
+              }}
+            />
           ) : null}
 
           <DialogFooter>

@@ -11,12 +11,15 @@ export interface SiteContentItem {
   title: string;
   description: string;
   imageUrl: string | null;
+  /** Cover plus extra achievement photos for the public site. */
+  imageUrls?: string[];
   createdOn: string | null;
 }
 
 export interface ManagedSiteContentItem extends SiteContentItem {
   isActive: number;
   modifiedOn: string | null;
+  additionalImageUrls?: string[];
 }
 
 export interface CreateSiteContentRequest {
@@ -24,6 +27,7 @@ export interface CreateSiteContentRequest {
   title: string;
   description: string;
   imageUrl?: string;
+  additionalImageUrls?: string[];
   isActive?: number;
 }
 
@@ -31,6 +35,7 @@ export interface UpdateSiteContentRequest {
   title?: string;
   description?: string;
   imageUrl?: string | null;
+  additionalImageUrls?: string[] | null;
   isActive?: number;
 }
 

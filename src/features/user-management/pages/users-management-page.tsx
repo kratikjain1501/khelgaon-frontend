@@ -29,6 +29,7 @@ import {
 import { useRoles } from '@/features/roles/hooks/use-roles';
 import { useSportsList } from '@/features/sports-management/hooks/use-sports';
 import { COACH_ROLE } from '@/lib/auth/permissions';
+import { uploadAdminMedia } from '@/lib/api/media';
 import type { Role } from '@/lib/api/roles';
 import type { AdminUserRecord } from '@/lib/api/users';
 import { confirmDeactivate, confirmDelete } from '@/lib/confirm';
@@ -106,13 +107,33 @@ export function UsersManagementPage() {
     setAppliedFilters((current) => ({ ...current, page }));
   };
 
-  const handleCreateSubmit = async (values: UserFormValues) => {
+  const handleCreateSubmit = async (
+    values: UserFormValues,
+    coachPhotoFile: File | null,
+  ) => {
     const activeRoles = roles.filter((role) => role.isActive === 1);
-    await createUserMutation.mutateAsync(buildUserPayload(values, activeRoles));
+    const payload = buildUserPayload(values, activeRoles);
+    const selectedRole = activeRoles.find(
+      (role) => String(role.roleId) === values.roleId,
+    );
+
+    if (selectedRole?.roleName === COACH_ROLE && coachPhotoFile) {
+      const uploaded = await uploadAdminMedia(coachPhotoFile, 'coach');
+      await createUserMutation.mutateAsync({
+        ...payload,
+        photoUrl: uploaded.url,
+      });
+    } else {
+      await createUserMutation.mutateAsync(payload);
+    }
+
     closeForm();
   };
 
-  const handleEditSubmit = async (values: UserFormValues) => {
+  const handleEditSubmit = async (
+    values: UserFormValues,
+    _coachPhotoFile: File | null = null,
+  ) => {
     if (!selectedUser) {
       return;
     }

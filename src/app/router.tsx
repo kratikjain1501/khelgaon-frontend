@@ -161,6 +161,15 @@ const paymentReturnRoute = createRoute({
   component: PaymentReturnPage,
 });
 
+const paymentResultRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/payment/result/$orderId',
+  validateSearch: (search: Record<string, unknown>) => ({
+    mobileNo: typeof search.mobileNo === 'string' ? search.mobileNo : undefined,
+  }),
+  component: PaymentReturnPage,
+});
+
 const idCardVerifyRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/card/verify/$userId',
@@ -578,6 +587,7 @@ const routeTree = rootRoute.addChildren([
     bookingsRoute,
     paymentCheckoutRoute,
     paymentReturnRoute,
+    paymentResultRoute,
     idCardVerifyRoute,
     publicUserProfileRoute,
     galleryRoute,

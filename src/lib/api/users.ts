@@ -43,6 +43,7 @@ export interface CreateUserRequest {
   fatherName?: string;
   feeConcession?: number;
   isActive?: number;
+  photoUrl?: string;
 }
 
 export interface UpdateUserRequest {

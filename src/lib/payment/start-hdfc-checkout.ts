@@ -12,6 +12,7 @@ export type StartHdfcCheckoutInput = {
   context: PaymentContext;
   enrollmentCheckoutToken?: string;
   bookingCheckoutToken?: string;
+  enrollmentPhotoUrl?: string;
 };
 
 function isAllowedPaymentUrl(paymentUrl: string): boolean {
@@ -63,6 +64,15 @@ export function startHdfcCheckout(input: StartHdfcCheckoutInput) {
       PAYMENT_SESSION.enrollmentCheckoutToken,
       input.enrollmentCheckoutToken,
     );
+  }
+
+  if (input.enrollmentPhotoUrl?.trim()) {
+    sessionStorage.setItem(
+      PAYMENT_SESSION.enrollmentPhotoUrl,
+      input.enrollmentPhotoUrl.trim(),
+    );
+  } else {
+    sessionStorage.removeItem(PAYMENT_SESSION.enrollmentPhotoUrl);
   }
 
   if (input.bookingCheckoutToken) {

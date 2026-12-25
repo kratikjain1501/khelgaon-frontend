@@ -18,7 +18,12 @@ export async function apiFetch<T>(
   const headers = new Headers(options.headers);
 
   if (!headers.has('Content-Type') && options.body) {
-    headers.set('Content-Type', 'application/json');
+    const isFormData =
+      typeof FormData !== 'undefined' && options.body instanceof FormData;
+
+    if (!isFormData) {
+      headers.set('Content-Type', 'application/json');
+    }
   }
 
   const response = await fetch(`${API_URL}${path}`, {
@@ -50,6 +55,14 @@ export async function apiFetch<T>(
       }
     } catch {
       // Ignore JSON parse errors for non-JSON responses.
+    }
+
+    if (response.status === 429) {
+      const retryAfter = response.headers.get('Retry-After');
+      const suffix = retryAfter
+        ? ` Try again in ${retryAfter} seconds.`
+        : ' Please wait a moment and try again.';
+      throw new ApiError(`Too many requests.${suffix}`, response.status);
     }
 
     throw new ApiError(message, response.status);
