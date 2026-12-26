@@ -5,7 +5,7 @@
 export const MAIN_NAV = [
   { label: 'Home', to: '/', shortLabel: 'Home' },
   { label: 'Sports', to: '/sports', shortLabel: 'Sports' },
-  { label: 'Fee Structure', to: '/fee-structure', shortLabel: 'Fees' },
+  { label: 'Fees Structure', to: '/fee-structure', shortLabel: 'Fees' },
   { label: 'Slot Availability', to: '/slot-availability', shortLabel: 'Slots' },
   { label: 'Achievements', to: '/achievements', shortLabel: 'Awards' },
   { label: 'Gallery', to: '/gallery', shortLabel: 'Gallery' },
