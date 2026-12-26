@@ -11,6 +11,7 @@ import {
 } from '@/lib/booking/booking-status';
 import { format12HourTimeRange } from '@/lib/format/booking-time';
 import { formatDate } from '@/lib/format/date';
+import { isBookingPaid } from '@/lib/booking/booking-payment';
 
 function formatAmount(amount: string | null) {
   if (!amount) {
@@ -80,11 +81,27 @@ export function BookingsTable({
         <tbody>
           {bookings.map((booking, index) => {
             const statusName = booking.statusName;
+            const isRejected =
+              statusName === WORKFLOW_ACTION_NAMES.REJECTED;
+            const isCancelled =
+              statusName === WORKFLOW_ACTION_NAMES.CANCELLED;
             const isPending =
               statusName === WORKFLOW_ACTION_NAMES.FORWARD_FOR_APPROVAL;
+            const isApproved =
+              statusName === WORKFLOW_ACTION_NAMES.APPROVED;
+            const isPaid = isBookingPaid(booking.transactionStatus);
+            const canApprove = isPending && !isPaid;
+            const canReject =
+              (isPending || isApproved) &&
+              !isPaid &&
+              !isRejected &&
+              !isCancelled;
+            const canEditFee = isPending && !isPaid;
             const canReschedule =
-              isPending || statusName === WORKFLOW_ACTION_NAMES.APPROVED;
-            const canEditFee = statusName !== WORKFLOW_ACTION_NAMES.REJECTED;
+              !isRejected && !isCancelled && (isPending || isApproved);
+            const rescheduleLabel = isPending
+              ? 'Approve and Reschedule'
+              : 'Reschedule';
             const isSelected = selectedBookingId === booking.bookingId;
 
             return (
@@ -112,27 +129,28 @@ export function BookingsTable({
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-2">
-                    {isPending ? (
-                      <>
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => onApprove(booking)}
-                        >
-                          <Check className="size-3.5" />
-                          Approve
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => onReject(booking)}
-                          className="text-red-600 hover:text-red-700"
-                        >
-                          <X className="size-3.5" />
-                          Reject
-                        </Button>
-                      </>
+                    {canApprove ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => onApprove(booking)}
+                      >
+                        <Check className="size-3.5" />
+                        Approve
+                      </Button>
+                    ) : null}
+
+                    {canReject ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onReject(booking)}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        <X className="size-3.5" />
+                        Reject
+                      </Button>
                     ) : null}
 
                     {canEditFee ? (
@@ -155,11 +173,14 @@ export function BookingsTable({
                         onClick={() => onReschedule(booking)}
                       >
                         <CalendarClock className="size-3.5" />
-                        Approve and Reschedule
+                        {rescheduleLabel}
                       </Button>
                     ) : null}
 
-                    {!isPending && !canReschedule && !canEditFee ? (
+                    {!canApprove &&
+                    !canReject &&
+                    !canReschedule &&
+                    !canEditFee ? (
                       <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
                         <MoreHorizontal className="size-3.5" />
                         No actions

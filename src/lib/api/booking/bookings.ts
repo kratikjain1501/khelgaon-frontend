@@ -5,7 +5,13 @@ export const WORKFLOW_ACTION_NAMES = {
   FORWARD_FOR_APPROVAL: 'Forward for Approval',
   APPROVED: 'Approved',
   REJECTED: 'Rejected',
+  CANCELLED: 'Cancelled',
 } as const;
+
+export const BOOKING_PAYMENT_STATUS_FILTER_VALUES = ['Pending', 'Paid'] as const;
+
+export type BookingPaymentStatusFilter =
+  (typeof BOOKING_PAYMENT_STATUS_FILTER_VALUES)[number];
 
 export interface BookingFeeQuote {
   sportsId: number;
@@ -116,6 +122,7 @@ export interface AdminBookingsQuery {
   bookingDateFrom?: string;
   bookingDateTo?: string;
   status?: number;
+  transactionStatus?: BookingPaymentStatusFilter;
   page?: number;
   limit?: number;
 }
@@ -237,6 +244,20 @@ export function getMyBookings() {
   return apiFetch<BookingRecord[]>('/bookings/my');
 }
 
+export interface CancelMyBookingRequest {
+  reason?: string;
+}
+
+export function cancelMyBooking(
+  bookingId: number,
+  payload: CancelMyBookingRequest = {},
+) {
+  return apiFetch<BookingRecord>(`/bookings/my/${bookingId}/cancel`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
 export function initiateApprovedBookingPayment(bookingId: number) {
   return apiFetch<InitiateApprovedBookingPaymentResponse>(
     `/bookings/${bookingId}/pay`,
@@ -307,6 +328,9 @@ export async function getAdminBookings(query: AdminBookingsQuery = {}) {
   if (query.bookingDateFrom) params.set('bookingDateFrom', query.bookingDateFrom);
   if (query.bookingDateTo) params.set('bookingDateTo', query.bookingDateTo);
   if (query.status !== undefined) params.set('status', String(query.status));
+  if (query.transactionStatus) {
+    params.set('transactionStatus', query.transactionStatus);
+  }
   if (query.page) params.set('page', String(query.page));
   if (query.limit) params.set('limit', String(query.limit));
 

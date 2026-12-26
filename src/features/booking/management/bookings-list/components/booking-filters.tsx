@@ -2,7 +2,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { BookingSport } from '@/lib/api/booking/booking-sports';
-import type { AdminBookingsQuery } from '@/lib/api/booking/bookings';
+import {
+  BOOKING_PAYMENT_STATUS_FILTER_VALUES,
+  type AdminBookingsQuery,
+} from '@/lib/api/booking/bookings';
 import type { WorkflowAction } from '@/lib/api/workflow-actions';
 import { digitsOnly, MOBILE_NO_LENGTH } from '@/lib/validation/identity';
 
@@ -37,7 +40,8 @@ export function BookingFilters({
       <div>
         <h3 className="text-sm font-semibold text-neutral-900">Search & Filters</h3>
         <p className="text-muted-foreground text-sm">
-          Filter bookings by student name, mobile, sport, booking date, and status.
+          Filter by student, mobile, sport, dates, workflow status, and payment
+          status.
         </p>
       </div>
 
@@ -85,7 +89,7 @@ export function BookingFilters({
           </select>
         </FilterField>
 
-        <FilterField label="Status">
+        <FilterField label="Workflow status">
           <select
             className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
             value={filters.status !== undefined ? String(filters.status) : ''}
@@ -98,10 +102,34 @@ export function BookingFilters({
               )
             }
           >
-            <option value="">All statuses</option>
+            <option value="">All workflow statuses</option>
             {workflowActions.map((action) => (
               <option key={action.id} value={action.id}>
-                {action.name}
+                {action.name === 'Forward for Approval'
+                  ? 'Sent for Approval'
+                  : action.name}
+              </option>
+            ))}
+          </select>
+        </FilterField>
+
+        <FilterField label="Payment status">
+          <select
+            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+            value={filters.transactionStatus ?? ''}
+            onChange={(event) =>
+              updateFilter(
+                'transactionStatus',
+                event.target.value === ''
+                  ? undefined
+                  : (event.target.value as AdminBookingsQuery['transactionStatus']),
+              )
+            }
+          >
+            <option value="">All payment statuses</option>
+            {BOOKING_PAYMENT_STATUS_FILTER_VALUES.map((value) => (
+              <option key={value} value={value}>
+                {value}
               </option>
             ))}
           </select>

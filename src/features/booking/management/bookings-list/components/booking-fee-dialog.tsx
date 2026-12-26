@@ -74,7 +74,7 @@ export function BookingFeeDialog({
           <DialogTitle>Edit Booking Fee</DialogTitle>
           <DialogDescription>
             {booking
-              ? `Update the payable amount for ${booking.studentName}'s booking.`
+              ? `Update fees for ${booking.studentName} while the request is awaiting approval. The user will see this amount before they pay.`
               : 'Select a booking to continue.'}
           </DialogDescription>
         </DialogHeader>

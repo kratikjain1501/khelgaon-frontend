@@ -3,10 +3,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getHdfcPaymentStatus } from '@/lib/api/payments';
 import { useState } from 'react';
 import {
+  cancelMyBooking,
   getMyBookings,
   initiateApprovedBookingPayment,
   WORKFLOW_ACTION_NAMES,
 } from '@/lib/api/booking/bookings';
+import { isBookingPaid } from '@/lib/booking/booking-payment';
 import { ApiError } from '@/lib/api/client';
 import {
   getEffectiveBookingDate,
@@ -14,6 +16,7 @@ import {
 } from '@/lib/booking/booking-display';
 import {
   formatBookingStatusLabel,
+  isTerminalBookingWorkflow,
   resolveBookingStatusClassName,
 } from '@/lib/booking/booking-status';
 import { format12HourTimeRange } from '@/lib/format/booking-time';
@@ -21,7 +24,19 @@ import { formatDate } from '@/lib/format/date';
 import { startHdfcCheckout } from '@/lib/payment/start-hdfc-checkout';
 import { Button } from '@/components/ui/button';
 import { MemberPageHero } from '@/features/member-portal/components/member-page-hero';
+import { confirmAction } from '@/lib/confirm';
 import { useAuthStore } from '@/stores/auth.store';
+
+function canCancelBooking(record: {
+  statusName: string | null;
+  transactionStatus: string | null;
+}) {
+  if (isBookingPaid(record.transactionStatus)) {
+    return false;
+  }
+
+  return !isTerminalBookingWorkflow(record.statusName);
+}
 
 function formatAmount(amount: string | null) {
   if (!amount) {
@@ -75,7 +90,9 @@ export function MyBookingsPage() {
   const user = useAuthStore((state) => state.user);
   const queryClient = useQueryClient();
   const [payingId, setPayingId] = useState<number | null>(null);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [payError, setPayError] = useState<string | null>(null);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
   const bookingsQuery = useQuery({
     queryKey: ['my-bookings', user?.mobileNo],
@@ -88,6 +105,36 @@ export function MyBookingsPage() {
   });
 
   const hdfcPaymentsEnabled = paymentGatewayQuery.data?.enabled ?? false;
+
+  const handleCancel = async (bookingId: number, studentName: string) => {
+    const confirmed = await confirmAction({
+      title: 'Cancel booking request?',
+      description: `Cancel the slot request for ${studentName}? You can submit a new request later if needed.`,
+      confirmLabel: 'Cancel request',
+      cancelLabel: 'Keep request',
+      variant: 'danger',
+    });
+
+    if (!confirmed) {
+      return;
+    }
+
+    setCancelError(null);
+    setCancellingId(bookingId);
+
+    try {
+      await cancelMyBooking(bookingId);
+      await queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
+    } catch (error) {
+      setCancelError(
+        error instanceof ApiError
+          ? error.message
+          : 'Unable to cancel this request. Please try again.',
+      );
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   const handlePay = async (bookingId: number) => {
     setPayError(null);
@@ -154,6 +201,7 @@ export function MyBookingsPage() {
       />
 
       {payError ? <p className="alert-error">{payError}</p> : null}
+      {cancelError ? <p className="alert-error">{cancelError}</p> : null}
 
       {paymentGatewayQuery.isSuccess && !hdfcPaymentsEnabled ? (
         <p className="alert-warning text-sm">
@@ -189,6 +237,7 @@ export function MyBookingsPage() {
         <div className="grid gap-4">
           {bookingsQuery.data.map((record) => {
             const showPay = canPayForBooking(record);
+            const showCancel = canCancelBooking(record);
 
             return (
               <article
@@ -217,9 +266,16 @@ export function MyBookingsPage() {
                   </p>
                 ) : null}
 
+                {record.statusName === WORKFLOW_ACTION_NAMES.CANCELLED ? (
+                  <p className="text-muted-foreground mt-4 text-sm">
+                    You cancelled this request.
+                    {record.remarks ? ` Note: ${record.remarks}` : null}
+                  </p>
+                ) : null}
+
                 {record.statusName === WORKFLOW_ACTION_NAMES.REJECTED ? (
                   <p className="alert-error mt-4 text-sm">
-                    This request was not approved.
+                    This request was rejected by admin.
                     {record.remarks ? ` Reason: ${record.remarks}` : null}
                   </p>
                 ) : null}
@@ -299,10 +355,31 @@ export function MyBookingsPage() {
                 ) : null}
 
                 {record.statusName === WORKFLOW_ACTION_NAMES.APPROVED &&
-                record.transactionStatus === 'Paid' ? (
+                isBookingPaid(record.transactionStatus) ? (
                   <p className="alert-success mt-4 text-sm">
                     Payment received. Your slot request is confirmed.
                   </p>
+                ) : null}
+
+                {showCancel ? (
+                  <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-neutral-100 pt-4">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="text-red-600 hover:text-red-700"
+                      disabled={cancellingId === record.bookingId}
+                      onClick={() =>
+                        void handleCancel(record.bookingId, record.studentName)
+                      }
+                    >
+                      {cancellingId === record.bookingId
+                        ? 'Cancelling…'
+                        : 'Cancel request'}
+                    </Button>
+                    <p className="text-muted-foreground text-xs">
+                      Cancel before payment if you no longer need this slot.
+                    </p>
+                  </div>
                 ) : null}
               </article>
             );

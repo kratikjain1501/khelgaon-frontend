@@ -87,6 +87,7 @@ export function BookingsManagementPage() {
             WORKFLOW_ACTION_NAMES.FORWARD_FOR_APPROVAL,
             WORKFLOW_ACTION_NAMES.APPROVED,
             WORKFLOW_ACTION_NAMES.REJECTED,
+            WORKFLOW_ACTION_NAMES.CANCELLED,
           ] as string[]
         ).includes(action.name),
       ),
