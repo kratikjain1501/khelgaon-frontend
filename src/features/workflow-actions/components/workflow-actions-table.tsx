@@ -5,14 +5,16 @@ import type { WorkflowAction } from '@/lib/api/workflow-actions';
 type WorkflowActionsTableProps = {
   actions: WorkflowAction[];
   editingActionId: number | null;
+  readOnly?: boolean;
   deletingActionId: number | null;
   onEdit: (action: WorkflowAction) => void;
-  onDelete: (action: WorkflowAction) => void;
+  onDelete?: (action: WorkflowAction) => void;
 };
 
 export function WorkflowActionsTable({
   actions,
   editingActionId,
+  readOnly = false,
   deletingActionId,
   onEdit,
   onDelete,
@@ -26,7 +28,9 @@ export function WorkflowActionsTable({
             <th className="px-4 py-3 text-left font-medium">ID</th>
             <th className="px-4 py-3 text-left font-medium">Action Name</th>
             <th className="px-4 py-3 text-left font-medium">Type</th>
-            <th className="px-4 py-3 text-right font-medium">Actions</th>
+            {readOnly ? null : (
+              <th className="px-4 py-3 text-right font-medium">Actions</th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -51,30 +55,36 @@ export function WorkflowActionsTable({
                     <span className="text-muted-foreground text-xs">Custom</span>
                   )}
                 </td>
-                <td className="px-4 py-3">
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onEdit(action)}
-                    >
-                      <Pencil className="size-3.5" />
-                      Edit
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={isSystem || deletingActionId === action.id}
-                      onClick={() => onDelete(action)}
-                      className="text-red-600 hover:text-red-700"
-                    >
-                      <Trash2 className="size-3.5" />
-                      {deletingActionId === action.id ? 'Deleting...' : 'Delete'}
-                    </Button>
-                  </div>
-                </td>
+                {readOnly ? null : (
+                  <td className="px-4 py-3">
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onEdit(action)}
+                      >
+                        <Pencil className="size-3.5" />
+                        Edit
+                      </Button>
+                      {onDelete ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={isSystem || deletingActionId === action.id}
+                          onClick={() => onDelete(action)}
+                          className="text-red-600 hover:text-red-700"
+                        >
+                          <Trash2 className="size-3.5" />
+                          {deletingActionId === action.id
+                            ? 'Deleting...'
+                            : 'Delete'}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </td>
+                )}
               </tr>
             );
           })}

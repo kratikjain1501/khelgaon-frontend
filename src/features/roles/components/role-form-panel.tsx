@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { Role } from '@/lib/api/roles';
+import { isSystemSeededRole, type Role } from '@/lib/api/roles';
 import {
   isActiveField,
   roleNameField,
@@ -72,7 +72,8 @@ export function RoleFormPanel({
     });
   }, [editingRole, reset]);
 
-  const isProtectedRole = editingRole?.roleName === 'Super Admin';
+  const isProtectedRole =
+    editingRole !== null && isSystemSeededRole(editingRole.roleName);
 
   return (
     <Card id="crud-form-panel">
@@ -87,7 +88,7 @@ export function RoleFormPanel({
         </CardTitle>
         <CardDescription>
           {isEditMode
-            ? 'Update role details. Super Admin role name is locked.'
+            ? 'Update role details. Built-in role names are locked.'
             : 'Add a new role that can be assigned to users later.'}
         </CardDescription>
       </CardHeader>

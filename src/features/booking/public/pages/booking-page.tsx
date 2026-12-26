@@ -99,7 +99,6 @@ export function BookingPage() {
   const [mobileStepInfo, setMobileStepInfo] = useState<string | null>(null);
   const [verificationToken, setVerificationToken] = useState<string | null>(null);
   const [verifiedMobile, setVerifiedMobile] = useState<string | null>(null);
-
   const {
     register,
     handleSubmit,
@@ -768,6 +767,13 @@ export function BookingPage() {
                   <p className="mt-4 text-sm text-neutral-600">Calculating fees...</p>
                 ) : null}
 
+                {feeQuoteQuery.isError && canCalculateFees ? (
+                  <p className="alert-warning mt-4 text-sm">
+                    Fee estimate could not be loaded. You can still send your
+                    request — the final amount is confirmed when admin approves.
+                  </p>
+                ) : null}
+
                 {feeQuoteQuery.isError ? (
                   <p className="mt-4 text-sm text-red-600">
                     {feeQuoteQuery.error instanceof ApiError
@@ -835,7 +841,6 @@ export function BookingPage() {
                     isSubmitting ||
                     !verificationToken ||
                     !canCalculateFees ||
-                    !feeQuote ||
                     sports.length === 0
                   }
                 >

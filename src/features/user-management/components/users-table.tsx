@@ -1,4 +1,5 @@
-import { Pencil, Trash2, UserCheck, UserX } from 'lucide-react';
+import { Pencil, UserCheck, UserX } from 'lucide-react';
+import { UserPhotoPreviewButton } from '@/features/user-management/components/user-photo-preview-dialog';
 import { Button } from '@/components/ui/button';
 import { PROTECTED_ROLE_NAME } from '@/lib/api/roles';
 import type { AdminUserRecord } from '@/lib/api/users';
@@ -12,7 +13,7 @@ type UsersTableProps = {
   onEdit: (user: AdminUserRecord) => void;
   onActivate: (user: AdminUserRecord) => void;
   onDeactivate: (user: AdminUserRecord) => void;
-  onDelete: (user: AdminUserRecord) => void;
+  onPhotoPreview: (user: AdminUserRecord) => void;
   isActionPending: boolean;
 };
 
@@ -24,7 +25,7 @@ export function UsersTable({
   onEdit,
   onActivate,
   onDeactivate,
-  onDelete,
+  onPhotoPreview,
   isActionPending,
 }: UsersTableProps) {
   const rowOffset = (page - 1) * limit;
@@ -81,6 +82,10 @@ export function UsersTable({
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex justify-end gap-2">
+                    <UserPhotoPreviewButton
+                      user={userRecord}
+                      onPreview={onPhotoPreview}
+                    />
                     <Button
                       type="button"
                       size="sm"
@@ -114,16 +119,6 @@ export function UsersTable({
                         Activate
                       </Button>
                     )}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="destructive"
-                      disabled={isProtected || isActionPending}
-                      onClick={() => onDelete(userRecord)}
-                    >
-                      <Trash2 className="size-4" />
-                      Delete
-                    </Button>
                   </div>
                 </td>
               </tr>

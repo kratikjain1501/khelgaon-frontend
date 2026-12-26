@@ -18,6 +18,7 @@ export interface AdminUserRecord {
   roleName: string | null;
   sportsId: number | null;
   sportsName: string | null;
+  photoUrl: string | null;
 }
 
 export interface AdminUsersQuery {
@@ -25,6 +26,7 @@ export interface AdminUsersQuery {
   createdFrom?: string;
   createdTo?: string;
   status?: UserStatusFilter;
+  roleId?: number;
   page?: number;
   limit?: number;
 }
@@ -57,17 +59,28 @@ export interface UpdateUserRequest {
   isActive?: number;
 }
 
-export async function getAdminUsers(query: AdminUsersQuery = {}) {
+export function buildAdminUsersSearchParams(query: AdminUsersQuery = {}) {
   const params = new URLSearchParams();
 
   if (query.search?.trim()) params.set('search', query.search.trim());
   if (query.createdFrom) params.set('createdFrom', query.createdFrom);
   if (query.createdTo) params.set('createdTo', query.createdTo);
   if (query.status) params.set('status', query.status);
+  if (query.roleId) params.set('roleId', String(query.roleId));
   if (query.page) params.set('page', String(query.page));
   if (query.limit) params.set('limit', String(query.limit));
 
-  const queryString = params.toString();
+  return params;
+}
+
+export function adminUsersExportPath(query: AdminUsersQuery = {}) {
+  const { page: _page, limit: _limit, ...filters } = query;
+  const queryString = buildAdminUsersSearchParams(filters).toString();
+  return queryString ? `/users/export?${queryString}` : '/users/export';
+}
+
+export async function getAdminUsers(query: AdminUsersQuery = {}) {
+  const queryString = buildAdminUsersSearchParams(query).toString();
   const path = queryString ? `/users?${queryString}` : '/users';
 
   return apiFetch<PaginatedUsersResponse>(path);

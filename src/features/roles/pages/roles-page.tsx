@@ -20,6 +20,7 @@ import {
 import { confirmDelete } from '@/lib/confirm';
 import { scrollToCrudForm } from '@/lib/crud-form';
 import type { Role } from '@/lib/api/roles';
+import { INITIAL_PHASE_LOCK_MASTER_DATA } from '@/lib/config/initial-phase';
 
 export function RolesPage() {
   const { data: roles, isLoading, isError, error } = useRoles();
@@ -95,24 +96,40 @@ export function RolesPage() {
       <div>
         <h1 className="ui-page-title">Roles</h1>
         <p className="text-muted-foreground text-sm">
-          Create, view, update, and delete roles for the Khelgaon system.
+          {INITIAL_PHASE_LOCK_MASTER_DATA
+            ? 'Initial phase: system roles are fixed. You can update active status only.'
+            : 'Create, view, update, and delete roles for the Khelgaon system.'}
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <RoleFormPanel
-          mode={isEditMode ? 'edit' : 'create'}
-          editingRole={editingRole}
-          isSubmitting={isSubmitting}
-          onSubmit={isEditMode ? handleUpdate : handleCreate}
-          onCancelEdit={isEditMode ? handleCancelEdit : undefined}
-        />
+        {INITIAL_PHASE_LOCK_MASTER_DATA && !isEditMode ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Roles locked</CardTitle>
+              <CardDescription>
+                New roles cannot be added during the initial phase. Select Edit
+                on a role to change its active status.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        ) : (
+          <RoleFormPanel
+            mode={isEditMode ? 'edit' : 'create'}
+            editingRole={editingRole}
+            isSubmitting={isSubmitting}
+            onSubmit={isEditMode ? handleUpdate : handleCreate}
+            onCancelEdit={isEditMode ? handleCancelEdit : undefined}
+          />
+        )}
 
         <Card>
           <CardHeader>
             <CardTitle>Existing Roles</CardTitle>
             <CardDescription>
-              All active roles. Delete removes the record when it is not linked elsewhere.
+              {INITIAL_PHASE_LOCK_MASTER_DATA
+                ? 'Seeded roles for the initial launch.'
+                : 'All active roles. Delete removes the record when it is not linked elsewhere.'}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -132,7 +149,10 @@ export function RolesPage() {
                 editingRoleId={editingRole?.roleId ?? null}
                 deletingRoleId={deletingRoleId}
                 onEdit={handleEdit}
-                onDelete={handleDelete}
+                allowDelete={!INITIAL_PHASE_LOCK_MASTER_DATA}
+                onDelete={
+                  INITIAL_PHASE_LOCK_MASTER_DATA ? undefined : handleDelete
+                }
               />
             ) : null}
 

@@ -113,6 +113,24 @@ export function isSuperAdmin(user: AuthUser | null | undefined) {
   return hasRole(user, SUPER_ADMIN_ROLE);
 }
 
+/** Super Admin role, or full admin permission set (e.g. older cached sessions without roles[]). */
+export function canExportAdminExcel(user: AuthUser | null | undefined) {
+  if (!user) {
+    return false;
+  }
+
+  if (isSuperAdmin(user)) {
+    return true;
+  }
+
+  return (
+    hasPermission(user, PERMISSIONS.ROLES_MANAGE) &&
+    hasPermission(user, PERMISSIONS.USERS_MANAGE) &&
+    hasPermission(user, PERMISSIONS.ENROLLMENTS_MANAGE) &&
+    hasPermission(user, PERMISSIONS.PAYMENTS_MANAGE)
+  );
+}
+
 export function isCoach(user: AuthUser | null | undefined) {
   return hasRole(user, COACH_ROLE);
 }

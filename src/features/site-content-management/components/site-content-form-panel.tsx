@@ -225,14 +225,13 @@ export function SiteContentFormPanel({
             onPick={pickImage}
           />
 
-          {contentType === 'achievement' ? (
-            <AchievementExtraPhotos
-              keptUrls={keptAdditionalUrls}
-              extraFiles={newExtraFiles}
-              onKeptUrlsChange={setKeptAdditionalUrls}
-              onExtraFilesChange={setNewExtraFiles}
-            />
-          ) : null}
+          <AchievementExtraPhotos
+            contentType={contentType}
+            keptUrls={keptAdditionalUrls}
+            extraFiles={newExtraFiles}
+            onKeptUrlsChange={setKeptAdditionalUrls}
+            onExtraFilesChange={setNewExtraFiles}
+          />
 
           <div className="space-y-2">
             <Label htmlFor="content-image-url">Image link (optional)</Label>

@@ -46,6 +46,7 @@ type UserFormDialogProps = {
   sports: Sport[];
   open: boolean;
   isSubmitting: boolean;
+  submitError?: string | null;
   onOpenChange: (open: boolean) => void;
   onSubmit: (values: UserFormValues, coachPhotoFile: File | null) => void;
 };
@@ -57,6 +58,7 @@ export function UserFormDialog({
   sports,
   open,
   isSubmitting,
+  submitError,
   onOpenChange,
   onSubmit,
 }: UserFormDialogProps) {
@@ -121,8 +123,8 @@ export function UserFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="flex max-h-[min(90vh,40rem)] max-w-lg flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 px-6 pt-6 pb-2">
           <DialogTitle>{mode === 'create' ? 'Add User' : 'Edit User'}</DialogTitle>
           <DialogDescription>
             {mode === 'create'
@@ -131,72 +133,83 @@ export function UserFormDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form className="space-y-4" onSubmit={handleFormSubmit}>
-          <Field label="Aadhar Number" error={errors.aadharNo?.message}>
-            <Input
-              placeholder="12-digit Aadhar number"
-              {...digitsOnlyField(register('aadharNo'), AADHAR_NO_LENGTH)}
-            />
-          </Field>
+        <form
+          className="flex min-h-0 flex-1 flex-col"
+          onSubmit={handleFormSubmit}
+        >
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-2">
+            <Field label="Aadhar Number" error={errors.aadharNo?.message}>
+              <Input
+                placeholder="12-digit Aadhar number"
+                {...digitsOnlyField(register('aadharNo'), AADHAR_NO_LENGTH)}
+              />
+            </Field>
 
-          <Field label="Mobile Number" error={errors.mobileNo?.message}>
-            <Input
-              placeholder="10-digit mobile number"
-              {...digitsOnlyField(register('mobileNo'), MOBILE_NO_LENGTH)}
-            />
-          </Field>
+            <Field label="Mobile Number" error={errors.mobileNo?.message}>
+              <Input
+                placeholder="10-digit mobile number"
+                {...digitsOnlyField(register('mobileNo'), MOBILE_NO_LENGTH)}
+              />
+            </Field>
 
-          <Field label="Name" error={errors.name?.message}>
-            <Input placeholder="Full name" {...register('name')} />
-          </Field>
+            <Field label="Name" error={errors.name?.message}>
+              <Input placeholder="Full name" {...register('name')} />
+            </Field>
 
-          <Field label="Role" error={errors.roleId?.message}>
-            <select
-              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-              {...register('roleId')}
-            >
-              <option value="">Select role</option>
-              {assignableRoles.map((role) => (
-                <option key={role.roleId} value={role.roleId}>
-                  {role.roleName}
-                </option>
-              ))}
-            </select>
-          </Field>
-
-          {isCoachRoleSelected ? (
-            <Field
-              label="Assigned Sport"
-              error={
-                errors.sportsId?.message ??
-                (coachSportMissing ? 'Sport is required for Coach' : undefined)
-              }
-            >
+            <Field label="Role" error={errors.roleId?.message}>
               <select
                 className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-                {...register('sportsId')}
+                {...register('roleId')}
               >
-                <option value="">Select sport</option>
-                {sports.map((sport) => (
-                  <option key={sport.sportsId} value={sport.sportsId}>
-                    {sport.sportsName}
+                <option value="">Select role</option>
+                {assignableRoles.map((role) => (
+                  <option key={role.roleId} value={role.roleId}>
+                    {role.roleName}
                   </option>
                 ))}
               </select>
             </Field>
-          ) : null}
 
-          {mode === 'create' && isCoachRoleSelected ? (
-            <PhotoUploadField
-              id="coach-photo"
-              label="Coach photo (optional)"
-              onFileSelected={async (file) => {
-                setCoachPhotoFile(file);
-              }}
-            />
-          ) : null}
+            {isCoachRoleSelected ? (
+              <Field
+                label="Assigned Sport"
+                error={
+                  errors.sportsId?.message ??
+                  (coachSportMissing ? 'Sport is required for Coach' : undefined)
+                }
+              >
+                <select
+                  className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+                  {...register('sportsId')}
+                >
+                  <option value="">Select sport</option>
+                  {sports.map((sport) => (
+                    <option key={sport.sportsId} value={sport.sportsId}>
+                      {sport.sportsName}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ) : null}
 
-          <DialogFooter>
+            {mode === 'create' && isCoachRoleSelected ? (
+              <PhotoUploadField
+                id="coach-photo"
+                label="Coach photo (optional)"
+                onFileSelected={async (file) => {
+                  setCoachPhotoFile(file);
+                }}
+              />
+            ) : null}
+
+            {submitError ? (
+              <p className="text-destructive text-sm" role="alert">
+                {submitError}
+              </p>
+            ) : null}
+          </div>
+
+          <DialogFooter className="bg-background shrink-0 border-t px-6 py-4">
             <Button
               type="button"
               variant="outline"

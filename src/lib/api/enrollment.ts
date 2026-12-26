@@ -77,6 +77,7 @@ export interface PublicCreateEnrollmentRequest {
   selectedFamilyUserId?: number;
   selectedFamilyMemberId?: number;
   photoUrl?: string;
+  acceptedTerms: boolean;
 }
 
 export interface StudentEnrollmentRecord {
@@ -387,7 +388,9 @@ function normalizeAdminEnrollmentsResponse(
   };
 }
 
-export async function getAdminEnrollments(query: AdminEnrollmentsQuery = {}) {
+export function buildAdminEnrollmentsSearchParams(
+  query: AdminEnrollmentsQuery = {},
+) {
   const params = new URLSearchParams();
 
   if (query.name?.trim()) params.set('name', query.name.trim());
@@ -402,7 +405,19 @@ export async function getAdminEnrollments(query: AdminEnrollmentsQuery = {}) {
   if (query.page) params.set('page', String(query.page));
   if (query.limit) params.set('limit', String(query.limit));
 
-  const queryString = params.toString();
+  return params;
+}
+
+export function adminEnrollmentsExportPath(query: AdminEnrollmentsQuery = {}) {
+  const { page: _page, limit: _limit, ...filters } = query;
+  const queryString = buildAdminEnrollmentsSearchParams(filters).toString();
+  return queryString
+    ? `/enrollments/export?${queryString}`
+    : '/enrollments/export';
+}
+
+export async function getAdminEnrollments(query: AdminEnrollmentsQuery = {}) {
+  const queryString = buildAdminEnrollmentsSearchParams(query).toString();
   const path = queryString ? `/enrollments?${queryString}` : '/enrollments';
 
   const response = await apiFetch<unknown>(path);

@@ -69,19 +69,15 @@ function SiteContentManagementPage({
       imageUrl = uploaded.url;
     }
 
-    let additionalImageUrls: string[] | undefined;
-
-    if (contentType === 'achievement') {
-      const uploadedExtras = await Promise.all(
-        media.newExtraFiles.map((file) =>
-          uploadAdminMedia(file, 'achievement'),
-        ),
-      );
-      additionalImageUrls = [
-        ...media.keptAdditionalUrls,
-        ...uploadedExtras.map((row) => row.url),
-      ];
-    }
+    const uploadedExtras = await Promise.all(
+      media.newExtraFiles.map((file) =>
+        uploadAdminMedia(file, uploadPurpose),
+      ),
+    );
+    const additionalImageUrls = [
+      ...media.keptAdditionalUrls,
+      ...uploadedExtras.map((row) => row.url),
+    ];
 
     return { imageUrl, additionalImageUrls };
   };
@@ -104,9 +100,7 @@ function SiteContentManagementPage({
           title: values.title,
           description: values.description,
           imageUrl,
-          ...(contentType === 'achievement' && additionalImageUrls?.length
-            ? { additionalImageUrls }
-            : {}),
+          ...(additionalImageUrls.length > 0 ? { additionalImageUrls } : {}),
           isActive,
         });
         return;
@@ -118,9 +112,7 @@ function SiteContentManagementPage({
           title: values.title,
           description: values.description,
           imageUrl: imageUrl ?? null,
-          ...(contentType === 'achievement'
-            ? { additionalImageUrls: additionalImageUrls ?? [] }
-            : {}),
+          additionalImageUrls,
           isActive,
         },
       });

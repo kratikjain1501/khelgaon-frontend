@@ -1,11 +1,11 @@
 import { Link, useRouterState } from '@tanstack/react-router';
-import { CalendarCheck, ClipboardList, Menu, Phone, X } from 'lucide-react';
+import { CalendarCheck, ClipboardList, Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { AppLogo } from '@/components/brand/app-logo';
 import { PageInner } from '@/components/layout/page-container';
 import { pageContainerClasses } from '@/styles/ui-config';
 import { PublicHeaderAuth } from '@/features/public/components/public-header-auth';
-import { CONTACT_INFO, MAIN_NAV } from '@/features/public/data/navigation';
+import { MAIN_NAV } from '@/features/public/data/navigation';
 import { cn } from '@/lib/utils';
 
 const NO_SPORT_SEARCH = { sportId: undefined } as const;
@@ -106,15 +106,6 @@ export function PublicSiteHeader() {
             Book a slot
           </Link>
 
-          <a
-            href={`tel:${CONTACT_INFO.phone}`}
-            className="text-primary hidden h-9 items-center gap-1.5 rounded-full border border-border bg-background px-3.5 text-xs font-semibold transition hover:border-primary/40 hover:bg-primary/5 lg:inline-flex xl:px-4 xl:text-sm"
-          >
-            <Phone className="size-3.5 shrink-0" />
-            <span className="hidden xl:inline">{CONTACT_INFO.phone}</span>
-            <span className="xl:hidden">Call</span>
-          </a>
-
           <PublicHeaderAuth className="hidden items-center sm:flex" />
 
           <button
@@ -193,13 +184,6 @@ export function PublicSiteHeader() {
             </ul>
 
             <div className="flex flex-col gap-2 border-t border-border pt-4">
-              <a
-                href={`tel:${CONTACT_INFO.phone}`}
-                className="text-primary flex h-11 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold"
-              >
-                <Phone className="size-4" />
-                {CONTACT_INFO.phone}
-              </a>
               <PublicHeaderAuth
                 className="w-full flex-col"
                 linkClassName="w-full"

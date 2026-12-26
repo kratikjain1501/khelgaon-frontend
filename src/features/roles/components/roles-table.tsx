@@ -1,18 +1,20 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { PROTECTED_ROLE_NAME, type Role } from '@/lib/api/roles';
+import { isSystemSeededRole, type Role } from '@/lib/api/roles';
 
 type RolesTableProps = {
   roles: Role[];
   editingRoleId: number | null;
+  allowDelete?: boolean;
   deletingRoleId: number | null;
   onEdit: (role: Role) => void;
-  onDelete: (role: Role) => void;
+  onDelete?: (role: Role) => void;
 };
 
 export function RolesTable({
   roles,
   editingRoleId,
+  allowDelete = true,
   deletingRoleId,
   onEdit,
   onDelete,
@@ -30,7 +32,7 @@ export function RolesTable({
         </thead>
         <tbody>
           {roles.map((role, index) => {
-            const isProtected = role.roleName === PROTECTED_ROLE_NAME;
+            const isProtected = isSystemSeededRole(role.roleName);
             const isEditing = editingRoleId === role.roleId;
 
             return (
@@ -62,17 +64,18 @@ export function RolesTable({
                       <Pencil className="size-3.5" />
                       Edit
                     </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={isProtected || deletingRoleId === role.roleId}
-                      onClick={() => onDelete(role)}
-                      className="text-red-600 hover:text-red-700"
-                    >
-                      <Trash2 className="size-3.5" />
-                      {deletingRoleId === role.roleId ? 'Deleting...' : 'Delete'}
-                    </Button>
+                    {allowDelete && onDelete ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={isProtected || deletingRoleId === role.roleId}
+                        onClick={() => onDelete(role)}
+                        className="text-red-600 hover:text-red-700"
+                      >
+                        {deletingRoleId === role.roleId ? 'Deleting...' : 'Delete'}
+                      </Button>
+                    ) : null}
                   </div>
                 </td>
               </tr>

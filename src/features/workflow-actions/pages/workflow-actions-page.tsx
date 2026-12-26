@@ -20,6 +20,7 @@ import {
 import { confirmDelete } from '@/lib/confirm';
 import { scrollToCrudForm } from '@/lib/crud-form';
 import type { WorkflowAction } from '@/lib/api/workflow-actions';
+import { INITIAL_PHASE_LOCK_MASTER_DATA } from '@/lib/config/initial-phase';
 
 export function WorkflowActionsPage() {
   const { data: actions, isLoading, isError, error } = useWorkflowActionsList();
@@ -84,19 +85,31 @@ export function WorkflowActionsPage() {
       <div>
         <h1 className="ui-page-title">Workflow Actions</h1>
         <p className="text-muted-foreground text-sm">
-          Manage booking workflow action names such as Created, Confirmed, and
-          Cancelled.
+          {INITIAL_PHASE_LOCK_MASTER_DATA
+            ? 'Initial phase: workflow actions are seeded and cannot be added or removed.'
+            : 'Manage booking workflow action names such as Created, Confirmed, and Cancelled.'}
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-        <WorkflowActionFormPanel
-          mode={isEditMode ? 'edit' : 'create'}
-          editingAction={editingAction}
-          isSubmitting={isSubmitting}
-          onSubmit={isEditMode ? handleUpdate : handleCreate}
-          onCancelEdit={isEditMode ? () => setEditingAction(null) : undefined}
-        />
+        {INITIAL_PHASE_LOCK_MASTER_DATA ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Workflow locked</CardTitle>
+              <CardDescription>
+                Booking workflow actions are fixed for the initial phase.
+              </CardDescription>
+            </CardHeader>
+          </Card>
+        ) : (
+          <WorkflowActionFormPanel
+            mode={isEditMode ? 'edit' : 'create'}
+            editingAction={editingAction}
+            isSubmitting={isSubmitting}
+            onSubmit={isEditMode ? handleUpdate : handleCreate}
+            onCancelEdit={isEditMode ? () => setEditingAction(null) : undefined}
+          />
+        )}
 
         <Card>
           <CardHeader>
@@ -126,7 +139,10 @@ export function WorkflowActionsPage() {
                 editingActionId={editingAction?.id ?? null}
                 deletingActionId={deletingActionId}
                 onEdit={handleEdit}
-                onDelete={handleDelete}
+                readOnly={INITIAL_PHASE_LOCK_MASTER_DATA}
+                onDelete={
+                  INITIAL_PHASE_LOCK_MASTER_DATA ? undefined : handleDelete
+                }
               />
             ) : null}
 

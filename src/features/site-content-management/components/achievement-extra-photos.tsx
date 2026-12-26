@@ -2,6 +2,7 @@ import { ImagePlus, X } from 'lucide-react';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import type { SiteContentType } from '@/lib/api/site-content';
 import {
   assertImageFileSize,
   assertImageMimeType,
@@ -11,6 +12,7 @@ import {
 const MAX_KB = Math.round(MEDIA_MAX_UPLOAD_BYTES / 1024);
 
 type AchievementExtraPhotosProps = {
+  contentType: SiteContentType;
   keptUrls: string[];
   extraFiles: File[];
   onKeptUrlsChange: (urls: string[]) => void;
@@ -18,11 +20,16 @@ type AchievementExtraPhotosProps = {
 };
 
 export function AchievementExtraPhotos({
+  contentType,
   keptUrls,
   extraFiles,
   onKeptUrlsChange,
   onExtraFilesChange,
 }: AchievementExtraPhotosProps) {
+  const extraLabel =
+    contentType === 'achievement'
+      ? 'More achievement photos (optional)'
+      : 'More gallery photos (optional)';
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,7 +57,7 @@ export function AchievementExtraPhotos({
 
   return (
     <div className="space-y-2">
-      <Label>More achievement photos (optional)</Label>
+      <Label>{extraLabel}</Label>
       <input
         ref={inputRef}
         type="file"

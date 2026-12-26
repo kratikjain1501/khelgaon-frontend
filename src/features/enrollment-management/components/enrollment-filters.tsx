@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -14,6 +15,7 @@ type EnrollmentFiltersProps = {
   onChange: (filters: EnrollmentFiltersState) => void;
   onApply: () => void;
   onReset: () => void;
+  exportAction?: ReactNode;
 };
 
 export function EnrollmentFilters({
@@ -23,6 +25,7 @@ export function EnrollmentFilters({
   onChange,
   onApply,
   onReset,
+  exportAction,
 }: EnrollmentFiltersProps) {
   const updateFilter = <K extends keyof EnrollmentFiltersState>(
     key: K,
@@ -164,13 +167,16 @@ export function EnrollmentFilters({
         </FilterField>
       </div>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <Button type="button" onClick={onApply}>
           Apply Filters
         </Button>
         <Button type="button" variant="outline" onClick={onReset}>
           Reset
         </Button>
+        {exportAction ? (
+          <div className="w-full sm:ml-auto sm:w-auto">{exportAction}</div>
+        ) : null}
       </div>
     </div>
   );

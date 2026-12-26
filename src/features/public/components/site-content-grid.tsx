@@ -1,13 +1,8 @@
+import { Link } from '@tanstack/react-router';
 import { Trophy } from 'lucide-react';
-import { useState } from 'react';
 import { ContentImage } from '@/components/site-content/content-image';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import type { SiteContentItem } from '@/lib/api/site-content';
+import { canOpenSiteContentDetail } from '@/lib/site-content/photos';
 import { cn } from '@/lib/utils';
 
 function AchievementBadge() {
@@ -19,19 +14,13 @@ function AchievementBadge() {
   );
 }
 
-function SiteContentCard({
-  item,
-  onOpen,
-}: {
-  item: SiteContentItem;
-  onOpen: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group focus-visible:ring-ring flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card text-left shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg focus-visible:ring-2 focus-visible:outline-none"
-    >
+function SiteContentCard({ item }: { item: SiteContentItem }) {
+  const detailEnabled = canOpenSiteContentDetail(item.contentId);
+  const cardClassName =
+    'group focus-visible:ring-ring flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card text-left shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg focus-visible:ring-2 focus-visible:outline-none';
+
+  const inner = (
+    <>
       <div className="relative aspect-[4/3] w-full overflow-hidden">
         <ContentImage
           src={item.imageUrl}
@@ -51,72 +40,39 @@ function SiteContentCard({
             {item.description}
           </p>
         ) : null}
+        {detailEnabled ? (
+          <span className="text-primary mt-3 text-sm font-semibold group-hover:underline">
+            View details →
+          </span>
+        ) : null}
       </div>
-    </button>
+    </>
   );
-}
 
-function resolveGalleryUrls(item: SiteContentItem) {
-  const fromApi = item.imageUrls?.filter(Boolean) ?? [];
-  if (fromApi.length > 0) {
-    return fromApi;
+  if (!detailEnabled) {
+    return <div className={cardClassName}>{inner}</div>;
   }
 
-  return item.imageUrl?.trim() ? [item.imageUrl.trim()] : [];
-}
-
-function SiteContentDialog({
-  item,
-  onClose,
-}: {
-  item: SiteContentItem | null;
-  onClose: () => void;
-}) {
-  const galleryUrls = item ? resolveGalleryUrls(item) : [];
+  if (item.contentType === 'achievement') {
+    return (
+      <Link
+        to="/achievements/$contentId"
+        params={{ contentId: String(item.contentId) }}
+        className={cardClassName}
+      >
+        {inner}
+      </Link>
+    );
+  }
 
   return (
-    <Dialog open={item !== null} onOpenChange={(open) => !open && onClose()}>
-      {item ? (
-        <DialogContent className="bg-card max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl gap-0 overflow-y-auto rounded-2xl p-0 [&>button]:z-10 [&>button]:rounded-full [&>button]:bg-card [&>button]:p-1.5 [&>button]:opacity-100 [&>button]:shadow-md">
-          <div className="relative space-y-0">
-            {galleryUrls.map((src, index) => (
-              <div key={`${src}-${index}`} className="relative">
-                <ContentImage
-                  src={src}
-                  alt={item.title}
-                  type={item.contentType}
-                  className="aspect-[16/10] w-full"
-                />
-                {item.contentType === 'achievement' && index === 0 ? (
-                  <AchievementBadge />
-                ) : null}
-              </div>
-            ))}
-            {galleryUrls.length === 0 ? (
-              <ContentImage
-                src={item.imageUrl}
-                alt={item.title}
-                type={item.contentType}
-                className="aspect-[16/10] w-full"
-              />
-            ) : null}
-          </div>
-          <div className="space-y-3 p-5 sm:p-7">
-            <DialogTitle className="text-xl leading-snug font-bold break-words">
-              {item.title}
-            </DialogTitle>
-            <DialogDescription
-              className={cn(
-                'text-sm leading-relaxed break-words whitespace-pre-line',
-                !item.description && 'sr-only',
-              )}
-            >
-              {item.description || item.title}
-            </DialogDescription>
-          </div>
-        </DialogContent>
-      ) : null}
-    </Dialog>
+    <Link
+      to="/gallery/$contentId"
+      params={{ contentId: String(item.contentId) }}
+      className={cardClassName}
+    >
+      {inner}
+    </Link>
   );
 }
 
@@ -125,22 +81,16 @@ type SiteContentGridProps = {
   className?: string;
 };
 
-/** Cards for achievements or gallery activities; a card opens the full photo and text. */
+/** Cards for achievements or gallery; each links to a full detail page when published from the CMS. */
 export function SiteContentGrid({ items, className }: SiteContentGridProps) {
-  const [openItem, setOpenItem] = useState<SiteContentItem | null>(null);
-
   return (
-    <>
-      <ul className={cn('grid gap-5 sm:grid-cols-2 lg:grid-cols-3', className)}>
-        {items.map((item) => (
-          <li key={item.contentId} className="min-w-0">
-            <SiteContentCard item={item} onOpen={() => setOpenItem(item)} />
-          </li>
-        ))}
-      </ul>
-
-      <SiteContentDialog item={openItem} onClose={() => setOpenItem(null)} />
-    </>
+    <ul className={cn('grid gap-5 sm:grid-cols-2 lg:grid-cols-3', className)}>
+      {items.map((item) => (
+        <li key={item.contentId} className="min-w-0">
+          <SiteContentCard item={item} />
+        </li>
+      ))}
+    </ul>
   );
 }
 

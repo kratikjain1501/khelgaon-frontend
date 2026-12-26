@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { PageBanner } from '@/features/public/components/page-banner';
+import { TermsAndConditionsAcceptance } from '@/features/public/components/terms-and-conditions-acceptance';
 import { usePublicSports } from '@/features/public/hooks/use-public-data';
 import { ApiError } from '@/lib/api/client';
 import { getFeePeriods } from '@/lib/api/fee-periods';
@@ -181,6 +182,7 @@ export function EnrollmentPage() {
   const [profilePhotoError, setProfilePhotoError] = useState<string | null>(
     null,
   );
+  const [termsAccepted, setTermsAccepted] = useState(false);
 
   const {
     register,
@@ -785,6 +787,11 @@ export function EnrollmentPage() {
       return;
     }
 
+    if (!termsAccepted) {
+      setSubmitError('Please read and accept the terms and conditions.');
+      return;
+    }
+
     const enrollmentPayload = {
       verificationToken,
       aadharNo: values.aadharNo.trim(),
@@ -813,6 +820,7 @@ export function EnrollmentPage() {
         ? { selectedFamilyMemberId: selectedHouseholdOption.familyMemberId }
         : {}),
       ...(profilePhotoUrl?.trim() ? { photoUrl: profilePhotoUrl.trim() } : {}),
+      acceptedTerms: true as const,
     };
 
     const quoteForPay = feeQuoteQuery.data;
@@ -1612,6 +1620,12 @@ export function EnrollmentPage() {
                 </div>
               ) : null}
 
+              <TermsAndConditionsAcceptance
+                idPrefix="enrollment"
+                accepted={termsAccepted}
+                onAcceptedChange={setTermsAccepted}
+              />
+
               {submitError ? (
                 <p className="alert-error">{submitError}</p>
               ) : null}
@@ -1673,7 +1687,8 @@ export function EnrollmentPage() {
                     !canCalculateFees ||
                     !feeQuote ||
                     adminDiscountExceedsTotal ||
-                    sports.length === 0
+                    sports.length === 0 ||
+                    !termsAccepted
                   }
                 >
                   {submitMutation.isPending

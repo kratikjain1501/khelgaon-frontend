@@ -12,6 +12,7 @@ import { MyEnrollmentsPage } from '@/features/enrollments/pages/my-enrollments-p
 import { RenewEnrollmentPage } from '@/features/enrollments/pages/renew-enrollment-page';
 import { EnrollmentsManagementPage } from '@/features/enrollment-management/pages/enrollments-management-page';
 import { UsersManagementPage } from '@/features/user-management/pages/users-management-page';
+import { TransactionsManagementPage } from '@/features/transaction-management/pages/transactions-management-page';
 import { CoachDashboardPage } from '@/features/dashboard/pages/coach-dashboard-page';
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page';
 import { RolesPage } from '@/features/roles/pages/roles-page';
@@ -22,7 +23,9 @@ import { FeePeriodManagementPage } from '@/features/fee-period-management/pages/
 import { FeesManagementPage } from '@/features/fees-management/pages/fees-management-page';
 import { ProfilePage } from '@/features/users/pages/profile-page';
 import { AboutPage } from '@/features/public/pages/about-page';
+import { AchievementDetailPage } from '@/features/public/pages/achievement-detail-page';
 import { AchievementsPage } from '@/features/public/pages/achievements-page';
+import { GalleryDetailPage } from '@/features/public/pages/gallery-detail-page';
 import { ContactPage } from '@/features/public/pages/contact-page';
 import { EnrollmentPage } from '@/features/public/pages/enrollment-page';
 import { FeeStructurePage } from '@/features/public/pages/fee-structure-page';
@@ -194,10 +197,22 @@ const galleryRoute = createRoute({
   component: GalleryPage,
 });
 
+const galleryDetailRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/gallery/$contentId',
+  component: GalleryDetailPage,
+});
+
 const achievementsRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/achievements',
   component: AchievementsPage,
+});
+
+const achievementDetailRoute = createRoute({
+  getParentRoute: () => publicLayoutRoute,
+  path: '/achievements/$contentId',
+  component: AchievementDetailPage,
 });
 
 const aboutRoute = createRoute({
@@ -380,6 +395,19 @@ const manageEnrollmentsRoute = createRoute({
     }
   },
   component: EnrollmentsManagementPage,
+});
+
+const manageTransactionsRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/manage/transactions',
+  beforeLoad: () => {
+    const { user } = useAuthStore.getState();
+
+    if (!hasPermission(user, PERMISSIONS.PAYMENTS_MANAGE)) {
+      throw redirect({ to: getPostLoginRoute(user!) });
+    }
+  },
+  component: TransactionsManagementPage,
 });
 
 const manageUsersRoute = createRoute({
@@ -591,7 +619,9 @@ const routeTree = rootRoute.addChildren([
     idCardVerifyRoute,
     publicUserProfileRoute,
     galleryRoute,
+    galleryDetailRoute,
     achievementsRoute,
+    achievementDetailRoute,
     aboutRoute,
     contactRoute,
   ]),
@@ -607,6 +637,7 @@ const routeTree = rootRoute.addChildren([
     myIdCardsRoute,
     profileRoute,
     manageEnrollmentsRoute,
+    manageTransactionsRoute,
     manageUsersRoute,
     manageMembersRoute,
     rolesRoute,

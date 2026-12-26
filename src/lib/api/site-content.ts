@@ -43,12 +43,23 @@ export const siteContentQueryKeys = {
   all: ['site-content'] as const,
   published: (type: SiteContentType) =>
     ['site-content', 'published', type] as const,
+  publishedItem: (type: SiteContentType, id: number) =>
+    ['site-content', 'published', type, id] as const,
   managed: (type: SiteContentType) =>
     ['site-content', 'managed', type] as const,
 };
 
 export function getPublishedSiteContent(type: SiteContentType) {
   return apiFetch<SiteContentItem[]>(`/site-content?type=${type}`);
+}
+
+export function getPublishedSiteContentItem(
+  contentId: number,
+  type: SiteContentType,
+) {
+  return apiFetch<SiteContentItem>(
+    `/site-content/${contentId}?type=${type}`,
+  );
 }
 
 export function getManagedSiteContent(type: SiteContentType) {

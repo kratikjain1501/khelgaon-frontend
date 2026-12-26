@@ -27,10 +27,13 @@ import {
 import { useSportsList } from '@/features/sports-management/hooks/use-sports';
 import type { StudentEnrollmentRecord } from '@/lib/api/enrollment';
 import { ApiError } from '@/lib/api/client';
+import { SuperAdminCsvExportButton } from '@/components/admin/super-admin-csv-export-button';
+import { adminEnrollmentsExportPath } from '@/lib/api/enrollment';
 import {
   canManageEnrollments,
   getCoachAssignedSportsId,
   isCoach,
+  canExportAdminExcel,
 } from '@/lib/auth/permissions';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -65,6 +68,7 @@ export function EnrollmentsManagementPage() {
     sports.find((sport) => sport.sportsId === coachSportsId)?.sportsName ?? null;
   const canManageEnrollmentActions =
     canManageEnrollments(authUser) || isCoach(authUser);
+  const showExport = canExportAdminExcel(authUser);
   const { paymentDue: initialPaymentDue } = useSearch({
     from: '/authenticated/manage/enrollments',
   });
@@ -76,6 +80,12 @@ export function EnrollmentsManagementPage() {
     ...emptyFilters,
     paymentDue: initialPaymentDue,
   });
+  const exportButton = showExport ? (
+    <SuperAdminCsvExportButton
+      path={adminEnrollmentsExportPath(appliedFilters)}
+      fallbackFilename="enrollments.xlsx"
+    />
+  ) : null;
   const [selectedEnrollment, setSelectedEnrollment] =
     useState<StudentEnrollmentRecord | null>(null);
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
@@ -195,15 +205,15 @@ export function EnrollmentsManagementPage() {
     <div className="space-y-6">
       <div>
         <h1 className="ui-page-title">
-          {isCoachView && coachSportName
-            ? `${coachSportName} Students`
-            : 'Enrollments'}
-        </h1>
-        <p className="text-muted-foreground text-sm">
-          {isCoachView
-            ? `All students enrolled in ${coachSportName ?? 'your sport'}, with their fee status. You can extend, activate, or deactivate an enrollment.`
-            : 'All student enrollments with their sport, dates, and fee status.'}
-        </p>
+            {isCoachView && coachSportName
+              ? `${coachSportName} Students`
+              : 'Enrollments'}
+          </h1>
+          <p className="text-muted-foreground text-sm">
+            {isCoachView
+              ? `All students enrolled in ${coachSportName ?? 'your sport'}, with their fee status. You can extend, activate, or deactivate an enrollment.`
+              : 'All student enrollments with their sport, dates, and fee status.'}
+          </p>
       </div>
 
       <EnrollmentFilters
@@ -213,6 +223,7 @@ export function EnrollmentsManagementPage() {
         onChange={setDraftFilters}
         onApply={handleApplyFilters}
         onReset={handleResetFilters}
+        exportAction={exportButton}
       />
 
       <Card>

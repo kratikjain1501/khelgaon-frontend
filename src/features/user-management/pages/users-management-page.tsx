@@ -17,22 +17,25 @@ import {
   type UserFiltersState,
 } from '@/features/user-management/components/user-filters';
 import { UsersPagination } from '@/features/user-management/components/users-pagination';
+import { UserPhotoPreviewDialog } from '@/features/user-management/components/user-photo-preview-dialog';
 import { UsersTable } from '@/features/user-management/components/users-table';
 import { useAdminUsers } from '@/features/user-management/hooks/use-admin-users';
 import {
   useActivateUser,
   useCreateUser,
   useDeactivateUser,
-  useDeleteUser,
   useUpdateUser,
 } from '@/features/user-management/hooks/use-user-actions';
 import { useRoles } from '@/features/roles/hooks/use-roles';
 import { useSportsList } from '@/features/sports-management/hooks/use-sports';
-import { COACH_ROLE } from '@/lib/auth/permissions';
+import { SuperAdminCsvExportButton } from '@/components/admin/super-admin-csv-export-button';
+import { canExportAdminExcel, COACH_ROLE } from '@/lib/auth/permissions';
+import { adminUsersExportPath } from '@/lib/api/users';
 import { uploadAdminMedia } from '@/lib/api/media';
 import type { Role } from '@/lib/api/roles';
 import type { AdminUserRecord } from '@/lib/api/users';
-import { confirmDeactivate, confirmDelete } from '@/lib/confirm';
+import { ApiError } from '@/lib/api/client';
+import { confirmDeactivate } from '@/lib/confirm';
 import { useAuthStore } from '@/stores/auth.store';
 
 const DEFAULT_LIMIT = 20;
@@ -64,21 +67,29 @@ function buildUserPayload(values: UserFormValues, roles: Role[]) {
 
 export function UsersManagementPage() {
   const currentUser = useAuthStore((state) => state.user);
+  const showExport = canExportAdminExcel(currentUser);
   const { data: roles = [] } = useRoles();
   const { data: sports = [] } = useSportsList();
   const [draftFilters, setDraftFilters] = useState<UserFiltersState>(emptyFilters);
   const [appliedFilters, setAppliedFilters] =
     useState<UserFiltersState>(emptyFilters);
+  const exportButton = showExport ? (
+    <SuperAdminCsvExportButton
+      path={adminUsersExportPath(appliedFilters)}
+      fallbackFilename="users.xlsx"
+    />
+  ) : null;
   const [formMode, setFormMode] = useState<'create' | 'edit' | null>(null);
   const [selectedUser, setSelectedUser] = useState<AdminUserRecord | null>(null);
+  const [formSubmitError, setFormSubmitError] = useState<string | null>(null);
+  const [photoPreviewUser, setPhotoPreviewUser] =
+    useState<AdminUserRecord | null>(null);
 
   const { data, isLoading, isError, error } = useAdminUsers(appliedFilters);
   const createUserMutation = useCreateUser();
   const updateUserMutation = useUpdateUser();
   const activateUserMutation = useActivateUser();
   const deactivateUserMutation = useDeactivateUser();
-  const deleteUserMutation = useDeleteUser();
-
   const users = data?.data ?? [];
   const totalUsers = data?.meta?.total ?? 0;
   const isFormOpen = formMode !== null;
@@ -86,12 +97,12 @@ export function UsersManagementPage() {
     createUserMutation.isPending ||
     updateUserMutation.isPending ||
     activateUserMutation.isPending ||
-    deactivateUserMutation.isPending ||
-    deleteUserMutation.isPending;
+    deactivateUserMutation.isPending;
 
   const closeForm = () => {
     setFormMode(null);
     setSelectedUser(null);
+    setFormSubmitError(null);
   };
 
   const handleApplyFilters = () => {
@@ -111,23 +122,35 @@ export function UsersManagementPage() {
     values: UserFormValues,
     coachPhotoFile: File | null,
   ) => {
-    const activeRoles = roles.filter((role) => role.isActive === 1);
-    const payload = buildUserPayload(values, activeRoles);
-    const selectedRole = activeRoles.find(
-      (role) => String(role.roleId) === values.roleId,
-    );
+    setFormSubmitError(null);
 
-    if (selectedRole?.roleName === COACH_ROLE && coachPhotoFile) {
-      const uploaded = await uploadAdminMedia(coachPhotoFile, 'coach');
-      await createUserMutation.mutateAsync({
-        ...payload,
-        photoUrl: uploaded.url,
-      });
-    } else {
-      await createUserMutation.mutateAsync(payload);
+    try {
+      const activeRoles = roles.filter((role) => role.isActive === 1);
+      const payload = buildUserPayload(values, activeRoles);
+      const selectedRole = activeRoles.find(
+        (role) => String(role.roleId) === values.roleId,
+      );
+
+      if (selectedRole?.roleName === COACH_ROLE && coachPhotoFile) {
+        const uploaded = await uploadAdminMedia(coachPhotoFile, 'coach');
+        await createUserMutation.mutateAsync({
+          ...payload,
+          photoUrl: uploaded.url,
+        });
+      } else {
+        await createUserMutation.mutateAsync(payload);
+      }
+
+      closeForm();
+    } catch (error) {
+      const message =
+        error instanceof ApiError
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : 'Unable to save the user. Please try again.';
+      setFormSubmitError(message);
     }
-
-    closeForm();
   };
 
   const handleEditSubmit = async (
@@ -160,20 +183,6 @@ export function UsersManagementPage() {
     await deactivateUserMutation.mutateAsync(userRecord.userId);
   };
 
-  const handleDelete = async (userRecord: AdminUserRecord) => {
-    const confirmed = await confirmDelete({
-      itemName: userRecord.name,
-      entityLabel: 'user',
-      description: 'This soft-deletes the user account.',
-    });
-
-    if (!confirmed) {
-      return;
-    }
-
-    await deleteUserMutation.mutateAsync(userRecord.userId);
-  };
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -185,16 +194,18 @@ export function UsersManagementPage() {
         </div>
 
         <Button type="button" onClick={() => setFormMode('create')}>
-          <Plus className="size-4" />
+            <Plus className="size-4" />
           Add User
         </Button>
       </div>
 
       <UserFilters
         filters={draftFilters}
+        roles={roles}
         onChange={setDraftFilters}
         onApply={handleApplyFilters}
         onReset={handleResetFilters}
+        exportAction={exportButton}
       />
 
       <Card>
@@ -230,7 +241,7 @@ export function UsersManagementPage() {
                 }}
                 onActivate={handleActivate}
                 onDeactivate={handleDeactivate}
-                onDelete={handleDelete}
+                onPhotoPreview={setPhotoPreviewUser}
                 isActionPending={isActionPending}
               />
               <UsersPagination meta={data.meta} onPageChange={handlePageChange} />
@@ -243,6 +254,16 @@ export function UsersManagementPage() {
         </CardContent>
       </Card>
 
+      <UserPhotoPreviewDialog
+        user={photoPreviewUser}
+        open={photoPreviewUser !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPhotoPreviewUser(null);
+          }
+        }}
+      />
+
       <UserFormDialog
         mode={formMode === 'edit' ? 'edit' : 'create'}
         user={formMode === 'edit' ? selectedUser : null}
@@ -250,6 +271,7 @@ export function UsersManagementPage() {
         sports={sports}
         open={isFormOpen}
         isSubmitting={createUserMutation.isPending || updateUserMutation.isPending}
+        submitError={formSubmitError}
         onOpenChange={(open) => {
           if (!open) {
             closeForm();

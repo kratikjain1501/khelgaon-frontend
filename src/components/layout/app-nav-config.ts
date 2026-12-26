@@ -79,6 +79,7 @@ const studentNavItemsBase: AppNavItem[] = [
 const operationsNavItems: AppNavItem[] = [
   { to: '/manage/enrollments', label: 'Enrollments', icon: ClipboardList },
   { to: '/manage/bookings', label: 'Bookings', icon: BookOpen },
+  { to: '/manage/transactions', label: 'Transactions', icon: CreditCard },
   { to: '/manage/users', label: 'Users', icon: Users },
   { to: '/manage/members', label: 'Members & Family', icon: Users },
 ];
@@ -152,12 +153,16 @@ export function buildAppNavSections(user: AuthUser | null) {
     operations.push(operationsNavItems[1]);
   }
 
-  if (canManageUsers(user)) {
+  if (hasPermission(user, PERMISSIONS.PAYMENTS_MANAGE)) {
     operations.push(operationsNavItems[2]);
   }
 
-  if (canManageMembersAndFamily(user)) {
+  if (canManageUsers(user)) {
     operations.push(operationsNavItems[3]);
+  }
+
+  if (canManageMembersAndFamily(user)) {
+    operations.push(operationsNavItems[4]);
   }
 
   if (operations.length > 0) {
