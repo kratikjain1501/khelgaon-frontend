@@ -5,7 +5,6 @@ import {
   useState,
   type ChangeEvent,
   type ComponentProps,
-  type FocusEvent,
 } from 'react';
 import { Input } from '@/components/ui/input';
 import { BLOOD_GROUP_OPTIONS } from '@/lib/constants/blood-groups';
@@ -103,9 +102,6 @@ export const BloodGroupInput = forwardRef<HTMLInputElement, BloodGroupInputProps
 
             setMode('preset');
             emitChange(selected);
-          }}
-          onBlur={(event) => {
-            onBlur?.(event as FocusEvent<HTMLInputElement>);
           }}
         >
           <option value="">Select blood group</option>
