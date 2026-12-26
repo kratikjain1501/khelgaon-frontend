@@ -271,6 +271,7 @@ export function FamilyMemberForm({
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors },
   } = useForm<FamilyMemberFormValues>({
     resolver: zodResolver(familyMemberSchema),
@@ -287,6 +288,8 @@ export function FamilyMemberForm({
     },
   });
 
+  const bloodGroupValue = watch('bloodGroup');
+
   return (
     <form
       className="space-y-4"
@@ -296,7 +299,6 @@ export function FamilyMemberForm({
           name: values.name,
           relationshipLabel: values.relationshipLabel,
           aadharNo: values.aadharNo,
-          mobileNo: memberMobileNo,
           fatherName: values.fatherName,
           dateOfBirth: values.dateOfBirth,
           bloodGroup: values.bloodGroup,
@@ -309,6 +311,9 @@ export function FamilyMemberForm({
       )}
     >
       <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Household mobile (member account)">
+          <Input value={memberMobileNo} readOnly disabled className="bg-muted/40" />
+        </Field>
         <Field label="Full Name" error={errors.name?.message}>
           <Input placeholder="Family member's name" {...register('name')} />
         </Field>
@@ -343,12 +348,13 @@ export function FamilyMemberForm({
         <Field
           label="Blood Group"
           error={errors.bloodGroup?.message}
-          hint="Pick a suggestion or type a custom value"
+          hint="Choose from the list or select Other to type a custom value"
         >
           <BloodGroupInput
             datalistId="family-blood-group-options"
             placeholder="e.g. B+"
             {...register('bloodGroup')}
+            value={bloodGroupValue ?? ''}
           />
         </Field>
         <Field label="Pincode" error={errors.pincode?.message}>

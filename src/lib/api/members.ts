@@ -39,7 +39,8 @@ export interface CreateMemberPayload {
 
 export interface CreateFamilyMemberPayload {
   aadharNo: string;
-  mobileNo: string;
+  /** Server uses the member account mobile; do not collect separately in forms. */
+  mobileNo?: string;
   name: string;
   fatherName?: string;
   relationshipLabel?: string;

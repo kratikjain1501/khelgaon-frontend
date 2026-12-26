@@ -216,6 +216,7 @@ export function EnrollmentPage() {
   const selectedPeriodId = watch('periodId');
   const aadharNo = watch('aadharNo');
   const mobileNo = watch('mobileNo');
+  const bloodGroupValue = watch('bloodGroup');
 
   const isValidAadhar = isValidAadharNo(aadharNo);
   const hasAppliedAadharLookup = useRef(false);
@@ -320,6 +321,14 @@ export function EnrollmentPage() {
     setProfilePhotoUrl(null);
     setProfilePhotoError(null);
   }, [aadharNo]);
+
+  useEffect(() => {
+    const savedUrl = aadharLookupQuery.data?.user?.photoUrl?.trim();
+
+    if (step === 'details' && savedUrl) {
+      setProfilePhotoUrl(savedUrl);
+    }
+  }, [aadharLookupQuery.data?.user?.photoUrl, step]);
 
   const handleProfilePhotoSelected = async (file: File) => {
     if (!verificationToken || !verifiedMobile) {
@@ -1092,10 +1101,21 @@ export function EnrollmentPage() {
                       photo (required once per student, max 500 KB).
                     </p>
                   ) : photoSavedOnServer ? (
-                    <p className="text-sm text-emerald-800">
-                      Photo is already saved for this student. You do not need
-                      to upload again for another sport.
-                    </p>
+                    <>
+                      <p className="text-sm text-emerald-800">
+                        Photo is already saved for this student. You do not need
+                        to upload again for another sport.
+                      </p>
+                      {aadharLookupQuery.data?.user?.photoUrl?.trim() ? (
+                        <div className="mt-3 overflow-hidden rounded-xl border border-border">
+                          <img
+                            src={aadharLookupQuery.data.user.photoUrl.trim()}
+                            alt="Saved student profile"
+                            className="aspect-[4/3] w-full object-cover"
+                          />
+                        </div>
+                      ) : null}
+                    </>
                   ) : hasUploadedPhotoThisSession ? (
                     <p className="text-sm text-emerald-800">
                       Photo uploaded. You can change it before submitting
@@ -1220,7 +1240,7 @@ export function EnrollmentPage() {
                 <Field
                   label="Blood Group"
                   error={errors.bloodGroup?.message}
-                  hint="Pick a suggestion or type a custom value"
+                  hint="Choose from the list or select Other to type a custom value"
                 >
                   <BloodGroupInput
                     id="bloodGroup"
@@ -1230,6 +1250,7 @@ export function EnrollmentPage() {
                     readOnly={isProfileFieldLocked('bloodGroup')}
                     disabled={isProfileFieldLocked('bloodGroup')}
                     {...register('bloodGroup')}
+                    value={bloodGroupValue ?? ''}
                   />
                 </Field>
 
