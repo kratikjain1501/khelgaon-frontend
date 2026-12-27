@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Clock, PencilLine } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,6 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { BookingSportsSubCategory } from '@/lib/api/booking/booking-sports-sub-categories';
 import type { BookingSport } from '@/lib/api/booking/booking-sports';
 import type { BookingSlot } from '@/lib/api/booking/booking-slots';
 import {
@@ -38,7 +37,10 @@ const slotFormSchema = z
     startTime: slotTimeField,
     endTime: slotTimeField,
     sportsId: sportsIdField,
-    categoryId: z.string(),
+    amount: z
+      .string()
+      .trim()
+      .regex(/^\d{1,8}(\.\d{1,2})?$|^\d{1,8}$/, 'Enter a valid fee amount'),
     isActive: isActiveField,
   })
   .superRefine((values, context) => {
@@ -66,7 +68,6 @@ type BookingSlotFormPanelProps = {
   mode: 'create' | 'edit';
   editingSlot: BookingSlot | null;
   sports: BookingSport[];
-  categories: BookingSportsSubCategory[];
   isSubmitting: boolean;
   onSubmit: (values: BookingSlotFormValues) => Promise<void>;
   onCancelEdit?: () => void;
@@ -113,7 +114,6 @@ export function BookingSlotFormPanel({
   mode: _mode,
   editingSlot,
   sports,
-  categories,
   isSubmitting,
   onSubmit,
   onCancelEdit,
@@ -134,23 +134,13 @@ export function BookingSlotFormPanel({
       startTime: '06:00',
       endTime: '07:00',
       sportsId: '',
-      categoryId: '',
+      amount: '',
       isActive: '1',
     },
   });
 
-  const selectedSportsId = watch('sportsId');
-  const selectedCategoryId = watch('categoryId');
   const startTime = watch('startTime');
   const endTime = watch('endTime');
-
-  const filteredCategories = useMemo(
-    () =>
-      categories.filter(
-        (category) => String(category.sportsId) === selectedSportsId,
-      ),
-    [categories, selectedSportsId],
-  );
 
   useEffect(() => {
     if (editingSlot) {
@@ -159,7 +149,7 @@ export function BookingSlotFormPanel({
         startTime: editingSlot.startTime.slice(0, 5),
         endTime: editingSlot.endTime.slice(0, 5),
         sportsId: String(editingSlot.sportsId),
-        categoryId: editingSlot.categoryId ? String(editingSlot.categoryId) : '',
+        amount: editingSlot.amount ?? '0',
         isActive: editingSlot.isActive === 1 ? '1' : '0',
       });
       return;
@@ -170,21 +160,10 @@ export function BookingSlotFormPanel({
       startTime: '06:00',
       endTime: '07:00',
       sportsId: sports[0] ? String(sports[0].sportsId) : '',
-      categoryId: '',
+      amount: '',
       isActive: '1',
     });
   }, [editingSlot, sports, reset]);
-
-  useEffect(() => {
-    if (
-      selectedCategoryId &&
-      !filteredCategories.some(
-        (category) => String(category.categoryId) === selectedCategoryId,
-      )
-    ) {
-      setValue('categoryId', '');
-    }
-  }, [filteredCategories, selectedCategoryId, setValue]);
 
   return (
     <Card id="crud-form-panel" className="overflow-hidden">
@@ -199,8 +178,8 @@ export function BookingSlotFormPanel({
         </CardTitle>
         <CardDescription>
           {isEditMode
-            ? 'Update slot timing, booking sport, or sub-category.'
-            : 'Add a time slot for a booking sport or sub-category.'}
+            ? 'Update slot timing, sport, or booking fee.'
+            : 'Add a time slot with the fee charged for that slot.'}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -269,19 +248,16 @@ export function BookingSlotFormPanel({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="categoryId">Sub-Category (optional)</Label>
-            <select
-              id="categoryId"
-              className="border-input bg-background flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-xs"
-              {...register('categoryId')}
-            >
-              <option value="">None</option>
-              {filteredCategories.map((category) => (
-                <option key={category.categoryId} value={category.categoryId}>
-                  {category.categoryName}
-                </option>
-              ))}
-            </select>
+            <Label htmlFor="amount">Booking fee (Rs)</Label>
+            <Input
+              id="amount"
+              inputMode="decimal"
+              placeholder="e.g. 500"
+              {...register('amount')}
+            />
+            {errors.amount ? (
+              <p className="text-destructive text-sm">{errors.amount.message}</p>
+            ) : null}
           </div>
 
           <div className="space-y-2">

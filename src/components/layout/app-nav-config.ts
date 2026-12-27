@@ -101,13 +101,7 @@ const masterDataNavItems: AppNavItem[] = [
   { to: '/manage/fee-periods', label: 'Fee Periods', icon: CalendarRange },
   { to: '/manage/fees', label: 'Fees', icon: IndianRupee },
   { to: '/manage/booking-sports', label: 'Booking Sports', icon: Ticket },
-  {
-    to: '/manage/booking-sub-categories',
-    label: 'Booking Sub-Categories',
-    icon: Layers,
-  },
   { to: '/manage/booking-slots', label: 'Booking Slots', icon: Clock },
-  { to: '/manage/booking-fees', label: 'Booking Fees', icon: IndianRupee },
   {
     to: '/manage/workflow-actions',
     label: 'Workflow Actions',

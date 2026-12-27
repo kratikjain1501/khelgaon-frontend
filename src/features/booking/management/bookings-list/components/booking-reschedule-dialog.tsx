@@ -72,18 +72,9 @@ export function BookingRescheduleDialog({
   const selectedSlotId = watch('slotId');
 
   const { data: availableSlots = [], isLoading: slotsLoading } = useQuery({
-    queryKey: [
-      'admin-reschedule-slots',
-      booking?.sportsId,
-      booking?.categoryId,
-      selectedDate,
-    ],
+    queryKey: ['admin-reschedule-slots', booking?.sportsId, selectedDate],
     queryFn: () =>
-      getPublicBookingSlots(
-        booking!.sportsId!,
-        booking!.categoryId,
-        selectedDate,
-      ),
+      getPublicBookingSlots(booking!.sportsId!, null, selectedDate),
     enabled:
       open &&
       Boolean(booking?.sportsId) &&

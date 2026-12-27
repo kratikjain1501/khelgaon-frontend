@@ -97,15 +97,18 @@ export function RenewEnrollmentPage() {
   const categoryId =
     enrollment?.categoryId != null ? String(enrollment.categoryId) : '';
 
-  const { data: slots = [] } = useQuery({
+  const { data: renewSlotsPayload } = useQuery({
     queryKey: ['renew-slots', enrollment?.sportsId, categoryId],
     queryFn: () =>
       getPublicSlots(
         enrollment!.sportsId!,
         categoriesForSport.length > 0 ? enrollment!.categoryId : null,
+        { excludeEnrollmentId: id },
       ),
     enabled: Boolean(enrollment?.sportsId),
   });
+
+  const slots = renewSlotsPayload?.slots ?? [];
 
   const canQuote =
     Boolean(enrollment?.canRenew) &&

@@ -27,14 +27,30 @@ export interface UpdateSlotRequest {
   isActive?: number;
 }
 
-export function getPublicSlots(sportsId: number, categoryId?: number | null) {
+export interface PublicEnrollmentSlotsResponse {
+  slots: Slot[];
+  configuredSlotCount: number;
+  sportCapacity: number;
+}
+
+export function getPublicSlots(
+  sportsId: number,
+  categoryId?: number | null,
+  options?: { excludeEnrollmentId?: number },
+) {
   const params = new URLSearchParams({ sportsId: String(sportsId) });
 
   if (categoryId) {
     params.set('categoryId', String(categoryId));
   }
 
-  return apiFetch<Slot[]>(`/slots/public?${params.toString()}`);
+  if (options?.excludeEnrollmentId != null) {
+    params.set('excludeEnrollmentId', String(options.excludeEnrollmentId));
+  }
+
+  return apiFetch<PublicEnrollmentSlotsResponse>(
+    `/slots/public?${params.toString()}`,
+  );
 }
 
 export function getSlots() {

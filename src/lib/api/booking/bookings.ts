@@ -31,7 +31,7 @@ export interface BookingFeeQuote {
 
 export interface CalculateBookingFeesRequest {
   sportsId: number;
-  categoryId?: number | null;
+  slotId: number;
   verificationToken?: string;
 }
 

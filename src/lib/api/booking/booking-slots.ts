@@ -9,6 +9,7 @@ export interface BookingSlot {
   endTime: string;
   categoryId: number | null;
   categoryName?: string | null;
+  amount?: string;
   isActive: number;
   isDeleted: number;
   createdOn: string | null;
@@ -20,7 +21,7 @@ export interface CreateBookingSlotRequest {
   description: string;
   startTime: string;
   endTime: string;
-  categoryId?: number;
+  amount: string;
   isActive?: number;
 }
 

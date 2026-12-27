@@ -1,11 +1,9 @@
-import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, Clock } from 'lucide-react';
+import { CalendarDays, Clock, IndianRupee } from 'lucide-react';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api/client';
 import { getBookingSports } from '@/lib/api/booking/booking-sports';
-import { getBookingSportsSubCategories } from '@/lib/api/booking/booking-sports-sub-categories';
 import { getPublicBookingSlots } from '@/lib/api/booking/booking-slots';
 import {
   formatBookingDateInputValue,
@@ -16,7 +14,6 @@ import { BookingSlotPricingSummary } from '@/features/booking/public/components/
 
 export type BookingSlotPickerState = {
   sportsId: string;
-  categoryId: string;
   bookingDate: string;
   slotId: string;
 };
@@ -26,6 +23,16 @@ type BookingSlotAvailabilityPanelProps = {
   onChange: (patch: Partial<BookingSlotPickerState>) => void;
   layout?: 'page' | 'compact';
 };
+
+function formatAmount(amount: string | number | undefined) {
+  const value = Number(amount ?? 0);
+  return Number.isNaN(value)
+    ? '0'
+    : value.toLocaleString('en-IN', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2,
+      });
+}
 
 export function BookingSlotAvailabilityPanel({
   value,
@@ -37,25 +44,7 @@ export function BookingSlotAvailabilityPanel({
     queryFn: getBookingSports,
   });
 
-  const { data: subCategories = [] } = useQuery({
-    queryKey: ['public-booking-sub-categories'],
-    queryFn: getBookingSportsSubCategories,
-  });
-
-  const filteredCategories = useMemo(
-    () =>
-      subCategories.filter(
-        (category) => String(category.sportsId) === value.sportsId,
-      ),
-    [subCategories, value.sportsId],
-  );
-
-  const requiresSubCategory = filteredCategories.length > 0;
-
-  const canLoadSlots =
-    Boolean(value.sportsId) &&
-    Boolean(value.bookingDate) &&
-    (!requiresSubCategory || Boolean(value.categoryId));
+  const canLoadSlots = Boolean(value.sportsId) && Boolean(value.bookingDate);
 
   const {
     data: availableSlots = [],
@@ -63,18 +52,11 @@ export function BookingSlotAvailabilityPanel({
     isError: slotsError,
     error: slotsQueryError,
   } = useQuery({
-    queryKey: [
-      'public-booking-slots',
-      value.sportsId,
-      requiresSubCategory ? value.categoryId : 'none',
-      value.bookingDate,
-    ],
+    queryKey: ['public-booking-slots', value.sportsId, value.bookingDate],
     queryFn: () =>
       getPublicBookingSlots(
         Number(value.sportsId),
-        requiresSubCategory && value.categoryId
-          ? Number(value.categoryId)
-          : null,
+        null,
         value.bookingDate,
       ),
     enabled: canLoadSlots,
@@ -103,7 +85,6 @@ export function BookingSlotAvailabilityPanel({
             onChange={(event) =>
               onChange({
                 sportsId: event.target.value,
-                categoryId: '',
                 slotId: '',
               })
             }
@@ -134,30 +115,6 @@ export function BookingSlotAvailabilityPanel({
         </div>
       </div>
 
-      {requiresSubCategory ? (
-        <div className="space-y-2">
-          <Label htmlFor="availability-category">Sub-category</Label>
-          <select
-            id="availability-category"
-            className="flex h-10 w-full min-w-0 rounded-md border border-input bg-background px-3 text-sm"
-            value={value.categoryId}
-            onChange={(event) =>
-              onChange({
-                categoryId: event.target.value,
-                slotId: '',
-              })
-            }
-          >
-            <option value="">Select sub-category</option>
-            {filteredCategories.map((category) => (
-              <option key={category.categoryId} value={category.categoryId}>
-                {category.categoryName}
-              </option>
-            ))}
-          </select>
-        </div>
-      ) : null}
-
       <div className="space-y-3">
         <div className="flex items-center gap-2">
           <Clock className="text-primary size-5 shrink-0" />
@@ -167,12 +124,6 @@ export function BookingSlotAvailabilityPanel({
         {!value.sportsId || !value.bookingDate ? (
           <p className="text-muted-foreground text-sm">
             Select a sport and date to see open time slots.
-          </p>
-        ) : null}
-
-        {requiresSubCategory && value.sportsId && value.bookingDate && !value.categoryId ? (
-          <p className="text-sm text-amber-800">
-            Select a sub-category to load slots for this sport.
           </p>
         ) : null}
 
@@ -219,6 +170,10 @@ export function BookingSlotAvailabilityPanel({
                       <CalendarDays className="size-3.5" />
                       {value.bookingDate}
                     </span>
+                    <span className="text-primary mt-1 inline-flex items-center gap-1 text-xs font-semibold">
+                      <IndianRupee className="size-3.5" />
+                      Rs {formatAmount(slot.amount)}
+                    </span>
                   </button>
                 </li>
               );
@@ -227,9 +182,6 @@ export function BookingSlotAvailabilityPanel({
         ) : null}
 
         <BookingSlotPricingSummary
-          sportsId={value.sportsId}
-          categoryId={value.categoryId}
-          requiresSubCategory={requiresSubCategory}
           slotId={value.slotId}
           selectedSlot={selectedSlot}
         />
@@ -240,14 +192,9 @@ export function BookingSlotAvailabilityPanel({
 
 export function isSlotPickerReadyForBooking(
   value: BookingSlotPickerState,
-  requiresSubCategory: boolean,
   availableSlotCount: number,
 ) {
   if (!value.sportsId || !value.bookingDate) {
-    return false;
-  }
-
-  if (requiresSubCategory && !value.categoryId) {
     return false;
   }
 

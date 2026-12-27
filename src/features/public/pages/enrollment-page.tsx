@@ -2,7 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useSearch, Link } from '@tanstack/react-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { PageContainer } from '@/components/layout/page-container';
 import { Button } from '@/components/ui/button';
@@ -93,6 +93,22 @@ const enrollmentSchema = z.object({
 
 type EnrollmentFormValues = z.infer<typeof enrollmentSchema>;
 
+const ENROLLMENT_FORM_DEFAULTS: EnrollmentFormValues = {
+  aadharNo: '',
+  name: '',
+  mobileNo: '',
+  fatherName: '',
+  address: '',
+  bloodGroup: '',
+  pincode: '',
+  dateOfBirth: '',
+  emergencyNumber: '',
+  sportsId: '',
+  categoryId: '',
+  slotId: '',
+  periodId: '',
+};
+
 type EnrollmentStep = 'mobile' | 'otp' | 'details';
 
 const PROFILE_FIELDS = [
@@ -148,6 +164,7 @@ function formatAmount(amount: string) {
 
 export function EnrollmentPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const search = useSearch({ from: '/public/enroll' });
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const authUser = useAuthStore((state) => state.user);
@@ -165,7 +182,6 @@ export function EnrollmentPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [mobileStepError, setMobileStepError] = useState<string | null>(null);
-  const [mobileStepInfo, setMobileStepInfo] = useState<string | null>(null);
   const [verificationToken, setVerificationToken] = useState<string | null>(
     null,
   );
@@ -195,21 +211,7 @@ export function EnrollmentPage() {
     formState: { errors },
   } = useForm<EnrollmentFormValues>({
     resolver: zodResolver(enrollmentSchema),
-    defaultValues: {
-      aadharNo: '',
-      name: '',
-      mobileNo: '',
-      fatherName: '',
-      address: '',
-      bloodGroup: '',
-      pincode: '',
-      dateOfBirth: '',
-      emergencyNumber: '',
-      sportsId: '',
-      categoryId: '',
-      slotId: '',
-      periodId: '',
-    },
+    defaultValues: ENROLLMENT_FORM_DEFAULTS,
   });
 
   const selectedSportsId = watch('sportsId');
@@ -544,7 +546,7 @@ export function EnrollmentPage() {
 
   const requiresSubCategory = filteredCategories.length > 0;
 
-  const { data: availableSlots = [] } = useQuery({
+  const { data: publicSlotsPayload } = useQuery({
     queryKey: [
       'public-slots',
       selectedSportsId,
@@ -560,7 +562,11 @@ export function EnrollmentPage() {
     enabled: step === 'details' && Boolean(selectedSportsId),
   });
 
-  const requiresSlot = availableSlots.length > 0;
+  const availableSlots = publicSlotsPayload?.slots ?? [];
+  const configuredSlotCount = publicSlotsPayload?.configuredSlotCount ?? 0;
+  const allSlotsFull =
+    configuredSlotCount > 0 && availableSlots.length === 0;
+  const requiresSlot = configuredSlotCount > 0;
 
   useEffect(() => {
     if (sports.length === 0 || step !== 'details') {
@@ -680,23 +686,41 @@ export function EnrollmentPage() {
     mutationFn: initiateEnrollmentCheckout,
   });
 
+  const clearEnrollmentDetailsState = () => {
+    hasAppliedAadharLookup.current = false;
+    setAdminDiscountAmount('');
+    setSelectedFamilyUserId(null);
+    setSelectedFamilyMemberId(null);
+    setProfilePhotoUrl(null);
+    setProfilePhotoError(null);
+    setProfilePhotoUploading(false);
+    setTermsAccepted(false);
+    setSubmitError(null);
+    setSubmitSuccess(null);
+    queryClient.removeQueries({ queryKey: ['enrollment-household-options'] });
+    queryClient.removeQueries({ queryKey: ['enrollment-eligibility'] });
+    queryClient.removeQueries({ queryKey: ['enrollment-fee-quote'] });
+    queryClient.removeQueries({
+      queryKey: ['user-lookup-by-aadhar'],
+    });
+  };
+
   const resetVerification = () => {
     setVerificationToken(null);
     setVerifiedMobile(null);
-    setAdminDiscountAmount('');
-    setSelectedFamilyUserId(null);
     setStep('mobile');
     setMobileStepError(null);
-    setMobileStepInfo(null);
   };
 
   const handleChangeMobile = () => {
     resetVerification();
+    clearEnrollmentDetailsState();
+    reset(ENROLLMENT_FORM_DEFAULTS);
+    clearErrors();
   };
 
   const handleMobileContinue = async () => {
     setMobileStepError(null);
-    setMobileStepInfo(null);
     setSubmitError(null);
 
     const isValid = await trigger('mobileNo');
@@ -717,10 +741,9 @@ export function EnrollmentPage() {
     }
 
     try {
-      const response = await initiateVerificationMutation.mutateAsync({
+      await initiateVerificationMutation.mutateAsync({
         mobileNo: mobileNo.trim(),
       });
-      setMobileStepInfo(response.infoMessage);
       setStep('otp');
     } catch (error) {
       setMobileStepError(
@@ -755,6 +778,9 @@ export function EnrollmentPage() {
         'Mobile number changed. Please verify your mobile number again.',
       );
       resetVerification();
+      clearEnrollmentDetailsState();
+      reset(ENROLLMENT_FORM_DEFAULTS);
+      clearErrors();
       return;
     }
 
@@ -788,9 +814,11 @@ export function EnrollmentPage() {
 
     if (!values.slotId) {
       setSubmitError(
-        requiresSlot
-          ? 'Please select a slot for the chosen sport.'
-          : 'No time slot is available for the chosen sport. Please contact the administrator.',
+        allSlotsFull
+          ? 'All time slots are full for this sport. Please choose another sport or contact Khelgaon admin.'
+          : requiresSlot
+            ? 'Please select a slot for the chosen sport.'
+            : 'No time slot is configured for the chosen sport. Please contact the administrator.',
       );
       return;
     }
@@ -969,10 +997,6 @@ export function EnrollmentPage() {
 
               {step === 'otp' ? (
                 <div className="space-y-4">
-                  {mobileStepInfo ? (
-                    <p className="alert-info">{mobileStepInfo}</p>
-                  ) : null}
-
                   <OtpVerification
                     mobileNo={mobileNo}
                     purpose="enrollment"
@@ -1394,20 +1418,28 @@ export function EnrollmentPage() {
 
               {requiresSlot ? (
                 <Field label="Available Slots" error={errors.slotId?.message}>
-                  <select
-                    id="slotId"
-                    className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
-                    {...register('slotId', {
-                      required: 'Please select a slot',
-                    })}
-                  >
-                    <option value="">Select slot</option>
-                    {availableSlots.map((slotOption) => (
-                      <option key={slotOption.slotId} value={slotOption.slotId}>
-                        {slotOption.description}
-                      </option>
-                    ))}
-                  </select>
+                  {allSlotsFull ? (
+                    <p className="alert-warning text-sm">
+                      Every time slot for this sport is full (each slot allows up
+                      to {publicSlotsPayload?.sportCapacity ?? 'the sport'}{' '}
+                      students). Try another sport or contact Khelgaon admin.
+                    </p>
+                  ) : (
+                    <select
+                      id="slotId"
+                      className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
+                      {...register('slotId', {
+                        required: 'Please select a slot',
+                      })}
+                    >
+                      <option value="">Select slot</option>
+                      {availableSlots.map((slotOption) => (
+                        <option key={slotOption.slotId} value={slotOption.slotId}>
+                          {slotOption.description}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </Field>
               ) : null}
 

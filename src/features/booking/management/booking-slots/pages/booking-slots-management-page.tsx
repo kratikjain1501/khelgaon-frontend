@@ -18,7 +18,6 @@ import {
   useBookingSlotsList,
   useUpdateBookingSlot,
 } from '@/features/booking/management/booking-slots/hooks/use-booking-slots';
-import { useBookingSportsSubCategoriesList } from '@/features/booking/management/booking-sub-categories/hooks/use-booking-sub-categories';
 import { useBookingSportsList } from '@/features/booking/management/booking-sports/hooks/use-booking-sports';
 import { confirmDelete } from '@/lib/confirm';
 import { scrollToCrudForm } from '@/lib/crud-form';
@@ -27,7 +26,6 @@ import type { BookingSlot } from '@/lib/api/booking/booking-slots';
 export function BookingSlotsManagementPage() {
   const { data: slots, isLoading, isError, error } = useBookingSlotsList();
   const { data: sports = [], isLoading: sportsLoading } = useBookingSportsList();
-  const { data: categories = [] } = useBookingSportsSubCategoriesList();
   const createMutation = useCreateBookingSlot();
   const updateMutation = useUpdateBookingSlot();
   const deleteMutation = useDeleteBookingSlot();
@@ -46,10 +44,8 @@ export function BookingSlotsManagementPage() {
       description: values.description,
       startTime,
       endTime,
+      amount: values.amount.trim(),
       isActive: Number(values.isActive),
-      ...(values.categoryId
-        ? { categoryId: Number(values.categoryId) }
-        : { categoryId: undefined }),
     };
   };
 
@@ -64,10 +60,7 @@ export function BookingSlotsManagementPage() {
 
     await updateMutation.mutateAsync({
       id: editingSlot.slotId,
-      payload: {
-        ...buildPayload(values),
-        categoryId: values.categoryId ? Number(values.categoryId) : null,
-      },
+      payload: buildPayload(values),
     });
     setEditingSlot(null);
   };
@@ -126,7 +119,6 @@ export function BookingSlotsManagementPage() {
           mode={isEditMode ? 'edit' : 'create'}
           editingSlot={editingSlot}
           sports={sports}
-          categories={categories}
           isSubmitting={isSubmitting}
           onSubmit={isEditMode ? handleUpdate : handleCreate}
           onCancelEdit={isEditMode ? () => setEditingSlot(null) : undefined}
@@ -154,7 +146,6 @@ export function BookingSlotsManagementPage() {
               <BookingSlotsTable
                 slots={slots}
                 sports={sports}
-                categories={categories}
                 editingSlotId={editingSlot?.slotId ?? null}
                 deletingSlotId={deletingSlotId}
                 onEdit={handleEdit}

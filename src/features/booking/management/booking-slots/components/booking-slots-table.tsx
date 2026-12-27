@@ -1,6 +1,5 @@
 import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { BookingSportsSubCategory } from '@/lib/api/booking/booking-sports-sub-categories';
 import type { BookingSport } from '@/lib/api/booking/booking-sports';
 import type { BookingSlot } from '@/lib/api/booking/booking-slots';
 import { format12HourTimeRange } from '@/lib/format/booking-time';
@@ -8,7 +7,6 @@ import { format12HourTimeRange } from '@/lib/format/booking-time';
 type BookingSlotsTableProps = {
   slots: BookingSlot[];
   sports: BookingSport[];
-  categories: BookingSportsSubCategory[];
   editingSlotId: number | null;
   deletingSlotId: number | null;
   onEdit: (slot: BookingSlot) => void;
@@ -23,26 +21,9 @@ function resolveSportName(slot: BookingSlot, sports: BookingSport[]) {
   );
 }
 
-function resolveCategoryName(
-  slot: BookingSlot,
-  categories: BookingSportsSubCategory[],
-) {
-  if (!slot.categoryId) {
-    return '—';
-  }
-
-  return (
-    slot.categoryName ??
-    categories.find((category) => category.categoryId === slot.categoryId)
-      ?.categoryName ??
-    '—'
-  );
-}
-
 export function BookingSlotsTable({
   slots,
   sports,
-  categories,
   editingSlotId,
   deletingSlotId,
   onEdit,
@@ -57,7 +38,7 @@ export function BookingSlotsTable({
             <th className="px-4 py-3 text-left font-medium">Description</th>
             <th className="px-4 py-3 text-left font-medium">Time</th>
             <th className="px-4 py-3 text-left font-medium">Booking Sport</th>
-            <th className="px-4 py-3 text-left font-medium">Sub-Category</th>
+            <th className="px-4 py-3 text-left font-medium">Fee (Rs)</th>
             <th className="px-4 py-3 text-left font-medium">Status</th>
             <th className="px-4 py-3 text-right font-medium">Actions</th>
           </tr>
@@ -77,9 +58,7 @@ export function BookingSlotsTable({
                   {format12HourTimeRange(slot.startTime, slot.endTime)}
                 </td>
                 <td className="px-4 py-3">{resolveSportName(slot, sports)}</td>
-                <td className="px-4 py-3">
-                  {resolveCategoryName(slot, categories)}
-                </td>
+                <td className="px-4 py-3">{slot.amount ?? '—'}</td>
                 <td className="px-4 py-3">
                   <span
                     className={

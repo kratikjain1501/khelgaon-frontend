@@ -53,6 +53,7 @@ import {
   GalleryManagementPage,
 } from '@/features/site-content-management/pages/site-content-management-page';
 import { PublicLayout } from '@/features/public/layout/public-layout';
+import { parseBookingsRouteSearch } from '@/lib/navigation/booking-route-search';
 import {
   canManageMasterData,
   canManageWebsiteContent,
@@ -71,8 +72,63 @@ import {
 import type { EnrollmentPaymentDueFilter } from '@/lib/api/enrollment';
 import { useAuthStore } from '@/stores/auth.store';
 
+function legacyPublicBookingsSearchFromLocation(location: {
+  search: unknown;
+  searchStr?: string;
+}) {
+  if (
+    typeof location.search === 'object' &&
+    location.search !== null &&
+    Object.keys(location.search as object).length > 0
+  ) {
+    return location.search as Record<string, unknown>;
+  }
+
+  const searchStr = location.searchStr ?? '';
+  if (!searchStr) {
+    return {};
+  }
+
+  const params = new URLSearchParams(
+    searchStr.startsWith('?') ? searchStr.slice(1) : searchStr,
+  );
+  const raw: Record<string, unknown> = {};
+
+  for (const [key, value] of params.entries()) {
+    raw[key] = value;
+  }
+
+  return raw;
+}
+
+function redirectLegacyPublicBookingsPath(location: {
+  pathname: string;
+  search: unknown;
+  searchStr?: string;
+}) {
+  const pathname =
+    location.pathname.length > 1
+      ? location.pathname.replace(/\/$/, '')
+      : location.pathname;
+
+  if (pathname !== '/public/bookings') {
+    return;
+  }
+
+  throw redirect({
+    to: '/bookings',
+    search: parseBookingsRouteSearch(
+      legacyPublicBookingsSearchFromLocation(location),
+    ),
+    replace: true,
+  });
+}
+
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
+  beforeLoad: ({ location }) => {
+    redirectLegacyPublicBookingsPath(location);
+  },
 });
 
 const publicLayoutRoute = createRoute({
@@ -120,27 +176,7 @@ const enrollRoute = createRoute({
 const bookingsRoute = createRoute({
   getParentRoute: () => publicLayoutRoute,
   path: '/bookings',
-  validateSearch: (search: Record<string, unknown>) => ({
-    sportId:
-      typeof search.sportId === 'string' || typeof search.sportId === 'number'
-        ? Number(search.sportId) || undefined
-        : undefined,
-    bookingDate:
-      typeof search.bookingDate === 'string' ? search.bookingDate : undefined,
-    slotId:
-      typeof search.slotId === 'string' || typeof search.slotId === 'number'
-        ? Number(search.slotId) || undefined
-        : undefined,
-    categoryId:
-      typeof search.categoryId === 'string' ||
-      typeof search.categoryId === 'number'
-        ? Number(search.categoryId) || undefined
-        : undefined,
-    fromSlots:
-      search.fromSlots === true || search.fromSlots === 'true'
-        ? true
-        : undefined,
-  }),
+  validateSearch: parseBookingsRouteSearch,
   component: BookingPage,
 });
 

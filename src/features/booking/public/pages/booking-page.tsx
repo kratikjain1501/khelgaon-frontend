@@ -13,7 +13,6 @@ import { PageBanner } from '@/features/public/components/page-banner';
 import { OtpVerification } from '@/features/auth/components/otp-verification';
 import { ApiError } from '@/lib/api/client';
 import { getBookingSports } from '@/lib/api/booking/booking-sports';
-import { getBookingSportsSubCategories } from '@/lib/api/booking/booking-sports-sub-categories';
 import { getPublicBookingSlots } from '@/lib/api/booking/booking-slots';
 import {
   calculateBookingFees,
@@ -53,7 +52,6 @@ const bookingSchema = z.object({
     .max(80, 'Name must be at most 80 characters'),
   mobileNo: mobileNoField,
   sportsId: z.string().min(1, 'Please select a sport'),
-  categoryId: z.string(),
   slotId: z.string(),
   bookingDate: z.string().min(1, 'Please select a booking date'),
 });
@@ -84,11 +82,6 @@ export function BookingPage() {
     queryKey: ['public-booking-sports'],
     queryFn: getBookingSports,
   });
-  const { data: subCategories = [] } = useQuery({
-    queryKey: ['public-booking-sub-categories'],
-    queryFn: getBookingSportsSubCategories,
-  });
-
   const [step, setStep] = useState<BookingStep>(() =>
     search.fromSlots && search.slotId ? 'mobile' : 'slots',
   );
@@ -97,7 +90,6 @@ export function BookingPage() {
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mobileStepError, setMobileStepError] = useState<string | null>(null);
-  const [mobileStepInfo, setMobileStepInfo] = useState<string | null>(null);
   const [verificationToken, setVerificationToken] = useState<string | null>(null);
   const [verifiedMobile, setVerifiedMobile] = useState<string | null>(null);
   const [selectedProfileUserId, setSelectedProfileUserId] = useState<
@@ -119,14 +111,12 @@ export function BookingPage() {
       name: '',
       mobileNo: '',
       sportsId: '',
-      categoryId: '',
       slotId: '',
       bookingDate: formatBookingDateInputValue(new Date()),
     },
   });
 
   const selectedSportsId = watch('sportsId');
-  const selectedCategoryId = watch('categoryId');
   const selectedSlotId = watch('slotId');
   const selectedBookingDate = watch('bookingDate');
   const aadharNo = watch('aadharNo');
@@ -215,35 +205,17 @@ export function BookingPage() {
     }
   }, [isLoggedInBooking, canEditMobile, authUser?.mobileNo, mobileNo, setValue]);
 
-  const filteredCategories = useMemo(
-    () =>
-      subCategories.filter(
-        (category) => String(category.sportsId) === selectedSportsId,
-      ),
-    [subCategories, selectedSportsId],
-  );
-
-  const requiresSubCategory = filteredCategories.length > 0;
-
   const canLoadSlots =
     (step === 'slots' || step === 'details') &&
     Boolean(selectedSportsId) &&
-    Boolean(selectedBookingDate) &&
-    (!requiresSubCategory || Boolean(selectedCategoryId));
+    Boolean(selectedBookingDate);
 
   const { data: availableSlots = [] } = useQuery({
-    queryKey: [
-      'public-booking-slots',
-      selectedSportsId,
-      requiresSubCategory ? selectedCategoryId : 'none',
-      selectedBookingDate,
-    ],
+    queryKey: ['public-booking-slots', selectedSportsId, selectedBookingDate],
     queryFn: () =>
       getPublicBookingSlots(
         Number(selectedSportsId),
-        requiresSubCategory && selectedCategoryId
-          ? Number(selectedCategoryId)
-          : null,
+        null,
         selectedBookingDate,
       ),
     enabled: canLoadSlots,
@@ -255,11 +227,9 @@ export function BookingPage() {
   const slotsReadyForBooking = isSlotPickerReadyForBooking(
     {
       sportsId: selectedSportsId,
-      categoryId: selectedCategoryId,
       bookingDate: selectedBookingDate,
       slotId: selectedSlotId,
     },
-    requiresSubCategory,
     availableSlots.length,
   );
 
@@ -305,10 +275,6 @@ export function BookingPage() {
       setValue('bookingDate', search.bookingDate);
     }
 
-    if (search.categoryId) {
-      setValue('categoryId', String(search.categoryId));
-    }
-
     if (search.slotId) {
       setValue('slotId', String(search.slotId));
     }
@@ -316,27 +282,11 @@ export function BookingPage() {
     sports,
     search.sportId,
     search.bookingDate,
-    search.categoryId,
     search.slotId,
     selectedSportsId,
     setValue,
     step,
   ]);
-
-  useEffect(() => {
-    if (step !== 'details' && step !== 'slots') {
-      return;
-    }
-
-    if (
-      selectedCategoryId &&
-      !filteredCategories.some(
-        (category) => String(category.categoryId) === selectedCategoryId,
-      )
-    ) {
-      setValue('categoryId', '');
-    }
-  }, [filteredCategories, selectedCategoryId, setValue, step]);
 
   useEffect(() => {
     if (step !== 'details' && step !== 'slots') {
@@ -360,21 +310,19 @@ export function BookingPage() {
     step === 'details' &&
     Boolean(verificationToken) &&
     Boolean(selectedSportsId) &&
-    Boolean(selectedBookingDate) &&
-    (!requiresSubCategory || Boolean(selectedCategoryId)) &&
-    (!requiresSlot || Boolean(selectedSlotId));
+    Boolean(selectedSlotId);
 
   const feeQuoteQuery = useQuery({
     queryKey: [
       'booking-fee-quote',
       verificationToken,
       selectedSportsId,
-      requiresSubCategory ? selectedCategoryId : 'none',
+      selectedSlotId,
     ],
     queryFn: () =>
       calculateBookingFees({
         sportsId: Number(selectedSportsId),
-        categoryId: requiresSubCategory ? Number(selectedCategoryId) : null,
+        slotId: Number(selectedSlotId),
         verificationToken: verificationToken!,
       }),
     enabled: canCalculateFees,
@@ -391,7 +339,6 @@ export function BookingPage() {
     setSelectedProfileFamilyMemberId(null);
     setStep('mobile');
     setMobileStepError(null);
-    setMobileStepInfo(null);
   };
 
   const handleProfileSelection = (value: string) => {
@@ -463,7 +410,6 @@ export function BookingPage() {
 
   const handleMobileContinue = async () => {
     setMobileStepError(null);
-    setMobileStepInfo(null);
     setSubmitError(null);
 
     const isValid = await trigger('mobileNo');
@@ -484,10 +430,9 @@ export function BookingPage() {
     }
 
     try {
-      const response = await initiateVerificationMutation.mutateAsync({
+      await initiateVerificationMutation.mutateAsync({
         mobileNo: mobileNo.trim(),
       });
-      setMobileStepInfo(response.infoMessage);
       setStep('otp');
     } catch (error) {
       setMobileStepError(
@@ -541,11 +486,6 @@ export function BookingPage() {
       return;
     }
 
-    if (requiresSubCategory && !values.categoryId) {
-      setSubmitError('Please select a sub-category for the chosen sport.');
-      return;
-    }
-
     if (!values.slotId) {
       setSubmitError(
         requiresSlot
@@ -578,7 +518,7 @@ export function BookingPage() {
         name: values.name.trim(),
         sportsId: Number(values.sportsId),
         bookingDate: values.bookingDate,
-        categoryId: requiresSubCategory ? Number(values.categoryId) : null,
+        categoryId: null,
         slotId: Number(values.slotId),
       };
 
@@ -634,16 +574,12 @@ export function BookingPage() {
                 layout="compact"
                 value={{
                   sportsId: selectedSportsId,
-                  categoryId: selectedCategoryId,
                   bookingDate: selectedBookingDate,
                   slotId: selectedSlotId,
                 }}
                 onChange={(patch) => {
                   if (patch.sportsId !== undefined) {
                     setValue('sportsId', patch.sportsId);
-                  }
-                  if (patch.categoryId !== undefined) {
-                    setValue('categoryId', patch.categoryId);
                   }
                   if (patch.bookingDate !== undefined) {
                     setValue('bookingDate', patch.bookingDate);
@@ -730,12 +666,6 @@ export function BookingPage() {
 
               {step === 'otp' ? (
                 <div className="space-y-4">
-                  {mobileStepInfo ? (
-                    <p className="alert-info">
-                      {mobileStepInfo}
-                    </p>
-                  ) : null}
-
                   <OtpVerification
                     mobileNo={mobileNo}
                     purpose="booking"
@@ -932,7 +862,6 @@ export function BookingPage() {
                 {!canCalculateFees ? (
                   <p className="mt-4 text-sm text-neutral-600">
                     Select sport, booking date
-                    {requiresSubCategory ? ', and sub-category' : ''}
                     {requiresSlot ? ', and slot' : ''} to view fees.
                   </p>
                 ) : null}
