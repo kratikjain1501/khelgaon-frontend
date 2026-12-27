@@ -11,6 +11,7 @@ import {
 } from '@/features/booking/public/components/booking-slot-availability-panel';
 import { getPublicBookingSlots } from '@/lib/api/booking/booking-slots';
 import { formatBookingDateInputValue } from '@/lib/format/booking-slot';
+import { emptyBookingsSearch } from '@/lib/navigation/booking-route-search';
 
 export function SlotAvailabilityPage() {
   const navigate = useNavigate();
@@ -55,6 +56,7 @@ export function SlotAvailabilityPage() {
                 navigate({
                   to: '/bookings',
                   search: {
+                    ...emptyBookingsSearch,
                     fromSlots: true,
                     sportId: picker.sportsId
                       ? Number(picker.sportsId)
