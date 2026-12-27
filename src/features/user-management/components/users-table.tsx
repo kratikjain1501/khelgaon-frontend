@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { PROTECTED_ROLE_NAME } from '@/lib/api/roles';
 import type { AdminUserRecord } from '@/lib/api/users';
 import { formatDate } from '@/lib/format/date';
+import { formatAadharDisplay } from '@/lib/id-card/format-aadhar';
 
 type UsersTableProps = {
   users: AdminUserRecord[];
@@ -58,7 +59,9 @@ export function UsersTable({
                   {rowOffset + index + 1}
                 </td>
                 <td className="px-4 py-3 font-medium">{userRecord.name}</td>
-                <td className="px-4 py-3">{userRecord.aadharNo}</td>
+                <td className="px-4 py-3">
+                  {formatAadharDisplay(userRecord.aadharNo)}
+                </td>
                 <td className="px-4 py-3">{userRecord.mobileNo}</td>
                 <td className="px-4 py-3">
                   {userRecord.roleName ?? '—'}

@@ -1,4 +1,5 @@
 import { PageInner } from '@/components/layout/page-container';
+import { BRAND_NAME } from '@/lib/brand';
 import { uiConfig } from '@/styles/ui-config';
 import { cn } from '@/lib/utils';
 
@@ -18,7 +19,7 @@ export function PageBanner({ title, subtitle }: PageBannerProps) {
               className="bg-brand-accent h-1 w-10 rounded-full"
               aria-hidden
             />
-            <p className={uiConfig.typography.sectionEyebrow}>MPKG Udaipur</p>
+            <p className={uiConfig.typography.sectionEyebrow}>{BRAND_NAME}</p>
           </div>
           <h1 className="text-foreground mt-3 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
             {title}

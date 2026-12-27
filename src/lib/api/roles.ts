@@ -54,7 +54,7 @@ export const SYSTEM_SEEDED_ROLE_NAMES = [
   'Student',
   'Member',
   'External User',
-  'Member Family Member',
+  'Staff',
 ] as const;
 
 export const PROTECTED_ROLE_NAME = 'Super Admin';

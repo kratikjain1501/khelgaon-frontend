@@ -1,6 +1,6 @@
 import { API_URL, ApiError } from '@/lib/api/client';
 
-export const MEDIA_MAX_UPLOAD_BYTES = 500 * 1024;
+export const MEDIA_MAX_UPLOAD_BYTES = 1024 * 1024;
 
 export type MediaUploadPurpose =
   | 'achievement'
@@ -70,7 +70,7 @@ export function uploadStudentProfilePhoto(input: {
 
 export function assertImageFileSize(file: File) {
   if (file.size > MEDIA_MAX_UPLOAD_BYTES) {
-    throw new Error('Photo must be 500 KB or smaller');
+    throw new Error('Photo must be 1 MB or smaller');
   }
 }
 

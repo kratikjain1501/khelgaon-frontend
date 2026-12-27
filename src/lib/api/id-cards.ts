@@ -11,6 +11,8 @@ export type IdCardRecord = {
   aadharNo: string;
   mobileNo: string;
   memberId: string;
+  displayId?: string;
+  sportName?: string | null;
   photoUrl: string;
   verifyUrl: string;
 };

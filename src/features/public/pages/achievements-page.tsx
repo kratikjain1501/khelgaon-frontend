@@ -1,6 +1,8 @@
 import { Trophy } from 'lucide-react';
+import { useState } from 'react';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageBanner } from '@/features/public/components/page-banner';
+import { SiteContentSportFilter } from '@/features/public/components/site-content-sport-filter';
 import {
   SiteContentGrid,
   SiteContentGridSkeleton,
@@ -8,11 +10,12 @@ import {
 import { usePublicSiteContent } from '@/features/public/hooks/use-public-data';
 
 export function AchievementsPage() {
+  const [sportsId, setSportsId] = useState<number | null>(null);
   const {
     data: achievements,
     isLoading,
     isError,
-  } = usePublicSiteContent('achievement');
+  } = usePublicSiteContent('achievement', sportsId);
 
   return (
     <>
@@ -21,7 +24,9 @@ export function AchievementsPage() {
         subtitle="Medals, records and milestones earned by athletes and teams of Maharana Pratap Khel Gaon."
       />
 
-      <PageContainer width="wide">
+      <PageContainer width="wide" className="space-y-8">
+        <SiteContentSportFilter value={sportsId} onChange={setSportsId} />
+
         {isLoading ? <SiteContentGridSkeleton count={6} /> : null}
 
         {achievements?.length ? (
@@ -36,7 +41,9 @@ export function AchievementsPage() {
             <h2 className="text-foreground mt-4 text-lg font-bold">
               {isError
                 ? 'Unable to load achievements'
-                : 'Achievements coming soon'}
+                : sportsId
+                  ? 'No achievements for this sport yet'
+                  : 'Achievements coming soon'}
             </h2>
             <p className="text-muted-foreground mt-2 text-sm leading-relaxed">
               {isError

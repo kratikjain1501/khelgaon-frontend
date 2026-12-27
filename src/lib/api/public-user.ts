@@ -18,6 +18,8 @@ export interface PublicUserProfile {
 export interface LookupUserByAadharResponse {
   found: boolean;
   user: PublicUserProfile | null;
+  aadharLinkedToOtherMobile?: boolean;
+  message?: string;
 }
 
 export function lookupUserByAadhar(

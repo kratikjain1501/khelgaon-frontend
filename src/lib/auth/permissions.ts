@@ -14,12 +14,14 @@ export const STUDENT_ROLE = 'Student';
 export const SUPER_ADMIN_ROLE = 'Super Admin';
 export const COACH_ROLE = 'Coach';
 export const MEMBER_ROLE = 'Member';
+export const STAFF_ROLE = 'Staff';
 export const EXTERNAL_USER_ROLE = 'External User';
 
 export const ADMIN_ASSIGNABLE_ROLE_NAMES = [
   SUPER_ADMIN_ROLE,
   COACH_ROLE,
   MEMBER_ROLE,
+  STAFF_ROLE,
 ] as const;
 
 export type UserRoleClaim = {
@@ -135,13 +137,13 @@ export function isCoach(user: AuthUser | null | undefined) {
   return hasRole(user, COACH_ROLE);
 }
 
-/** Logged-in members/students must enroll on their own mobile; Super Admin and Coach may use another number. */
+/** Logged-in members/students must enroll on their own mobile; Super Admin may enroll on another number. */
 export function canEditEnrollmentMobile(user: AuthUser | null | undefined) {
   if (!user?.mobileNo) {
     return true;
   }
 
-  return isSuperAdmin(user) || isCoach(user);
+  return isSuperAdmin(user);
 }
 
 export function canViewAssignedSportEnrollments(
@@ -174,9 +176,18 @@ export function isExternalUser(user: AuthUser | null | undefined) {
   return hasRole(user, EXTERNAL_USER_ROLE);
 }
 
-/** Slot booking only — External User with no Student/Member/linked students on mobile. */
+export function isStaff(user: AuthUser | null | undefined) {
+  return hasRole(user, STAFF_ROLE);
+}
+
+/** Booking-style portal (External User or Staff operator). */
+export function hasBookingPortalAccess(user: AuthUser | null | undefined) {
+  return isExternalUser(user) || isStaff(user);
+}
+
+/** Slot booking only — External User / Staff with no Student/Member/linked students on mobile. */
 export function isExternalBookingOnly(user: AuthUser | null | undefined) {
-  if (!user || !isExternalUser(user)) {
+  if (!user || !hasBookingPortalAccess(user)) {
     return false;
   }
 
@@ -196,7 +207,7 @@ export function isExternalBookingOnly(user: AuthUser | null | undefined) {
 }
 
 export function canAccessMyBookings(user: AuthUser | null | undefined) {
-  return canAccessMemberPortal(user) || isExternalUser(user);
+  return canAccessMemberPortal(user) || hasBookingPortalAccess(user);
 }
 
 function isStaffAdminPortalUser(user: AuthUser) {
@@ -254,7 +265,7 @@ export function getPostLoginRoute(user: AuthUser) {
     return '/my-enrollments';
   }
 
-  if (isExternalBookingOnly(user) || isExternalUser(user)) {
+  if (isExternalBookingOnly(user) || hasBookingPortalAccess(user)) {
     return '/my-bookings';
   }
 

@@ -61,8 +61,8 @@ export function MyIdCardsPage() {
           <p className="font-medium">No ID cards yet</p>
           <p className="mt-2 text-neutral-700">
             Cards appear when your profile has a <strong>Member</strong>,{' '}
-            <strong>Student</strong>, or <strong>Member Family Member</strong>{' '}
-            role. Complete enrollment or ask admin to assign the correct role.
+            <strong>Student</strong>, or <strong>Coach</strong> role. Complete
+            enrollment or ask admin to assign the correct role.
           </p>
         </div>
       ) : null}

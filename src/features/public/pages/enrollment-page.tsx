@@ -286,15 +286,22 @@ export function EnrollmentPage() {
     step === 'details' && Boolean(verificationToken),
   );
 
-  const aadharLookupErrorMessage =
-    aadharLookupQuery.isError && aadharLookupQuery.error instanceof ApiError
+  const aadharLinkedToOtherMobile =
+    aadharLookupQuery.data?.aadharLinkedToOtherMobile === true;
+
+  const aadharLookupErrorMessage = aadharLinkedToOtherMobile
+    ? (aadharLookupQuery.data?.message ??
+      'This Aadhar is linked to another mobile number.')
+    : aadharLookupQuery.isError && aadharLookupQuery.error instanceof ApiError
       ? aadharLookupQuery.error.message
       : aadharLookupQuery.isError
         ? 'Unable to verify this Aadhar with your verified mobile number.'
         : null;
 
   const isExistingUser =
-    !aadharLookupErrorMessage && Boolean(aadharLookupQuery.data?.found);
+    !aadharLookupErrorMessage &&
+    !aadharLinkedToOtherMobile &&
+    Boolean(aadharLookupQuery.data?.found);
 
   const photoSavedOnServer = Boolean(
     aadharLookupQuery.data?.user?.hasProfilePhoto ||
@@ -766,6 +773,14 @@ export function EnrollmentPage() {
       return;
     }
 
+    if (aadharLinkedToOtherMobile) {
+      setSubmitError(
+        aadharLookupQuery.data?.message ??
+          'This Aadhar is linked to another mobile number.',
+      );
+      return;
+    }
+
     if (requiresSubCategory && !values.categoryId) {
       setSubmitError('Please select a sub-category for the chosen sport.');
       return;
@@ -782,7 +797,7 @@ export function EnrollmentPage() {
 
     if (!photoSavedOnServer && !profilePhotoUrl?.trim()) {
       setSubmitError(
-        'Please upload a student photo (max 500 KB) before Pay & Enroll. This is required only once per student.',
+        'Please upload a student photo (max 1 MB) before Pay & Enroll. This is required only once per student.',
       );
       return;
     }
@@ -919,7 +934,7 @@ export function EnrollmentPage() {
                   {isLoggedInEnrollment && !canEditMobile
                     ? 'Enrollment will use your logged-in mobile number. You cannot enroll using a different mobile number.'
                     : isLoggedInEnrollment && canEditMobile
-                      ? 'Your logged-in mobile is pre-filled, but you can change it to enroll someone on another number. OTP will be sent to the number you enter.'
+                      ? 'As Super Admin, your mobile is pre-filled but you can change it to enroll someone on their number. OTP will be sent to the number you enter.'
                       : 'Enter the mobile number for OTP verification. The same mobile can be used for multiple family members — each student needs a unique Aadhar after verification.'}
                 </p>
               </div>
@@ -1012,7 +1027,7 @@ export function EnrollmentPage() {
                 <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:p-5">
                   <div className="space-y-2">
                     <Label htmlFor="enrollFor">
-                      Who is this enrollment for?
+                      Who is this enrollment for? (linked to this mobile)
                     </Label>
                     <select
                       id="enrollFor"
@@ -1040,9 +1055,9 @@ export function EnrollmentPage() {
                           disabled={!option.canEnrollOnThisMobile}
                         >
                           {option.name} ({option.relationship})
-                          {option.canEnrollOnThisMobile
-                            ? ''
-                            : ' (registered on another mobile number)'}
+                          {!option.canEnrollOnThisMobile
+                            ? ' (use their registered mobile)'
+                            : ''}
                         </option>
                       ))}
                     </select>
@@ -1106,7 +1121,7 @@ export function EnrollmentPage() {
                   {!isValidAadhar ? (
                     <p className="text-muted-foreground text-xs">
                       Enter a valid 12-digit Aadhar below to upload the student
-                      photo (required once per student, max 500 KB).
+                      photo (required once per student, max 1 MB).
                     </p>
                   ) : photoSavedOnServer ? (
                     <>
@@ -1119,7 +1134,7 @@ export function EnrollmentPage() {
                           <img
                             src={aadharLookupQuery.data.user.photoUrl.trim()}
                             alt="Saved student profile"
-                            className="aspect-[4/3] w-full object-cover"
+                            className="mx-auto max-h-36 max-w-[220px] rounded-lg object-cover"
                           />
                         </div>
                       ) : null}
@@ -1133,7 +1148,7 @@ export function EnrollmentPage() {
                   {!photoSavedOnServer ? (
                     <>
                       <p className="text-muted-foreground text-xs">
-                        Passport-style photo, max 500 KB. Required the first
+                        Passport-style photo, max 1 MB. Required the first
                         time this student enrolls.
                       </p>
                       <PhotoUploadField

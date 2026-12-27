@@ -13,6 +13,11 @@ export interface SiteContentItem {
   imageUrl: string | null;
   /** Cover plus extra achievement photos for the public site. */
   imageUrls?: string[];
+  sportsId?: number | null;
+  sportsName?: string | null;
+  achievementCategory?: string | null;
+  achievementLevel?: string | null;
+  tournamentName?: string | null;
   createdOn: string | null;
 }
 
@@ -28,6 +33,10 @@ export interface CreateSiteContentRequest {
   description: string;
   imageUrl?: string;
   additionalImageUrls?: string[];
+  sportsId?: number;
+  achievementCategory?: string;
+  achievementLevel?: string;
+  tournamentName?: string;
   isActive?: number;
 }
 
@@ -36,21 +45,32 @@ export interface UpdateSiteContentRequest {
   description?: string;
   imageUrl?: string | null;
   additionalImageUrls?: string[] | null;
+  sportsId?: number | null;
+  achievementCategory?: string | null;
+  achievementLevel?: string | null;
+  tournamentName?: string | null;
   isActive?: number;
 }
 
 export const siteContentQueryKeys = {
   all: ['site-content'] as const,
-  published: (type: SiteContentType) =>
-    ['site-content', 'published', type] as const,
+  published: (type: SiteContentType, sportsId?: number | null) =>
+    ['site-content', 'published', type, sportsId ?? 'all'] as const,
   publishedItem: (type: SiteContentType, id: number) =>
     ['site-content', 'published', type, id] as const,
   managed: (type: SiteContentType) =>
     ['site-content', 'managed', type] as const,
 };
 
-export function getPublishedSiteContent(type: SiteContentType) {
-  return apiFetch<SiteContentItem[]>(`/site-content?type=${type}`);
+export function getPublishedSiteContent(
+  type: SiteContentType,
+  sportsId?: number | null,
+) {
+  const params = new URLSearchParams({ type });
+  if (sportsId) {
+    params.set('sportsId', String(sportsId));
+  }
+  return apiFetch<SiteContentItem[]>(`/site-content?${params.toString()}`);
 }
 
 export function getPublishedSiteContentItem(

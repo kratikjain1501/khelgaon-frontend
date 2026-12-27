@@ -19,10 +19,13 @@ export function usePublicSports() {
 }
 
 /** Achievements or gallery activities that admins have published on the website. */
-export function usePublicSiteContent(type: SiteContentType) {
+export function usePublicSiteContent(
+  type: SiteContentType,
+  sportsId?: number | null,
+) {
   return useQuery({
-    queryKey: siteContentQueryKeys.published(type),
-    queryFn: () => getPublishedSiteContent(type),
+    queryKey: siteContentQueryKeys.published(type, sportsId),
+    queryFn: () => getPublishedSiteContent(type, sportsId),
   });
 }
 

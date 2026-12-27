@@ -145,8 +145,7 @@ export function EnrollmentsManagementPage() {
 
   const handleExtendSubmit = async (values: {
     reason: string;
-    endDate?: string;
-    extendDays?: number;
+    endDate: string;
   }) => {
     if (!selectedEnrollment) {
       return;

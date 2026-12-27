@@ -9,7 +9,7 @@ import type { SiteContentType } from '@/lib/api/site-content';
 import { MEDIA_MAX_UPLOAD_BYTES } from '@/lib/api/media';
 
 const MAX_IMAGE_SIZE_BYTES = MEDIA_MAX_UPLOAD_BYTES;
-const MAX_IMAGE_SIZE_KB = Math.round(MEDIA_MAX_UPLOAD_BYTES / 1024);
+const MAX_IMAGE_SIZE_MB = MEDIA_MAX_UPLOAD_BYTES / (1024 * 1024);
 
 type ImagePickerProps = {
   id: string;
@@ -48,7 +48,7 @@ export function ImagePicker({
     }
 
     if (file.size > MAX_IMAGE_SIZE_BYTES) {
-      setError(`Photo must be ${MAX_IMAGE_SIZE_KB} KB or smaller.`);
+      setError(`Photo must be ${MAX_IMAGE_SIZE_MB} MB or smaller.`);
       return;
     }
 
@@ -74,7 +74,7 @@ export function ImagePicker({
             src={previewSrc}
             alt="Photo preview"
             type={contentType}
-            className="aspect-[16/10] w-full"
+            className="mx-auto max-h-40 max-w-md w-full object-cover"
           />
           <div className="flex flex-wrap gap-2 border-t border-border bg-muted/40 p-2">
             <Button
@@ -112,7 +112,7 @@ export function ImagePicker({
             Choose a photo
           </span>
           <span className="text-muted-foreground text-xs">
-            JPG, PNG or WebP, up to {MAX_IMAGE_SIZE_KB} KB
+            JPG, PNG or WebP, up to {MAX_IMAGE_SIZE_MB} MB
           </span>
         </button>
       )}

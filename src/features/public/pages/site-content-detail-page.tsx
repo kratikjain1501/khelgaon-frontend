@@ -17,6 +17,7 @@ import {
 } from '@/lib/api/site-content';
 import { getSiteContentPhotos } from '@/lib/site-content/photos';
 import { formatDate } from '@/lib/format/date';
+import { formatAchievementLevel } from '@/lib/site-content/achievement-levels';
 type SiteContentDetailPageProps = {
   contentType: SiteContentType;
   contentId: number;
@@ -85,6 +86,30 @@ export function SiteContentDetailPage({
               <h1 className="text-foreground text-3xl leading-tight font-bold tracking-tight sm:text-4xl">
                 {item.title}
               </h1>
+
+              {contentType === 'achievement' ? (
+                <ul className="flex flex-wrap gap-2 pt-1">
+                  {[
+                    item.sportsName,
+                    item.achievementCategory,
+                    formatAchievementLevel(item.achievementLevel),
+                    item.tournamentName,
+                  ]
+                    .filter(Boolean)
+                    .map((label) => (
+                      <li
+                        key={label}
+                        className="bg-muted text-foreground rounded-full px-3 py-1 text-xs font-semibold"
+                      >
+                        {label}
+                      </li>
+                    ))}
+                </ul>
+              ) : item.sportsName ? (
+                <p className="text-primary text-sm font-semibold">
+                  {item.sportsName}
+                </p>
+              ) : null}
 
               {item.createdOn ? (
                 <p className="text-muted-foreground flex items-center gap-2 text-sm">

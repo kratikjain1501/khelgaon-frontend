@@ -9,7 +9,7 @@ import {
 } from '@/lib/api/media';
 import { cn } from '@/lib/utils';
 
-const MAX_KB = Math.round(MEDIA_MAX_UPLOAD_BYTES / 1024);
+const MAX_MB = MEDIA_MAX_UPLOAD_BYTES / (1024 * 1024);
 
 type PhotoUploadFieldProps = {
   id: string;
@@ -94,7 +94,7 @@ export function PhotoUploadField({
           <img
             src={previewSrc}
             alt=""
-            className="aspect-[4/3] w-full object-cover"
+            className="mx-auto max-h-36 max-w-[220px] rounded-lg object-cover"
           />
           <div className="flex flex-wrap gap-2 border-t border-border bg-muted/40 p-2">
             <Button
@@ -154,7 +154,7 @@ export function PhotoUploadField({
             {isUploading ? 'Uploading…' : 'Choose a photo'}
           </span>
           <span className="text-muted-foreground text-xs">
-            JPG, PNG or WebP, up to {MAX_KB} KB
+            JPG, PNG or WebP, up to {MAX_MB} MB
           </span>
         </button>
       )}

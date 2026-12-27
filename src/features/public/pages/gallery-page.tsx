@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageBanner } from '@/features/public/components/page-banner';
+import { SiteContentSportFilter } from '@/features/public/components/site-content-sport-filter';
 import {
   SiteContentGrid,
   SiteContentGridSkeleton,
@@ -21,22 +23,37 @@ const DEFAULT_GALLERY = GALLERY_IMAGES.map(
 );
 
 export function GalleryPage() {
-  const { data: activities, isLoading } = usePublicSiteContent('activity');
+  const [sportsId, setSportsId] = useState<number | null>(null);
+  const { data: activities, isLoading } = usePublicSiteContent(
+    'activity',
+    sportsId,
+  );
+
+  const items =
+    activities?.length
+      ? activities
+      : sportsId
+        ? []
+        : DEFAULT_GALLERY;
 
   return (
     <>
       <PageBanner
         title="Gallery"
-        subtitle="Activities, events and training sessions at Maharana Pratap Khel Gaon, Udaipur."
+        subtitle="Activities, events and training sessions at Maharana Pratap Khelgaon, Udaipur."
       />
 
-      <PageContainer width="wide">
+      <PageContainer width="wide" className="space-y-8">
+        <SiteContentSportFilter value={sportsId} onChange={setSportsId} />
+
         {isLoading ? (
           <SiteContentGridSkeleton count={6} />
+        ) : items.length > 0 ? (
+          <SiteContentGrid items={items} />
         ) : (
-          <SiteContentGrid
-            items={activities?.length ? activities : DEFAULT_GALLERY}
-          />
+          <p className="text-muted-foreground text-center text-sm">
+            No gallery photos for this sport yet.
+          </p>
         )}
       </PageContainer>
     </>

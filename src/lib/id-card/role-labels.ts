@@ -2,7 +2,7 @@
 export const ID_CARD_ROLE_LABELS: Record<string, string> = {
   Member: 'Member',
   Student: 'Student',
-  'Member Family Member': 'Family Member',
+  Staff: 'Staff',
   'Super Admin': 'Admin',
 };
 

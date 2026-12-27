@@ -2,6 +2,7 @@ import { CalendarPlus, UserCheck, UserX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { StudentEnrollmentRecord } from '@/lib/api/enrollment';
 import { formatDate } from '@/lib/format/date';
+import { formatAadharDisplay } from '@/lib/id-card/format-aadhar';
 
 function PaymentDueBadge({
   status,
@@ -110,7 +111,9 @@ export function EnrollmentsTable({
                     Father: {enrollment.fatherName}
                   </div>
                 </td>
-                <td className="px-4 py-3">{enrollment.aadharNo}</td>
+                <td className="px-4 py-3">
+                  {formatAadharDisplay(enrollment.aadharNo)}
+                </td>
                 <td className="px-4 py-3">{enrollment.mobileNo}</td>
                 <td className="px-4 py-3">{enrollment.sportsName ?? '—'}</td>
                 <td className="px-4 py-3">{enrollment.categoryName ?? '—'}</td>

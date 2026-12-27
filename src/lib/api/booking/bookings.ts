@@ -1,4 +1,5 @@
 import { apiFetch } from '@/lib/api/client';
+import type { HouseholdEnrollmentOption } from '@/lib/api/enrollment';
 import type { AuthUser } from '@/lib/auth/permissions';
 
 export const WORKFLOW_ACTION_NAMES = {
@@ -181,6 +182,16 @@ export function initiateBookingVerification(
     {
       method: 'POST',
       body: JSON.stringify(payload),
+    },
+  );
+}
+
+export function getHouseholdBookingOptions(verificationToken: string) {
+  return apiFetch<HouseholdEnrollmentOption[]>(
+    '/bookings/household-options',
+    {
+      method: 'POST',
+      body: JSON.stringify({ verificationToken }),
     },
   );
 }

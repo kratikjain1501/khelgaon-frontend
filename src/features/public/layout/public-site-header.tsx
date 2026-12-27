@@ -5,6 +5,7 @@ import { AppLogo } from '@/components/brand/app-logo';
 import { PageInner } from '@/components/layout/page-container';
 import { pageContainerClasses } from '@/styles/ui-config';
 import { PublicHeaderAuth } from '@/features/public/components/public-header-auth';
+import { BRAND_NAME, BRAND_SHORT_TAGLINE } from '@/lib/brand';
 import { MAIN_NAV } from '@/features/public/data/navigation';
 import { cn } from '@/lib/utils';
 
@@ -79,11 +80,11 @@ export function PublicSiteHeader() {
           />
           <span className="bg-border hidden h-8 w-px shrink-0 md:block" aria-hidden />
           <div className="hidden min-w-0 md:block">
-            <p className="text-foreground truncate text-sm leading-none font-bold">
-              MPKG Udaipur
+            <p className="text-foreground line-clamp-2 text-xs leading-tight font-bold sm:text-sm">
+              {BRAND_NAME}
             </p>
             <p className="text-muted-foreground mt-0.5 text-[11px] font-semibold tracking-wide uppercase">
-              Sports campus
+              {BRAND_SHORT_TAGLINE}
             </p>
           </div>
         </Link>

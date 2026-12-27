@@ -82,11 +82,31 @@ function SiteContentManagementPage({
     return { imageUrl, additionalImageUrls };
   };
 
+  const buildMetadataPayload = (values: SiteContentFormValues) => {
+    const sportsId = values.sportsId?.trim()
+      ? Number(values.sportsId)
+      : undefined;
+
+    const base = sportsId ? { sportsId } : {};
+
+    if (contentType !== 'achievement') {
+      return base;
+    }
+
+    return {
+      ...base,
+      achievementCategory: values.achievementCategory?.trim() || undefined,
+      achievementLevel: values.achievementLevel?.trim() || undefined,
+      tournamentName: values.tournamentName?.trim() || undefined,
+    };
+  };
+
   const handleSubmit = async (
     values: SiteContentFormValues,
     media: SiteContentMediaFiles,
   ) => {
     const isActive = Number(values.isActive);
+    const metadata = buildMetadataPayload(values);
 
     setIsUploadingMedia(true);
     try {
@@ -101,6 +121,7 @@ function SiteContentManagementPage({
           description: values.description,
           imageUrl,
           ...(additionalImageUrls.length > 0 ? { additionalImageUrls } : {}),
+          ...metadata,
           isActive,
         });
         return;
@@ -113,6 +134,17 @@ function SiteContentManagementPage({
           description: values.description,
           imageUrl: imageUrl ?? null,
           additionalImageUrls,
+          sportsId: values.sportsId?.trim()
+            ? Number(values.sportsId)
+            : null,
+          ...(contentType === 'achievement'
+            ? {
+                achievementCategory:
+                  values.achievementCategory?.trim() || null,
+                achievementLevel: values.achievementLevel?.trim() || null,
+                tournamentName: values.tournamentName?.trim() || null,
+              }
+            : {}),
           isActive,
         },
       });

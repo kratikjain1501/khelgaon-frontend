@@ -65,6 +65,14 @@ export async function apiFetch<T>(
       throw new ApiError(`Too many requests.${suffix}`, response.status);
     }
 
+    if (
+      response.status === 403 &&
+      /deactivated/i.test(message) &&
+      !onPaymentFlow
+    ) {
+      window.dispatchEvent(new Event('khelgaon:unauthorized'));
+    }
+
     throw new ApiError(message, response.status);
   }
 

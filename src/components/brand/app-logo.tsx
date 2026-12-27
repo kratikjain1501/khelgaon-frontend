@@ -1,9 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import { cn } from '@/lib/utils';
 
+import { BRAND_LOGO_ALT } from '@/lib/brand';
+
 export const BRAND_LOGO_SRC = '/images/logo.png';
-export const BRAND_LOGO_ALT =
-  'MPKG Udaipur — Maharana Pratap Khelgaon';
+export { BRAND_LOGO_ALT };
 
 type AppLogoProps = {
   className?: string;

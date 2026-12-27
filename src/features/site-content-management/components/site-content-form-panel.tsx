@@ -18,6 +18,7 @@ import { AchievementExtraPhotos } from '@/features/site-content-management/compo
 import { ImagePicker } from '@/features/site-content-management/components/image-picker';
 import { usePickedImage } from '@/features/site-content-management/hooks/use-picked-image';
 import { SITE_CONTENT_CONFIG } from '@/features/site-content-management/site-content-config';
+import { useSportsList } from '@/features/sports-management/hooks/use-sports';
 import type {
   ManagedSiteContentItem,
   SiteContentType,
@@ -38,6 +39,10 @@ const siteContentFormSchema = z.object({
   description: contentDescriptionField,
   imageUrl: imageUrlField,
   isActive: isActiveField,
+  sportsId: z.string().optional(),
+  achievementCategory: z.string().max(120).optional(),
+  achievementLevel: z.string().max(80).optional(),
+  tournamentName: z.string().max(200).optional(),
 });
 
 export type SiteContentFormValues = z.infer<typeof siteContentFormSchema>;
@@ -53,6 +58,10 @@ const EMPTY_VALUES: SiteContentFormValues = {
   description: '',
   imageUrl: '',
   isActive: '1',
+  sportsId: '',
+  achievementCategory: '',
+  achievementLevel: undefined,
+  tournamentName: '',
 };
 
 function toFormValues(
@@ -67,6 +76,12 @@ function toFormValues(
     description: item.description,
     imageUrl: item.imageUrl ?? '',
     isActive: item.isActive === 1 ? '1' : '0',
+    sportsId: item.sportsId ? String(item.sportsId) : '',
+    achievementCategory: item.achievementCategory ?? '',
+    achievementLevel:
+      (item.achievementLevel as SiteContentFormValues['achievementLevel']) ??
+      undefined,
+    tournamentName: item.tournamentName ?? '',
   };
 }
 
@@ -95,6 +110,7 @@ export function SiteContentFormPanel({
   const config = SITE_CONTENT_CONFIG[contentType];
   const itemLabel = config.itemLabel.toLowerCase();
   const isEditMode = editingItem !== null;
+  const { data: sports = [] } = useSportsList();
   const { pickedImage, pickImage } = usePickedImage();
   const [keptAdditionalUrls, setKeptAdditionalUrls] = useState<string[]>([]);
   const [newExtraFiles, setNewExtraFiles] = useState<File[]>([]);
@@ -135,6 +151,17 @@ export function SiteContentFormPanel({
         'Please choose a cover photo (upload file or paste an image link).',
       );
       return;
+    }
+
+    if (contentType === 'achievement') {
+      if (!values.achievementCategory?.trim()) {
+        notifyError('Category is required for achievements.');
+        return;
+      }
+      if (!values.achievementLevel?.trim()) {
+        notifyError('Level is required for achievements.');
+        return;
+      }
     }
 
     try {
@@ -194,6 +221,54 @@ export function SiteContentFormPanel({
               <p className="text-destructive text-sm">{errors.title.message}</p>
             ) : null}
           </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="content-sport">Sport</Label>
+            <select
+              id="content-sport"
+              className="border-input bg-background flex h-9 w-full rounded-md border px-3 py-1 text-sm shadow-xs"
+              {...register('sportsId')}
+            >
+              <option value="">Select sport (optional)</option>
+              {sports.map((sport) => (
+                <option key={sport.sportsId} value={sport.sportsId}>
+                  {sport.sportsName}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {contentType === 'achievement' ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="content-category">Category</Label>
+                <Input
+                  id="content-category"
+                  placeholder="e.g. 100m freestyle, singles U-14"
+                  maxLength={120}
+                  {...register('achievementCategory')}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="content-level">Level</Label>
+                <Input
+                  id="content-level"
+                  placeholder="e.g. District, State, National, International"
+                  maxLength={80}
+                  {...register('achievementLevel')}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="content-tournament">Tournament name (optional)</Label>
+                <Input
+                  id="content-tournament"
+                  placeholder="e.g. Rajasthan State Championship"
+                  maxLength={200}
+                  {...register('tournamentName')}
+                />
+              </div>
+            </div>
+          ) : null}
 
           <div className="space-y-2">
             <div className="flex items-baseline justify-between gap-2">

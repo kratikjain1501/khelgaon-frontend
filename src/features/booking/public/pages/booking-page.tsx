@@ -18,6 +18,7 @@ import { getPublicBookingSlots } from '@/lib/api/booking/booking-slots';
 import {
   calculateBookingFees,
   checkSlotAvailability,
+  getHouseholdBookingOptions,
   initiateBookingVerification,
   submitPublicBooking,
 } from '@/lib/api/booking/bookings';
@@ -99,6 +100,11 @@ export function BookingPage() {
   const [mobileStepInfo, setMobileStepInfo] = useState<string | null>(null);
   const [verificationToken, setVerificationToken] = useState<string | null>(null);
   const [verifiedMobile, setVerifiedMobile] = useState<string | null>(null);
+  const [selectedProfileUserId, setSelectedProfileUserId] = useState<
+    number | null
+  >(null);
+  const [selectedProfileFamilyMemberId, setSelectedProfileFamilyMemberId] =
+    useState<number | null>(null);
   const {
     register,
     handleSubmit,
@@ -128,15 +134,48 @@ export function BookingPage() {
   const isValidAadhar = isValidAadharNo(aadharNo);
   const hasAppliedAadharLookup = useRef(false);
 
+  const householdOptionsQuery = useQuery({
+    queryKey: ['booking-household-options', verificationToken],
+    queryFn: () => getHouseholdBookingOptions(verificationToken!),
+    enabled: step === 'details' && Boolean(verificationToken),
+    staleTime: 60_000,
+  });
+  const householdOptions = useMemo(
+    () => householdOptionsQuery.data ?? [],
+    [householdOptionsQuery.data],
+  );
+  const selectedProfileOption =
+    householdOptions.find(
+      (option) =>
+        (selectedProfileFamilyMemberId !== null &&
+          option.familyMemberId === selectedProfileFamilyMemberId) ||
+        (selectedProfileUserId !== null &&
+          option.userId === selectedProfileUserId),
+    ) ?? null;
+  const profileSelectValue = selectedProfileOption
+    ? selectedProfileOption.familyMemberId
+      ? `f-${selectedProfileOption.familyMemberId}`
+      : `u-${selectedProfileOption.userId}`
+    : '';
+
   const aadharLookupQuery = useAadharUserLookup(
     aadharNo,
     verificationToken,
     'booking',
-    false,
-    { manual: true },
+    step === 'details' && Boolean(verificationToken),
   );
 
-  const isExistingUser = Boolean(aadharLookupQuery.data?.found);
+  const aadharLinkedToOtherMobile =
+    aadharLookupQuery.data?.aadharLinkedToOtherMobile === true;
+
+  const aadharLookupErrorMessage = aadharLinkedToOtherMobile
+    ? (aadharLookupQuery.data?.message ??
+      'This Aadhar is linked to another mobile number.')
+    : null;
+
+  const isExistingUser =
+    !aadharLinkedToOtherMobile &&
+    Boolean(selectedProfileOption?.userId ?? aadharLookupQuery.data?.found);
   const existingUserProfile = aadharLookupQuery.data?.user ?? null;
 
   const triggerAadharLookup = () => {
@@ -348,9 +387,54 @@ export function BookingPage() {
   const resetVerification = () => {
     setVerificationToken(null);
     setVerifiedMobile(null);
+    setSelectedProfileUserId(null);
+    setSelectedProfileFamilyMemberId(null);
     setStep('mobile');
     setMobileStepError(null);
     setMobileStepInfo(null);
+  };
+
+  const handleProfileSelection = (value: string) => {
+    if (!value) {
+      setSelectedProfileUserId(null);
+      setSelectedProfileFamilyMemberId(null);
+      setValue('aadharNo', '');
+      setValue('name', '');
+      if (verifiedMobile) {
+        setValue('mobileNo', verifiedMobile);
+      }
+      return;
+    }
+
+    const option =
+      householdOptions.find((candidate) => {
+        if (!candidate.canEnrollOnThisMobile) {
+          return false;
+        }
+
+        if (value.startsWith('f-')) {
+          return (
+            candidate.familyMemberId === Number(value.slice(2)) &&
+            candidate.familyMemberId != null
+          );
+        }
+
+        if (value.startsWith('u-')) {
+          return (
+            candidate.userId === Number(value.slice(2)) &&
+            candidate.userId != null
+          );
+        }
+
+        return false;
+      }) ?? null;
+
+    setSelectedProfileUserId(option?.userId ?? null);
+    setSelectedProfileFamilyMemberId(option?.familyMemberId ?? null);
+    setValue('aadharNo', option?.aadharNo ?? '');
+    setValue('name', option?.name ?? '');
+    setValue('mobileNo', verifiedMobile ?? mobileNo);
+    hasAppliedAadharLookup.current = false;
   };
 
   const handleChangeMobile = () => {
@@ -446,6 +530,14 @@ export function BookingPage() {
       values.mobileNo.trim() !== authUser.mobileNo
     ) {
       setSubmitError('You can only book using your logged-in mobile number.');
+      return;
+    }
+
+    if (aadharLinkedToOtherMobile) {
+      setSubmitError(
+        aadharLookupQuery.data?.message ??
+          'This Aadhar is linked to another mobile number.',
+      );
       return;
     }
 
@@ -683,11 +775,57 @@ export function BookingPage() {
                 ) : null}
               </div>
 
+              {householdOptions.length > 0 ? (
+                <div className="space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4 sm:p-5">
+                  <div className="space-y-2">
+                    <Label htmlFor="bookFor">
+                      Who is this booking for? (linked to this mobile)
+                    </Label>
+                    <select
+                      id="bookFor"
+                      className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-xs"
+                      value={profileSelectValue}
+                      onChange={(event) =>
+                        handleProfileSelection(event.target.value)
+                      }
+                    >
+                      <option value="">
+                        Someone else (enter details manually)
+                      </option>
+                      {householdOptions.map((option) => (
+                        <option
+                          key={
+                            option.familyMemberId
+                              ? `f-${option.familyMemberId}`
+                              : `u-${option.userId}`
+                          }
+                          value={
+                            option.familyMemberId
+                              ? `f-${option.familyMemberId}`
+                              : `u-${option.userId}`
+                          }
+                          disabled={!option.canEnrollOnThisMobile}
+                        >
+                          {option.name} ({option.relationship})
+                          {!option.canEnrollOnThisMobile
+                            ? ' (use their registered mobile)'
+                            : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Pick a linked account to pre-fill Aadhar and name, or choose
+                    someone else and enter details manually.
+                  </p>
+                </div>
+              ) : null}
+
               <div>
                 <h2 className="text-xl font-bold text-neutral-900">Booking Details</h2>
                 <p className="mt-1 text-sm text-neutral-600">
-                  Enter Aadhar, name, and mobile number. Press Tab after Aadhar to fetch
-                  existing details automatically.
+                  Enter Aadhar and name. Details are checked automatically when
+                  you enter a valid 12-digit Aadhar.
                 </p>
               </div>
 
@@ -695,6 +833,8 @@ export function BookingPage() {
                 <Input
                   id="aadharNo"
                   placeholder="12-digit Aadhar number"
+                  readOnly={Boolean(selectedProfileOption)}
+                  disabled={Boolean(selectedProfileOption)}
                   onKeyDown={(event) => {
                     if (event.key === 'Tab') {
                       triggerAadharLookup();
@@ -708,6 +848,11 @@ export function BookingPage() {
                 {aadharLookupQuery.isFetching ? (
                   <p className="text-sm text-neutral-600">Looking up user details...</p>
                 ) : null}
+                {aadharLookupErrorMessage && !selectedProfileOption ? (
+                  <p className="text-destructive text-sm" role="alert">
+                    {aadharLookupErrorMessage}
+                  </p>
+                ) : null}
                 {isExistingUser ? (
                   <p className="text-sm text-green-700">
                     Existing user found. Details below are read only.
@@ -715,7 +860,9 @@ export function BookingPage() {
                 ) : null}
                 {aadharLookupQuery.isFetched &&
                 isValidAadhar &&
-                !aadharLookupQuery.data?.found ? (
+                !aadharLookupQuery.data?.found &&
+                !aadharLinkedToOtherMobile &&
+                !selectedProfileOption ? (
                   <p className="text-sm text-neutral-600">
                     No existing user found. A new external user will be created on booking.
                   </p>
@@ -726,8 +873,8 @@ export function BookingPage() {
                 <Input
                   id="name"
                   placeholder="Full name"
-                  readOnly={isExistingUser}
-                  disabled={isExistingUser}
+                  readOnly={isExistingUser || Boolean(selectedProfileOption)}
+                  disabled={isExistingUser || Boolean(selectedProfileOption)}
                   {...register('name')}
                 />
               </Field>
