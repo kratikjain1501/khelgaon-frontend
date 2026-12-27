@@ -82,7 +82,9 @@ export function MyEnrollmentsPage() {
       row.paymentDueStatus === 'due_soon' || row.paymentDueStatus === 'overdue',
   );
   const canRenewCount = records.filter((row) => row.canRenew).length;
-  const inactiveRecords = records.filter((row) => row.isActive !== 1);
+  const inactiveRecords = records.filter(
+    (row) => row.isActive !== 1 && row.canEnrollFresh === true,
+  );
 
   return (
     <div className="space-y-8">
@@ -247,7 +249,7 @@ export function MyEnrollmentsPage() {
                       </div>
                     ) : null}
                   </div>
-                  {record.isActive !== 1 ? (
+                  {record.isActive !== 1 && record.canEnrollFresh ? (
                     <Button asChild size="sm" variant="secondary" className="shadow-sm">
                       <Link to="/enroll" search={{ sportId: undefined }}>
                         Enroll fresh

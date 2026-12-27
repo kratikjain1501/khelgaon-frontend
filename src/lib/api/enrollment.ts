@@ -111,6 +111,9 @@ export interface StudentEnrollmentRecord {
     | 'due_soon'
     | 'overdue';
   canRenew?: boolean;
+  canExtend?: boolean;
+  canActivate?: boolean;
+  canEnrollFresh?: boolean;
   isActive: number;
   renewalAnchoredToPaymentDate?: boolean;
   roleNames?: string[];

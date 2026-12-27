@@ -96,6 +96,10 @@ export function EnrollmentsTable({
           {enrollments.map((enrollment, index) => {
             const isSelected = selectedEnrollmentId === enrollment.enrollmentId;
             const isActive = enrollment.isActive === 1;
+            const showExtend = enrollment.canExtend ?? isActive;
+            const showActivate =
+              !isActive && (enrollment.canActivate ?? false);
+            const showDeactivate = isActive;
 
             return (
               <tr
@@ -157,16 +161,18 @@ export function EnrollmentsTable({
                 {canManage ? (
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-2">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => onExtend(enrollment)}
-                      >
-                        <CalendarPlus className="size-3.5" />
-                        Extend
-                      </Button>
-                      {isActive ? (
+                      {showExtend ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => onExtend(enrollment)}
+                        >
+                          <CalendarPlus className="size-3.5" />
+                          Extend
+                        </Button>
+                      ) : null}
+                      {showDeactivate ? (
                         <Button
                           type="button"
                           size="sm"
@@ -177,7 +183,8 @@ export function EnrollmentsTable({
                           <UserX className="size-3.5" />
                           Deactivate
                         </Button>
-                      ) : (
+                      ) : null}
+                      {showActivate ? (
                         <Button
                           type="button"
                           size="sm"
@@ -188,7 +195,7 @@ export function EnrollmentsTable({
                           <UserCheck className="size-3.5" />
                           Activate
                         </Button>
-                      )}
+                      ) : null}
                     </div>
                   </td>
                 ) : null}
