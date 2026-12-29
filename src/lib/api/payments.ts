@@ -44,3 +44,29 @@ export function fetchHdfcOrderStatus(orderId: string) {
     `/payments/hdfc/orders/${encodeURIComponent(orderId)}/status`,
   );
 }
+
+export type PaymentFulfillmentRecoveryRecord = {
+  checkoutId: number;
+  gatewayOrderId: string;
+  context: 'enrollment' | 'booking';
+  mobileNo: string;
+  aadharNo: string | null;
+  studentName: string | null;
+  amount: string;
+  gatewayStatus: string | null;
+  checkoutStatus: string;
+  createdOn: string | null;
+};
+
+export function listPaymentFulfillmentRecovery() {
+  return apiFetch<PaymentFulfillmentRecoveryRecord[]>(
+    '/payments/admin/fulfillment-recovery',
+  );
+}
+
+export function syncHdfcGatewayOrder(orderId: string) {
+  return apiFetch<ConfirmHdfcPaymentResponse>(
+    `/payments/hdfc/orders/${encodeURIComponent(orderId.trim())}/sync`,
+    { method: 'POST' },
+  );
+}

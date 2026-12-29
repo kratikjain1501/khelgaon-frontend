@@ -4,10 +4,17 @@ export const API_URL =
 export class ApiError extends Error {
   status: number;
 
-  constructor(message: string, status: number) {
+  details?: Record<string, unknown>;
+
+  constructor(
+    message: string,
+    status: number,
+    details?: Record<string, unknown>,
+  ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -46,12 +53,25 @@ export async function apiFetch<T>(
   if (!response.ok) {
     let message = response.statusText || 'Request failed';
 
+    let details: Record<string, unknown> | undefined;
+
     try {
-      const body = (await response.json()) as { message?: string | string[] };
+      const body = (await response.json()) as Record<string, unknown>;
       if (typeof body.message === 'string') {
         message = body.message;
       } else if (Array.isArray(body.message)) {
         message = body.message.join(', ');
+      }
+
+      const {
+        message: _message,
+        statusCode: _statusCode,
+        path: _path,
+        timestamp: _timestamp,
+        ...rest
+      } = body;
+      if (Object.keys(rest).length > 0) {
+        details = rest;
       }
     } catch {
       // Ignore JSON parse errors for non-JSON responses.
@@ -73,7 +93,7 @@ export async function apiFetch<T>(
       window.dispatchEvent(new Event('khelgaon:unauthorized'));
     }
 
-    throw new ApiError(message, response.status);
+    throw new ApiError(message, response.status, details);
   }
 
   if (response.status === 204) {

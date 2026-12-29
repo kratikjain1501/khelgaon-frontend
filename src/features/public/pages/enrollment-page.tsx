@@ -13,6 +13,11 @@ import { PageBanner } from '@/features/public/components/page-banner';
 import { TermsAndConditionsAcceptance } from '@/features/public/components/terms-and-conditions-acceptance';
 import { usePublicSports } from '@/features/public/hooks/use-public-data';
 import { ApiError } from '@/lib/api/client';
+import {
+  getPaymentCheckoutWaitFromError,
+  isPaymentCheckoutInProgressError,
+  PaymentCheckoutWaitMessage,
+} from '@/components/payment/payment-checkout-wait-message';
 import { getFeePeriods } from '@/lib/api/fee-periods';
 import {
   calculateEnrollmentFees,
@@ -180,6 +185,10 @@ export function EnrollmentPage() {
 
   const [step, setStep] = useState<EnrollmentStep>('mobile');
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [checkoutWait, setCheckoutWait] = useState<{
+    message: string;
+    expiresAt: string;
+  } | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [mobileStepError, setMobileStepError] = useState<string | null>(null);
   const [verificationToken, setVerificationToken] = useState<string | null>(
@@ -696,6 +705,7 @@ export function EnrollmentPage() {
     setProfilePhotoUploading(false);
     setTermsAccepted(false);
     setSubmitError(null);
+    setCheckoutWait(null);
     setSubmitSuccess(null);
     queryClient.removeQueries({ queryKey: ['enrollment-household-options'] });
     queryClient.removeQueries({ queryKey: ['enrollment-eligibility'] });
@@ -764,6 +774,7 @@ export function EnrollmentPage() {
 
   const onSubmit = handleSubmit(async (values) => {
     setSubmitError(null);
+    setCheckoutWait(null);
     setSubmitSuccess(null);
 
     if (step !== 'details' || !verificationToken || !verifiedMobile) {
@@ -914,6 +925,16 @@ export function EnrollmentPage() {
         );
       }
     } catch (error) {
+      if (isPaymentCheckoutInProgressError(error)) {
+        const wait = getPaymentCheckoutWaitFromError(error);
+        if (wait) {
+          setCheckoutWait(wait);
+          setSubmitError(null);
+          return;
+        }
+      }
+
+      setCheckoutWait(null);
       setSubmitError(
         error instanceof ApiError
           ? error.message
@@ -1672,6 +1693,13 @@ export function EnrollmentPage() {
                 accepted={termsAccepted}
                 onAcceptedChange={setTermsAccepted}
               />
+
+              {checkoutWait ? (
+                <PaymentCheckoutWaitMessage
+                  message={checkoutWait.message}
+                  expiresAt={checkoutWait.expiresAt}
+                />
+              ) : null}
 
               {submitError ? (
                 <p className="alert-error">{submitError}</p>

@@ -13,6 +13,7 @@ import { RenewEnrollmentPage } from '@/features/enrollments/pages/renew-enrollme
 import { EnrollmentsManagementPage } from '@/features/enrollment-management/pages/enrollments-management-page';
 import { UsersManagementPage } from '@/features/user-management/pages/users-management-page';
 import { TransactionsManagementPage } from '@/features/transaction-management/pages/transactions-management-page';
+import { PaymentRecoveryPage } from '@/features/payment-recovery/pages/payment-recovery-page';
 import { CoachDashboardPage } from '@/features/dashboard/pages/coach-dashboard-page';
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page';
 import { RolesPage } from '@/features/roles/pages/roles-page';
@@ -65,6 +66,7 @@ import {
   canViewDashboard,
   getPostLoginRoute,
   hasPermission,
+  isSuperAdmin,
   canViewHouseholdFamily,
   canAccessMyBookings,
   PERMISSIONS,
@@ -446,6 +448,19 @@ const manageTransactionsRoute = createRoute({
   component: TransactionsManagementPage,
 });
 
+const managePaymentRecoveryRoute = createRoute({
+  getParentRoute: () => authenticatedRoute,
+  path: '/manage/payment-recovery',
+  beforeLoad: () => {
+    const { user } = useAuthStore.getState();
+
+    if (!isSuperAdmin(user)) {
+      throw redirect({ to: getPostLoginRoute(user!) });
+    }
+  },
+  component: PaymentRecoveryPage,
+});
+
 const manageUsersRoute = createRoute({
   getParentRoute: () => authenticatedRoute,
   path: '/manage/users',
@@ -674,6 +689,7 @@ const routeTree = rootRoute.addChildren([
     profileRoute,
     manageEnrollmentsRoute,
     manageTransactionsRoute,
+    managePaymentRecoveryRoute,
     manageUsersRoute,
     manageMembersRoute,
     rolesRoute,

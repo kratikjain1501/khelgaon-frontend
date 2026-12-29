@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Clock,
   CreditCard,
+  RefreshCw,
   Dumbbell,
   GitBranch,
   Images,
@@ -29,6 +30,7 @@ import {
   canViewDashboard,
   canAccessMyBookings,
   isExternalBookingOnly,
+  isSuperAdmin,
   hasPermission,
   PERMISSIONS,
 } from '@/lib/auth/permissions';
@@ -149,6 +151,14 @@ export function buildAppNavSections(user: AuthUser | null) {
 
   if (hasPermission(user, PERMISSIONS.PAYMENTS_MANAGE)) {
     operations.push(operationsNavItems[2]);
+  }
+
+  if (isSuperAdmin(user)) {
+    operations.push({
+      to: '/manage/payment-recovery',
+      label: 'Payment recovery',
+      icon: RefreshCw,
+    });
   }
 
   if (canManageUsers(user)) {
