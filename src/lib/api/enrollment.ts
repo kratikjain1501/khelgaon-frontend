@@ -315,6 +315,7 @@ export interface AdminEnrollmentsQuery {
   name?: string;
   aadharNo?: string;
   sportsId?: number;
+  slotId?: number;
   startDateFrom?: string;
   startDateTo?: string;
   endDateFrom?: string;
@@ -399,6 +400,7 @@ export function buildAdminEnrollmentsSearchParams(
   if (query.name?.trim()) params.set('name', query.name.trim());
   if (query.aadharNo?.trim()) params.set('aadharNo', query.aadharNo.trim());
   if (query.sportsId) params.set('sportsId', String(query.sportsId));
+  if (query.slotId) params.set('slotId', String(query.slotId));
   if (query.startDateFrom) params.set('startDateFrom', query.startDateFrom);
   if (query.startDateTo) params.set('startDateTo', query.startDateTo);
   if (query.endDateFrom) params.set('endDateFrom', query.endDateFrom);

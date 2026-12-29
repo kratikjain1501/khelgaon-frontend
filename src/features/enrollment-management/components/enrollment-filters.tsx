@@ -40,8 +40,8 @@ export function EnrollmentFilters({
         <h3 className="text-sm font-semibold text-neutral-900">Search & Filters</h3>
         <p className="text-muted-foreground text-sm">
           {showSportFilter
-            ? 'Filter enrollments by student, Aadhar, sport, and date ranges.'
-            : 'Filter enrollments by student, Aadhar, and date ranges for your assigned sport.'}
+            ? 'Filter enrollments by student, Aadhar, sport, slot ID, and date ranges.'
+            : 'Filter enrollments by student, Aadhar, slot ID, and date ranges for your assigned sport.'}
         </p>
       </div>
 
@@ -66,6 +66,21 @@ export function EnrollmentFilters({
                 digitsOnly(event.target.value, AADHAR_NO_LENGTH),
               )
             }
+          />
+        </FilterField>
+
+        <FilterField label="Slot ID">
+          <Input
+            inputMode="numeric"
+            placeholder="e.g. 12"
+            value={filters.slotId != null ? String(filters.slotId) : ''}
+            onChange={(event) => {
+              const raw = event.target.value.replace(/\D/g, '');
+              updateFilter(
+                'slotId',
+                raw.length > 0 ? Number(raw) : undefined,
+              );
+            }}
           />
         </FilterField>
 

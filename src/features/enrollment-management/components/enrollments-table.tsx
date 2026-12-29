@@ -80,6 +80,7 @@ export function EnrollmentsTable({
             <th className="px-4 py-3 text-left font-medium">Sport</th>
             <th className="px-4 py-3 text-left font-medium">Sub-Category</th>
             <th className="px-4 py-3 text-left font-medium">Fee Period</th>
+            <th className="px-4 py-3 text-left font-medium">Slot ID</th>
             <th className="px-4 py-3 text-left font-medium">Start Date</th>
             <th className="px-4 py-3 text-left font-medium">Valid Till</th>
             <th className="px-4 py-3 text-left font-medium">Fee Status</th>
@@ -122,6 +123,9 @@ export function EnrollmentsTable({
                 <td className="px-4 py-3">{enrollment.sportsName ?? '—'}</td>
                 <td className="px-4 py-3">{enrollment.categoryName ?? '—'}</td>
                 <td className="px-4 py-3">{enrollment.periodName ?? '—'}</td>
+                <td className="px-4 py-3 tabular-nums">
+                  {enrollment.slotId ?? '—'}
+                </td>
                 <td className="px-4 py-3 whitespace-nowrap">
                   {formatDate(enrollment.startDate)}
                 </td>
