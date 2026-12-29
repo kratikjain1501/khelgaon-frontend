@@ -28,6 +28,7 @@ import {
 import { uploadAdminMedia } from '@/lib/api/media';
 import { ApiError } from '@/lib/api/client';
 import { BloodGroupInput } from '@/components/forms/blood-group-input';
+import { HouseholdContextBanner } from '@/features/members/components/household-context-banner';
 
 const RELATIONSHIPS = [
   'Son',
@@ -41,7 +42,7 @@ const RELATIONSHIPS = [
 ] as const;
 
 const selectClassName =
-  'flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs';
+  'flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm text-foreground shadow-xs dark:border-border';
 
 const nameField = z
   .string()
@@ -255,6 +256,8 @@ export function MemberForm({
 }
 
 type FamilyMemberFormProps = FormShellProps & {
+  memberName: string;
+  memberAadharNo: string;
   /** Household mobile — always stored on the family member record (not editable in this form). */
   memberMobileNo: string;
   onSubmit: (payload: CreateFamilyMemberPayload) => void;
@@ -262,6 +265,8 @@ type FamilyMemberFormProps = FormShellProps & {
 };
 
 export function FamilyMemberForm({
+  memberName,
+  memberAadharNo,
   memberMobileNo,
   isSubmitting,
   errorMessage,
@@ -292,7 +297,7 @@ export function FamilyMemberForm({
 
   return (
     <form
-      className="space-y-4"
+      className="space-y-5"
       noValidate
       onSubmit={handleSubmit((values) =>
         onSubmit({
@@ -310,24 +315,36 @@ export function FamilyMemberForm({
         }),
       )}
     >
+      <HouseholdContextBanner
+        variant="form"
+        memberName={memberName}
+        memberMobileNo={memberMobileNo}
+        memberAadharNo={memberAadharNo}
+      />
+
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Household mobile (member account)">
-          <Input value={memberMobileNo} readOnly disabled className="bg-muted/40" />
-        </Field>
         <Field label="Full Name" error={errors.name?.message}>
           <Input placeholder="Family member's name" {...register('name')} />
         </Field>
         <Field
-          label="Relation to Member"
+          label={`Relation to ${memberName}`}
           error={errors.relationshipLabel?.message}
         >
           <select className={selectClassName} {...register('relationshipLabel')}>
             {RELATIONSHIPS.map((relationship) => (
               <option key={relationship} value={relationship}>
-                {relationship}
+                {relationship} of {memberName}
               </option>
             ))}
           </select>
+        </Field>
+        <Field label="Household login mobile" hint="Shared with the member account for OTP login">
+          <Input
+            value={memberMobileNo}
+            readOnly
+            disabled
+            className="bg-muted/50 text-foreground"
+          />
         </Field>
         <Field label="Aadhar Number" error={errors.aadharNo?.message}>
           <Input
@@ -372,11 +389,6 @@ export function FamilyMemberForm({
             {...digitsOnlyField(register('emergencyNumber'), MOBILE_NO_LENGTH)}
           />
         </Field>
-        <p className="sm:col-span-2 text-muted-foreground text-sm">
-          Uses member mobile{' '}
-          <span className="font-medium text-foreground">{memberMobileNo}</span>{' '}
-          for household login and enrollment.
-        </p>
         <div className="sm:col-span-2">
           <Field label="Address" error={errors.address?.message}>
             <Textarea
@@ -392,7 +404,9 @@ export function FamilyMemberForm({
 
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Saving...' : 'Save family member'}
+          {isSubmitting
+            ? 'Saving...'
+            : `Save under ${memberName}'s household`}
         </Button>
         {onCancel ? (
           <Button type="button" variant="outline" onClick={onCancel}>

@@ -241,7 +241,7 @@ export function MyEnrollmentsPage() {
                         {record.roleLabels.map((label) => (
                           <span
                             key={label}
-                            className="rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-semibold text-violet-900"
+                            className="rounded-full bg-violet-100 px-2.5 py-0.5 text-[11px] font-semibold text-violet-900 dark:bg-violet-950/50 dark:text-violet-100"
                           >
                             {label}
                           </span>

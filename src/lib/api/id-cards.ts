@@ -14,6 +14,7 @@ export type IdCardRecord = {
   displayId?: string;
   sportName?: string | null;
   photoUrl: string;
+  post?: string | null;
   verifyUrl: string;
 };
 

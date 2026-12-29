@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useEnrollmentFilterSlots } from '@/features/enrollment-management/hooks/use-enrollment-filter-slots';
 import type { Sport } from '@/lib/api/sports';
 import type { AdminEnrollmentsQuery } from '@/lib/api/enrollment';
 import { AADHAR_NO_LENGTH, digitsOnly } from '@/lib/validation/identity';
@@ -12,6 +13,8 @@ type EnrollmentFiltersProps = {
   filters: EnrollmentFiltersState;
   sports: Sport[];
   showSportFilter?: boolean;
+  /** Coach view: sport is fixed; slots load for this sport without a sport dropdown. */
+  assignedSportsId?: number;
   onChange: (filters: EnrollmentFiltersState) => void;
   onApply: () => void;
   onReset: () => void;
@@ -22,11 +25,16 @@ export function EnrollmentFilters({
   filters,
   sports,
   showSportFilter = true,
+  assignedSportsId,
   onChange,
   onApply,
   onReset,
   exportAction,
 }: EnrollmentFiltersProps) {
+  const sportIdForSlots = showSportFilter ? filters.sportsId : assignedSportsId;
+  const { data: slotOptions = [], isFetching: slotsLoading } =
+    useEnrollmentFilterSlots(sportIdForSlots);
+
   const updateFilter = <K extends keyof EnrollmentFiltersState>(
     key: K,
     value: EnrollmentFiltersState[K],
@@ -34,14 +42,16 @@ export function EnrollmentFilters({
     onChange({ ...filters, [key]: value });
   };
 
+  const slotSelectDisabled = sportIdForSlots == null;
+
   return (
     <div className="space-y-4 rounded-lg border bg-white p-4">
       <div>
         <h3 className="text-sm font-semibold text-neutral-900">Search & Filters</h3>
         <p className="text-muted-foreground text-sm">
           {showSportFilter
-            ? 'Filter enrollments by student, Aadhar, sport, slot ID, and date ranges.'
-            : 'Filter enrollments by student, Aadhar, slot ID, and date ranges for your assigned sport.'}
+            ? 'Filter by student, Aadhar, sport, slot, and date ranges.'
+            : 'Filter by student, Aadhar, slot, and date ranges for your assigned sport.'}
         </p>
       </div>
 
@@ -69,32 +79,21 @@ export function EnrollmentFilters({
           />
         </FilterField>
 
-        <FilterField label="Slot ID">
-          <Input
-            inputMode="numeric"
-            placeholder="e.g. 12"
-            value={filters.slotId != null ? String(filters.slotId) : ''}
-            onChange={(event) => {
-              const raw = event.target.value.replace(/\D/g, '');
-              updateFilter(
-                'slotId',
-                raw.length > 0 ? Number(raw) : undefined,
-              );
-            }}
-          />
-        </FilterField>
-
         {showSportFilter ? (
           <FilterField label="Sport">
             <select
               className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs"
               value={filters.sportsId ? String(filters.sportsId) : ''}
-              onChange={(event) =>
-                updateFilter(
-                  'sportsId',
-                  event.target.value ? Number(event.target.value) : undefined,
-                )
-              }
+              onChange={(event) => {
+                const sportsId = event.target.value
+                  ? Number(event.target.value)
+                  : undefined;
+                onChange({
+                  ...filters,
+                  sportsId,
+                  slotId: undefined,
+                });
+              }}
             >
               <option value="">All sports</option>
               {sports.map((sport) => (
@@ -105,6 +104,34 @@ export function EnrollmentFilters({
             </select>
           </FilterField>
         ) : null}
+
+        <FilterField label="Slot">
+          <select
+            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs disabled:cursor-not-allowed disabled:opacity-60"
+            value={filters.slotId != null ? String(filters.slotId) : ''}
+            disabled={slotSelectDisabled}
+            onChange={(event) =>
+              updateFilter(
+                'slotId',
+                event.target.value ? Number(event.target.value) : undefined,
+              )
+            }
+          >
+            <option value="">
+              {slotSelectDisabled
+                ? 'Select sport first'
+                : slotsLoading
+                  ? 'Loading slots…'
+                  : 'All slots'}
+            </option>
+            {slotOptions.map((slot) => (
+              <option key={slot.slotId} value={slot.slotId}>
+                {slot.description}
+                {slot.isActive === 0 ? ' (inactive)' : ''}
+              </option>
+            ))}
+          </select>
+        </FilterField>
 
         <FilterField label="Status">
           <select

@@ -219,6 +219,7 @@ export function EnrollmentsManagementPage() {
         filters={draftFilters}
         sports={sports}
         showSportFilter={!isCoachView}
+        assignedSportsId={coachSportsId ?? undefined}
         onChange={setDraftFilters}
         onApply={handleApplyFilters}
         onReset={handleResetFilters}

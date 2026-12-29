@@ -35,6 +35,7 @@ const userFormSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters'),
   roleId: z.string().min(1, 'Please select a role'),
   sportsId: z.string().optional(),
+  post: z.string().trim().max(80, 'Post must be at most 80 characters').optional(),
 });
 
 export type UserFormValues = z.infer<typeof userFormSchema>;
@@ -86,6 +87,7 @@ export function UserFormDialog({
       name: '',
       roleId: '',
       sportsId: '',
+      post: '',
     },
   });
 
@@ -109,6 +111,7 @@ export function UserFormDialog({
       name: user?.name ?? '',
       roleId: user?.roleId ? String(user.roleId) : '',
       sportsId: user?.sportsId ? String(user.sportsId) : '',
+      post: user?.post ?? '',
     });
     setCoachPhotoFile(null);
   }, [mode, open, reset, user]);
@@ -154,6 +157,16 @@ export function UserFormDialog({
 
             <Field label="Name" error={errors.name?.message}>
               <Input placeholder="Full name" {...register('name')} />
+            </Field>
+
+            <Field
+              label="Post (optional)"
+              error={errors.post?.message}
+            >
+              <Input
+                placeholder="e.g. Captain — shown on ID card when set"
+                {...register('post')}
+              />
             </Field>
 
             <Field label="Role" error={errors.roleId?.message}>

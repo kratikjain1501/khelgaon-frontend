@@ -33,7 +33,7 @@ import { canExportAdminExcel, COACH_ROLE } from '@/lib/auth/permissions';
 import { adminUsersExportPath } from '@/lib/api/users';
 import { uploadAdminMedia } from '@/lib/api/media';
 import type { Role } from '@/lib/api/roles';
-import type { AdminUserRecord } from '@/lib/api/users';
+import type { AdminUserRecord, CreateUserRequest } from '@/lib/api/users';
 import { ApiError } from '@/lib/api/client';
 import { confirmDeactivate } from '@/lib/confirm';
 import { useAuthStore } from '@/stores/auth.store';
@@ -46,14 +46,23 @@ const emptyFilters: UserFiltersState = {
   status: 'all',
 };
 
-function buildUserPayload(values: UserFormValues, roles: Role[]) {
+function buildUserPayload(
+  values: UserFormValues,
+  roles: Role[],
+  options?: { sendPostEvenIfEmpty?: boolean },
+) {
   const selectedRole = roles.find((role) => String(role.roleId) === values.roleId);
-  const payload = {
+  const post = values.post?.trim() ?? '';
+  const payload: CreateUserRequest = {
     aadharNo: values.aadharNo.trim(),
     mobileNo: values.mobileNo.trim(),
     name: values.name.trim(),
     roleId: Number(values.roleId),
   };
+
+  if (post || options?.sendPostEvenIfEmpty) {
+    payload.post = post;
+  }
 
   if (selectedRole?.roleName === COACH_ROLE && values.sportsId) {
     return {
@@ -164,7 +173,9 @@ export function UsersManagementPage() {
     const activeRoles = roles.filter((role) => role.isActive === 1);
     await updateUserMutation.mutateAsync({
       userId: selectedUser.userId,
-      payload: buildUserPayload(values, activeRoles),
+      payload: buildUserPayload(values, activeRoles, {
+        sendPostEvenIfEmpty: true,
+      }),
     });
     closeForm();
   };

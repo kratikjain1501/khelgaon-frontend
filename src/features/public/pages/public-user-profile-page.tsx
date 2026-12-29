@@ -7,6 +7,7 @@ import { formatAadharDisplay } from '@/lib/id-card/format-aadhar';
 import { ApiError } from '@/lib/api/client';
 import { AppLogo } from '@/components/brand/app-logo';
 import { Button } from '@/components/ui/button';
+import { displayIdCardRoleLabel } from '@/lib/id-card/display-role-label';
 import { idCardHighlightLabel } from '@/lib/id-card/role-labels';
 
 type PublicUserProfilePageProps = {
@@ -73,18 +74,22 @@ export function PublicUserProfilePage({
                   Father / guardian: {profile.fatherName}
                 </p>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {profile.roleLabels.map((label) => (
-                    <span
-                      key={label}
-                      className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                        highlightedLabel && label === highlightedLabel
-                          ? 'bg-white text-emerald-900'
-                          : 'bg-white/15 text-white'
-                      }`}
-                    >
-                      {label}
-                    </span>
-                  ))}
+                  {profile.roleLabels.map((label) => {
+                    const displayLabel = displayIdCardRoleLabel(label);
+
+                    return (
+                      <span
+                        key={label}
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                          highlightedLabel && label === highlightedLabel
+                            ? 'bg-white text-emerald-900'
+                            : 'bg-white/15 text-white'
+                        }`}
+                      >
+                        {displayLabel}
+                      </span>
+                    );
+                  })}
                 </div>
               </div>
             </div>

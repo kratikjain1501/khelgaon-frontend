@@ -1,7 +1,7 @@
 /** Mirrors backend `ID_CARD_ROLE_LABELS` for QR `?role=` (role name) highlighting. */
 export const ID_CARD_ROLE_LABELS: Record<string, string> = {
-  Member: 'Member',
-  Student: 'Student',
+  Member: 'Lifetime Member',
+  Student: 'Player',
   Staff: 'Staff',
   'Super Admin': 'Admin',
 };

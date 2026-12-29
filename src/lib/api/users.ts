@@ -11,6 +11,7 @@ export interface AdminUserRecord {
   aadharNo: string;
   mobileNo: string;
   fatherName: string;
+  post: string | null;
   feeConcession: number;
   isActive: number;
   createdOn: string | null;
@@ -43,6 +44,7 @@ export interface CreateUserRequest {
   roleId: number;
   sportsId?: number;
   fatherName?: string;
+  post?: string;
   feeConcession?: number;
   isActive?: number;
   photoUrl?: string;
@@ -53,6 +55,7 @@ export interface UpdateUserRequest {
   mobileNo?: string;
   name?: string;
   fatherName?: string;
+  post?: string;
   roleId?: number;
   sportsId?: number;
   feeConcession?: number;

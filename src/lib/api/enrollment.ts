@@ -88,6 +88,7 @@ export interface StudentEnrollmentRecord {
   fatherName: string;
   mobileNo: string;
   slotId: number | null;
+  slotName?: string | null;
   sportsId: number | null;
   sportsName: string | null;
   categoryId: number | null;
@@ -419,6 +420,19 @@ export function adminEnrollmentsExportPath(query: AdminEnrollmentsQuery = {}) {
   return queryString
     ? `/enrollments/export?${queryString}`
     : '/enrollments/export';
+}
+
+export interface EnrollmentFilterSlot {
+  slotId: number;
+  description: string;
+  isActive: number;
+}
+
+export function getEnrollmentFilterSlots(sportsId: number) {
+  const params = new URLSearchParams({ sportsId: String(sportsId) });
+  return apiFetch<EnrollmentFilterSlot[]>(
+    `/enrollments/filter-slots?${params.toString()}`,
+  );
 }
 
 export async function getAdminEnrollments(query: AdminEnrollmentsQuery = {}) {

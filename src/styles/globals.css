@@ -510,4 +510,40 @@
   body {
     background: #fff !important;
   }
+
+  body:not([data-print-qr='true']) .id-card-qr-print-host {
+    display: none !important;
+  }
+
+  body[data-print-qr='true'] > *:not(.id-card-qr-print-host) {
+    display: none !important;
+  }
+
+  body[data-print-qr='true'] .id-card-qr-print-host {
+    position: static !important;
+    left: auto !important;
+    display: flex !important;
+    min-height: 100vh;
+    align-items: center;
+    justify-content: center;
+    background: #fff !important;
+  }
+
+  body[data-print-qr='true'] .id-card-qr-print-sheet {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 1rem;
+  }
+}
+
+.id-card-qr-print-host {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  pointer-events: none;
 }
