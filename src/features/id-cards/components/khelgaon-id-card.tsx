@@ -84,7 +84,7 @@ export function KhelgaonIdCard({
         </span>
       </div>
 
-      <div className="flex gap-2.5 p-3 sm:gap-4 sm:p-4">
+      <div className="relative flex gap-2.5 p-3 pb-14 sm:gap-4 sm:p-4 sm:pb-16">
         <div className="flex w-[76px] shrink-0 flex-col items-center sm:w-[100px]">
           <div className="aspect-[3/4] w-full overflow-hidden rounded-lg border border-border bg-muted">
             <img
@@ -100,7 +100,7 @@ export function KhelgaonIdCard({
           </p>
         </div>
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 pr-1">
           <dl className="grid gap-x-2 gap-y-1.5 text-xs sm:grid-cols-2 sm:gap-y-2 sm:text-sm">
             <FieldRow label="Name" value={card.holderName} wide />
             <FieldRow label="Father's name" value={card.fatherName} wide />
@@ -113,16 +113,16 @@ export function KhelgaonIdCard({
             />
             <FieldRow label="Mobile" value={mobileDisplay ?? card.mobileNo} />
           </dl>
+        </div>
 
-          <div className="mt-2 sm:mt-3">
-            <div className="inline-flex rounded-md border border-border bg-background p-1">
-              <QRCode
-                value={card.verifyUrl}
-                size={qrSize}
-                level="M"
-                className="h-auto w-auto shrink-0"
-              />
-            </div>
+        <div className="absolute bottom-3 right-3 z-[1] sm:bottom-4 sm:right-4">
+          <div className="rounded-md border border-border bg-background p-0.5 shadow-sm">
+            <QRCode
+              value={card.verifyUrl}
+              size={qrSize}
+              level="M"
+              className="block h-auto w-auto"
+            />
           </div>
         </div>
       </div>

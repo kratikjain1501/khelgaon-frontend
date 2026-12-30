@@ -515,41 +515,27 @@
     display: none !important;
   }
 
-  body:not([data-print-qr='true']) .id-card-qr-print-host {
+  html:not([data-print-id-card='true']) .id-card-full-print-host {
     display: none !important;
   }
 
-  body:not([data-print-id-card='true']) .id-card-full-print-host {
+  html[data-print-id-card='true'] #root {
     display: none !important;
   }
 
-  body[data-print-qr='true'] > *:not(.id-card-qr-print-host),
-  body[data-print-id-card='true'] > *:not(.id-card-full-print-host) {
+  html[data-print-id-card='true'] body > *:not(.id-card-full-print-host) {
     display: none !important;
   }
 
-  body[data-print-qr='true'] .id-card-qr-print-host {
+  html[data-print-id-card='true'] .id-card-full-print-host {
     position: static !important;
     left: auto !important;
+    top: auto !important;
     display: flex !important;
-    min-height: 100vh;
-    align-items: center;
-    justify-content: center;
-    background: #fff !important;
-  }
-
-  body[data-print-qr='true'] .id-card-qr-print-sheet {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 1rem;
-  }
-
-  body[data-print-id-card='true'] .id-card-full-print-host {
-    position: static !important;
-    left: auto !important;
-    display: flex !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    pointer-events: auto !important;
     min-height: 100vh;
     align-items: center;
     justify-content: center;
@@ -558,7 +544,7 @@
     box-sizing: border-box;
   }
 
-  body[data-print-id-card='true'] .id-card-full-print-sheet {
+  html[data-print-id-card='true'] .id-card-full-print-sheet {
     width: 105mm !important;
     max-width: 105mm !important;
     min-height: 66mm !important;
@@ -574,7 +560,6 @@
 
 }
 
-.id-card-qr-print-host,
 .id-card-full-print-host {
   position: fixed;
   left: -10000px;
@@ -586,8 +571,7 @@
 }
 
 @media screen {
-  body[data-print-id-card='true'] .id-card-screen-preview,
-  body[data-print-qr='true'] .id-card-screen-preview {
+  html[data-print-id-card='true'] .id-card-screen-preview {
     display: none;
   }
 }
