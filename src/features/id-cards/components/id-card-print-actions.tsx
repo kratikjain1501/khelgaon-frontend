@@ -14,13 +14,14 @@ export function IdCardPrintActions({ card, className }: IdCardPrintActionsProps)
     <div className={cn('id-card-portal-actions print:hidden', className)}>
       <Button
         type="button"
-        variant="secondary"
-        size="sm"
-        className="h-8 gap-1.5 border border-border/80 bg-card/95 text-xs shadow-sm backdrop-blur-sm"
+        variant="outline"
+        size="icon"
+        className="size-8 shrink-0 border-border/80 bg-card/95 shadow-sm backdrop-blur-sm"
+        aria-label="Print card"
+        title="Print card"
         onClick={() => requestIdCardPrint(card)}
       >
-        <Printer className="size-3.5" aria-hidden />
-        Print card
+        <Printer className="size-4" aria-hidden />
       </Button>
     </div>
   );

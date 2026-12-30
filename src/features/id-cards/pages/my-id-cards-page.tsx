@@ -26,9 +26,9 @@ export function MyIdCardsPage() {
             <>
               Cards for profiles on{' '}
               <span className="font-semibold text-white">{user?.mobileNo}</span>.
-              Use <strong className="font-semibold">Print card</strong> (top right on
-              each card) for a single ID printout — only the card appears in print
-              preview.
+              Use the <strong className="font-semibold">print</strong> icon (top
+              right of each card block) for a single ID printout — only the card
+              appears in print preview.
             </>
           }
         />
@@ -53,13 +53,16 @@ export function MyIdCardsPage() {
       {cardsQuery.data && cardsQuery.data.length > 0 ? (
         <div className="mx-auto grid w-full max-w-lg gap-6 sm:grid-cols-1">
           {cardsQuery.data.map((card) => (
-            <div key={card.cardKey} className="relative mx-auto w-full">
-              <IdCardPrintActions
-                card={card}
-                className="absolute top-2 right-2 z-10 sm:top-3 sm:right-3"
-              />
+            <section
+              key={card.cardKey}
+              className="mx-auto w-full space-y-2"
+              aria-label={`ID card: ${card.holderName}`}
+            >
+              <div className="flex justify-end print:hidden">
+                <IdCardPrintActions card={card} />
+              </div>
               <KhelgaonIdCard card={card} className="w-full" />
-            </div>
+            </section>
           ))}
         </div>
       ) : null}

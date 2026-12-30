@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ApiError } from '@/lib/api/client';
 import { sendOtp, verifyOtp, type OtpPurpose } from '@/lib/api/otp';
-import { getOtpInputLength, getUatFixedOtpHint } from '@/lib/otp/otp-ui-config';
+import { getOtpInputLength } from '@/lib/otp/otp-ui-config';
 import { isValidMobileNo } from '@/lib/validation/identity';
 
 const OTP_LENGTH = getOtpInputLength();
@@ -82,14 +82,11 @@ export function OtpVerification({
 
   const sendOtpMutation = useMutation({
     mutationFn: sendOtp,
-    onSuccess: (response) => {
+    onSuccess: () => {
       setErrorMessage(null);
       setHasSentOtp(true);
       setSuccessMessage(
-        sentMessage ||
-          response.provider === 'fixed'
-            ? `OTP sent. On UAT enter the fixed code ${getUatFixedOtpHint() ?? 'from your env'} (no real SMS).`
-            : 'OTP sent successfully. Use the SMS code to verify.',
+        sentMessage || 'OTP sent successfully. Use the SMS code to verify.',
       );
       setCooldownSeconds(30);
       autoVerifyAttemptedRef.current = null;

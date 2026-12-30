@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Dumbbell, PencilLine } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { PhotoUploadField } from '@/components/media/photo-upload-field';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -14,6 +15,8 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Sport } from '@/lib/api/sports';
+import { ApiError } from '@/lib/api/client';
+import { uploadAdminMedia } from '@/lib/api/media';
 import {
   capacityField,
   isActiveField,
@@ -48,11 +51,16 @@ export function SportFormPanel({
   onCancelEdit,
 }: SportFormPanelProps) {
   const isEditMode = editingSport !== null;
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
 
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<SportFormValues>({
     resolver: zodResolver(sportFormSchema),
@@ -65,7 +73,12 @@ export function SportFormPanel({
     },
   });
 
+  const imageUrl = watch('imageUrl');
+
   useEffect(() => {
+    setPhotoFile(null);
+    setPhotoError(null);
+
     if (editingSport) {
       reset({
         sportsName: editingSport.sportsName,
@@ -86,6 +99,37 @@ export function SportFormPanel({
     });
   }, [editingSport, reset]);
 
+  const submitForm = handleSubmit(async (values) => {
+    setPhotoError(null);
+    let resolvedImageUrl = values.imageUrl?.trim() || '';
+
+    if (photoFile) {
+      setPhotoUploading(true);
+      try {
+        const uploaded = await uploadAdminMedia(photoFile, 'sport');
+        resolvedImageUrl = uploaded.url;
+        setValue('imageUrl', uploaded.url);
+        setPhotoFile(null);
+      } catch (error) {
+        setPhotoError(
+          error instanceof ApiError
+            ? error.message
+            : 'Unable to upload the sport image.',
+        );
+        setPhotoUploading(false);
+        return;
+      }
+      setPhotoUploading(false);
+    }
+
+    await onSubmit({
+      ...values,
+      imageUrl: resolvedImageUrl || undefined,
+    });
+  });
+
+  const busy = isSubmitting || photoUploading;
+
   return (
     <Card id="crud-form-panel">
       <CardHeader>
@@ -99,12 +143,12 @@ export function SportFormPanel({
         </CardTitle>
         <CardDescription>
           {isEditMode
-            ? 'Update sport name, capacity, registration fee, or status.'
+            ? 'Update sport name, capacity, registration fee, image, or status.'
             : 'Add a new sport offered at Khelgaon.'}
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
+        <form className="space-y-4" onSubmit={submitForm}>
           <div className="space-y-2">
             <Label htmlFor="sportsName">Sport Name</Label>
             <Input
@@ -155,18 +199,25 @@ export function SportFormPanel({
             </p>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="imageUrl">Sport image URL</Label>
-            <Input
-              id="imageUrl"
-              type="url"
-              placeholder="https://example.com/sport.jpg"
-              {...register('imageUrl')}
-            />
-            <p className="text-muted-foreground text-xs">
-              Paste a public image link (e.g. Google Drive direct view URL).
-            </p>
-          </div>
+          <PhotoUploadField
+            id="sportImage"
+            label="Sport image"
+            remotePreviewUrl={imageUrl}
+            disabled={busy}
+            isUploading={photoUploading}
+            onClearRemote={() => {
+              setValue('imageUrl', '');
+              setPhotoFile(null);
+            }}
+            onFileSelected={(file) => {
+              setPhotoFile(file);
+              setPhotoError(null);
+            }}
+          />
+          {photoError ? (
+            <p className="text-destructive text-sm">{photoError}</p>
+          ) : null}
+          <input type="hidden" {...register('imageUrl')} />
 
           <div className="space-y-2">
             <Label htmlFor="isActive">Status</Label>
@@ -181,8 +232,8 @@ export function SportFormPanel({
           </div>
 
           <div className="flex flex-wrap gap-3">
-            <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting
+            <Button type="submit" disabled={busy}>
+              {busy
                 ? isEditMode
                   ? 'Updating...'
                   : 'Creating...'

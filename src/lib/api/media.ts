@@ -6,7 +6,8 @@ export type MediaUploadPurpose =
   | 'achievement'
   | 'gallery'
   | 'member'
-  | 'coach';
+  | 'coach'
+  | 'sport';
 
 export type MediaUploadResponse = {
   url: string;
