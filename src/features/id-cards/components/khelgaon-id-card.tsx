@@ -1,7 +1,5 @@
 import QRCode from 'react-qr-code';
-import { QrCode } from 'lucide-react';
 import { AppLogo } from '@/components/brand/app-logo';
-import { Button } from '@/components/ui/button';
 import { BRAND_NAME } from '@/lib/brand';
 import { formatAadharDisplay } from '@/lib/id-card/format-aadhar';
 import {
@@ -10,7 +8,6 @@ import {
 } from '@/lib/id-card/display-role-label';
 import type { IdCardRecord } from '@/lib/api/id-cards';
 import { CONTACT_INFO } from '@/features/public/data/navigation';
-import { requestIdCardQrPrint } from '@/features/id-cards/components/id-card-qr-print';
 import { cn } from '@/lib/utils';
 
 const roleAccent: Record<string, string> = {
@@ -29,8 +26,6 @@ type KhelgaonIdCardProps = {
   compact?: boolean;
   aadharDisplay?: string;
   mobileDisplay?: string;
-  /** Show "Print QR only" (member portal). */
-  showQrPrintAction?: boolean;
 };
 
 export function KhelgaonIdCard({
@@ -39,7 +34,6 @@ export function KhelgaonIdCard({
   compact,
   aadharDisplay,
   mobileDisplay,
-  showQrPrintAction = false,
 }: KhelgaonIdCardProps) {
   const roleLabel = displayIdCardRoleLabel(card.roleLabel);
   const accent =
@@ -55,14 +49,14 @@ export function KhelgaonIdCard({
     card.roleLabel === 'Coach' ||
     Boolean(card.sportName?.trim());
   const sportLabel = card.sportName?.trim() || '—';
-  const qrSize = compact ? 52 : 60;
+  const qrSize = compact ? 40 : 44;
 
   return (
     <article
       className={cn(
         'w-full min-w-0 overflow-hidden rounded-xl border border-border bg-card text-card-foreground shadow-lg',
         compact ? 'max-w-md' : 'max-w-lg',
-        'print:break-inside-avoid',
+        'id-card-screen-preview print:break-inside-avoid',
         className,
       )}
     >
@@ -120,30 +114,15 @@ export function KhelgaonIdCard({
             <FieldRow label="Mobile" value={mobileDisplay ?? card.mobileNo} />
           </dl>
 
-          <div className="mt-2 flex flex-wrap items-center gap-2 sm:mt-3">
-            <div className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1">
+          <div className="mt-2 sm:mt-3">
+            <div className="inline-flex rounded-md border border-border bg-background p-1">
               <QRCode
                 value={card.verifyUrl}
                 size={qrSize}
                 level="M"
                 className="h-auto w-auto shrink-0"
               />
-              <span className="text-muted-foreground hidden text-[10px] leading-tight sm:inline">
-                Verify scan
-              </span>
             </div>
-            {showQrPrintAction ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="print:hidden h-8 gap-1.5 text-xs"
-                onClick={() => requestIdCardQrPrint(card)}
-              >
-                <QrCode className="size-3.5" aria-hidden />
-                Print QR
-              </Button>
-            ) : null}
           </div>
         </div>
       </div>

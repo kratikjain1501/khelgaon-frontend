@@ -23,12 +23,14 @@ type PaymentCheckoutWaitMessageProps = {
   message: string;
   expiresAt: string;
   onCanRetry?: () => void;
+  retryReadyLabel?: string;
 };
 
 export function PaymentCheckoutWaitMessage({
   message,
   expiresAt,
   onCanRetry,
+  retryReadyLabel = 'You can try payment again now. Submit the form to continue.',
 }: PaymentCheckoutWaitMessageProps) {
   const [remaining, setRemaining] = useState(() => remainingMs(expiresAt));
 
@@ -52,9 +54,7 @@ export function PaymentCheckoutWaitMessage({
     <div className="alert-error space-y-2" role="alert">
       <p>{message}</p>
       {canRetry ? (
-        <p className="text-sm font-medium">
-          You can try payment again now. Submit the form to continue.
-        </p>
+        <p className="text-sm font-medium">{retryReadyLabel}</p>
       ) : (
         <p className="text-sm font-medium tabular-nums">
           Try again in{' '}

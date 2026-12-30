@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { IdCardQrPrintHost } from '@/features/id-cards/components/id-card-qr-print';
+import { IdCardPrintHost } from '@/features/id-cards/components/id-card-print';
+import { IdCardPrintActions } from '@/features/id-cards/components/id-card-print-actions';
 import { KhelgaonIdCard } from '@/features/id-cards/components/khelgaon-id-card';
 import { getMyIdCards } from '@/lib/api/id-cards';
 import { ApiError } from '@/lib/api/client';
-import { Button } from '@/components/ui/button';
 import { MemberPageHero } from '@/features/member-portal/components/member-page-hero';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -15,37 +15,20 @@ export function MyIdCardsPage() {
     queryFn: getMyIdCards,
   });
 
-  const handlePrintAll = () => {
-    delete document.body.dataset.printQr;
-    window.print();
-  };
-
   return (
     <div className="space-y-6">
-      <IdCardQrPrintHost />
+      <IdCardPrintHost />
 
       <div className="print:hidden">
         <MemberPageHero
           title="My ID Cards"
           description={
             <>
-              Lifetime member, student, and coach cards for profiles on{' '}
+              Cards for profiles on{' '}
               <span className="font-semibold text-white">{user?.mobileNo}</span>.
-              Use <strong className="font-semibold">Print QR</strong> on a card to
-              print only the scanner code.
+              Use the print buttons <strong className="font-semibold">below</strong>{' '}
+              each card for a single ID printout or QR-only sheet.
             </>
-          }
-          actions={
-            cardsQuery.data && cardsQuery.data.length > 0 ? (
-              <Button
-                type="button"
-                variant="secondary"
-                className="border-0 bg-white/95 text-emerald-900 hover:bg-white"
-                onClick={handlePrintAll}
-              >
-                Print all cards
-              </Button>
-            ) : null
           }
         />
       </div>
@@ -67,14 +50,12 @@ export function MyIdCardsPage() {
       ) : null}
 
       {cardsQuery.data && cardsQuery.data.length > 0 ? (
-        <div className="mx-auto grid w-full max-w-4xl gap-6 print:grid-cols-1 print:gap-6 sm:grid-cols-1">
+        <div className="mx-auto grid w-full max-w-lg gap-6 sm:grid-cols-1">
           {cardsQuery.data.map((card) => (
-            <KhelgaonIdCard
-              key={card.cardKey}
-              card={card}
-              showQrPrintAction
-              className="mx-auto w-full"
-            />
+            <div key={card.cardKey} className="mx-auto w-full space-y-3">
+              <KhelgaonIdCard card={card} className="w-full" />
+              <IdCardPrintActions card={card} className="print:hidden" />
+            </div>
           ))}
         </div>
       ) : null}

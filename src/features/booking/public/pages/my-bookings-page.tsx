@@ -21,6 +21,10 @@ import {
 } from '@/lib/booking/booking-status';
 import { format12HourTimeRange } from '@/lib/format/booking-time';
 import { formatDate } from '@/lib/format/date';
+import {
+  getPaymentCheckoutWaitFromError,
+  PaymentCheckoutWaitMessage,
+} from '@/components/payment/payment-checkout-wait-message';
 import { startHdfcCheckout } from '@/lib/payment/start-hdfc-checkout';
 import { Button } from '@/components/ui/button';
 import { MemberPageHero } from '@/features/member-portal/components/member-page-hero';
@@ -92,6 +96,11 @@ export function MyBookingsPage() {
   const [payingId, setPayingId] = useState<number | null>(null);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
   const [payError, setPayError] = useState<string | null>(null);
+  const [payWait, setPayWait] = useState<{
+    bookingId: number;
+    message: string;
+    expiresAt: string;
+  } | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
 
   const bookingsQuery = useQuery({
@@ -138,6 +147,9 @@ export function MyBookingsPage() {
 
   const handlePay = async (bookingId: number) => {
     setPayError(null);
+    if (payWait?.bookingId === bookingId) {
+      setPayWait(null);
+    }
     setPayingId(bookingId);
 
     try {
@@ -167,6 +179,15 @@ export function MyBookingsPage() {
 
       setPayError('Unable to start payment. Please try again or contact support.');
     } catch (error) {
+      if (error instanceof ApiError) {
+        const wait = getPaymentCheckoutWaitFromError(error);
+
+        if (wait) {
+          setPayWait({ bookingId, ...wait });
+          return;
+        }
+      }
+
       setPayError(
         error instanceof ApiError
           ? error.message
@@ -335,13 +356,32 @@ export function MyBookingsPage() {
                   ) : null}
                 </dl>
 
+                {showPay && payWait?.bookingId === record.bookingId ? (
+                  <div className="mt-5 border-t border-neutral-100 pt-4">
+                    <PaymentCheckoutWaitMessage
+                      message={payWait.message}
+                      expiresAt={payWait.expiresAt}
+                      retryReadyLabel="You can tap Pay again now to open a new payment session."
+                      onCanRetry={() =>
+                        setPayWait((current) =>
+                          current?.bookingId === record.bookingId
+                            ? null
+                            : current,
+                        )
+                      }
+                    />
+                  </div>
+                ) : null}
+
                 {showPay ? (
                   <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-neutral-100 pt-4">
                     <Button
                       type="button"
                       onClick={() => void handlePay(record.bookingId)}
                       disabled={
-                        payingId === record.bookingId || !hdfcPaymentsEnabled
+                        payingId === record.bookingId ||
+                        !hdfcPaymentsEnabled ||
+                        payWait?.bookingId === record.bookingId
                       }
                     >
                       {payingId === record.bookingId
