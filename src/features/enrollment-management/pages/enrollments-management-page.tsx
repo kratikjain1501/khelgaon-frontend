@@ -210,7 +210,7 @@ export function EnrollmentsManagementPage() {
           </h1>
           <p className="text-muted-foreground text-sm">
             {isCoachView
-              ? `All students enrolled in ${coachSportName ?? 'your sport'}, with their fee status. You can extend, activate, or deactivate an enrollment.`
+              ? `All students enrolled in ${coachSportName ?? 'your sport'}, with their fee status. You can activate or deactivate an enrollment (extend validity is Super Admin only).`
               : 'All student enrollments with their sport, dates, and fee status.'}
           </p>
       </div>
