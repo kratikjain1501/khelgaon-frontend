@@ -112,7 +112,6 @@ export function OtpVerification({
     onError: (error) => {
       setSuccessMessage(null);
       setErrorMessage(mapOtpErrorMessage(error));
-      autoVerifyAttemptedRef.current = null;
     },
   });
 

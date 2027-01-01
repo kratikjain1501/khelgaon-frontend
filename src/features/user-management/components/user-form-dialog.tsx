@@ -49,7 +49,7 @@ type UserFormDialogProps = {
   isSubmitting: boolean;
   submitError?: string | null;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (values: UserFormValues, coachPhotoFile: File | null) => void;
+  onSubmit: (values: UserFormValues, profilePhotoFile: File | null) => void;
 };
 
 export function UserFormDialog({
@@ -98,7 +98,7 @@ export function UserFormDialog({
   );
   const isCoachRoleSelected = selectedRole?.roleName === COACH_ROLE;
   const coachSportMissing = isCoachRoleSelected && !selectedSportsId;
-  const [coachPhotoFile, setCoachPhotoFile] = useState<File | null>(null);
+  const [profilePhotoFile, setProfilePhotoFile] = useState<File | null>(null);
 
   useEffect(() => {
     if (!open) {
@@ -113,7 +113,7 @@ export function UserFormDialog({
       sportsId: user?.sportsId ? String(user.sportsId) : '',
       post: user?.post ?? '',
     });
-    setCoachPhotoFile(null);
+    setProfilePhotoFile(null);
   }, [mode, open, reset, user]);
 
   const handleFormSubmit = handleSubmit((values) => {
@@ -121,7 +121,7 @@ export function UserFormDialog({
       return;
     }
 
-    onSubmit(values, mode === 'create' && isCoachRoleSelected ? coachPhotoFile : null);
+    onSubmit(values, mode === 'create' ? profilePhotoFile : null);
   });
 
   return (
@@ -205,12 +205,12 @@ export function UserFormDialog({
               </Field>
             ) : null}
 
-            {mode === 'create' && isCoachRoleSelected ? (
+            {mode === 'create' ? (
               <PhotoUploadField
-                id="coach-photo"
-                label="Coach photo (optional)"
+                id="user-profile-photo"
+                label="Profile photo (optional)"
                 onFileSelected={async (file) => {
-                  setCoachPhotoFile(file);
+                  setProfilePhotoFile(file);
                 }}
               />
             ) : null}

@@ -23,6 +23,7 @@ import { format12HourTimeRange } from '@/lib/format/booking-time';
 import { formatDate } from '@/lib/format/date';
 import {
   getPaymentCheckoutWaitFromError,
+  isPaymentCheckoutInProgressError,
   PaymentCheckoutWaitMessage,
 } from '@/components/payment/payment-checkout-wait-message';
 import { startHdfcCheckout } from '@/lib/payment/start-hdfc-checkout';
@@ -179,11 +180,12 @@ export function MyBookingsPage() {
 
       setPayError('Unable to start payment. Please try again or contact support.');
     } catch (error) {
-      if (error instanceof ApiError) {
+      if (isPaymentCheckoutInProgressError(error)) {
         const wait = getPaymentCheckoutWaitFromError(error);
 
         if (wait) {
           setPayWait({ bookingId, ...wait });
+          setPayError(null);
           return;
         }
       }
@@ -221,7 +223,16 @@ export function MyBookingsPage() {
         }
       />
 
-      {payError ? <p className="alert-error">{payError}</p> : null}
+      {payWait ? (
+        <PaymentCheckoutWaitMessage
+          message={payWait.message}
+          expiresAt={payWait.expiresAt}
+          retryReadyLabel="You can tap Pay again on your booking below."
+          onCanRetry={() => setPayWait(null)}
+        />
+      ) : payError ? (
+        <p className="alert-error">{payError}</p>
+      ) : null}
       {cancelError ? <p className="alert-error">{cancelError}</p> : null}
 
       {paymentGatewayQuery.isSuccess && !hdfcPaymentsEnabled ? (
@@ -355,23 +366,6 @@ export function MyBookingsPage() {
                     </div>
                   ) : null}
                 </dl>
-
-                {showPay && payWait?.bookingId === record.bookingId ? (
-                  <div className="mt-5 border-t border-neutral-100 pt-4">
-                    <PaymentCheckoutWaitMessage
-                      message={payWait.message}
-                      expiresAt={payWait.expiresAt}
-                      retryReadyLabel="You can tap Pay again now to open a new payment session."
-                      onCanRetry={() =>
-                        setPayWait((current) =>
-                          current?.bookingId === record.bookingId
-                            ? null
-                            : current,
-                        )
-                      }
-                    />
-                  </div>
-                ) : null}
 
                 {showPay ? (
                   <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-neutral-100 pt-4">

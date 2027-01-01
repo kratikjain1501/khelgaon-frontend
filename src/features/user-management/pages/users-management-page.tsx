@@ -129,7 +129,7 @@ export function UsersManagementPage() {
 
   const handleCreateSubmit = async (
     values: UserFormValues,
-    coachPhotoFile: File | null,
+    profilePhotoFile: File | null,
   ) => {
     setFormSubmitError(null);
 
@@ -140,8 +140,13 @@ export function UsersManagementPage() {
         (role) => String(role.roleId) === values.roleId,
       );
 
-      if (selectedRole?.roleName === COACH_ROLE && coachPhotoFile) {
-        const uploaded = await uploadAdminMedia(coachPhotoFile, 'coach');
+      if (profilePhotoFile) {
+        const uploadPurpose =
+          selectedRole?.roleName === COACH_ROLE ? 'coach' : 'member';
+        const uploaded = await uploadAdminMedia(
+          profilePhotoFile,
+          uploadPurpose,
+        );
         await createUserMutation.mutateAsync({
           ...payload,
           photoUrl: uploaded.url,
@@ -164,7 +169,7 @@ export function UsersManagementPage() {
 
   const handleEditSubmit = async (
     values: UserFormValues,
-    _coachPhotoFile: File | null = null,
+    _profilePhotoFile: File | null = null,
   ) => {
     if (!selectedUser) {
       return;
